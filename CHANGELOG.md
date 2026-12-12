@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- Webhook ket thuc phien gui chi tiet dat cuoc: `session.bets` gom `name`, `side`, `stake`,
+  `result` (WIN/LOSE/REFUND), `payout`, `profit` (lai/lo thuc te, da tru thue), kem
+  `betCount`/`betsShown`; toi da 50 dong de payload luon duoi 16 KiB. Discord nhan them
+  field "Dat cuoc" (`Mia: XIU 100 → +90`, toi da 10 dong).
+- Them `includeBetDetails` trong `webhook.json` (mac dinh `true`) de bat/tat danh sach nay.
+- Su kien `predetermined` van chi gui ket qua ngay khi mo phien (khong kem danh sach cuoc).
+
 ## 1.3.0
 
 - Module tai xiu: thanh dem nguoc duoc ve lai tu mot nguon su that duy nhat

@@ -74,6 +74,112 @@ class WebhookPayloadBuilderTest {
                 "x".repeat(WebhookPayloadBuilder.MAX_PAYLOAD_BYTES + 1)));
     }
 
+    @Test
+    void payloadKetThucLietKeAiDatBenNaoVaLaiLo() {
+        WebhookConfig config = enabledJsonConfig();
+        WebhookPayloadBuilder builder = new WebhookPayloadBuilder(() -> config);
+        TaiXiuRepository.BetRecord winner = new TaiXiuRepository.BetRecord(
+                7, "Mia", "XIU", 100, "PAID", 190, 10, 1);
+        TaiXiuRepository.BetRecord loser = new TaiXiuRepository.BetRecord(
+                7, "Jok", "TAI", 250, "LOST", 0, 0, 1);
+        TaiXiuRepository.BetRecord refunded = new TaiXiuRepository.BetRecord(
+                7, "Sam", "TAI", 50, "REFUNDED", 0, 0, 1);
+
+        JsonObject payload = JsonParser.parseString(builder.payload("session.settled",
+                "event-id", session("SETTLED", SEED),
+                List.of(winner, loser, refunded), 10)).getAsJsonObject();
+        JsonObject session = payload.getAsJsonObject("session");
+
+        assertEquals(3, session.get("betCount").getAsInt());
+        assertEquals(3, session.get("betsShown").getAsInt());
+        var bets = session.getAsJsonArray("bets");
+        assertEquals("Jok", bets.get(0).getAsJsonObject().get("name").getAsString());
+        assertEquals("TAI", bets.get(0).getAsJsonObject().get("side").getAsString());
+        assertEquals(250, bets.get(0).getAsJsonObject().get("stake").getAsLong());
+        assertEquals("LOSE", bets.get(0).getAsJsonObject().get("result").getAsString());
+        assertEquals(-250, bets.get(0).getAsJsonObject().get("profit").getAsLong());
+
+        assertEquals("Mia", bets.get(1).getAsJsonObject().get("name").getAsString());
+        assertEquals("XIU", bets.get(1).getAsJsonObject().get("side").getAsString());
+        assertEquals("WIN", bets.get(1).getAsJsonObject().get("result").getAsString());
+        assertEquals(190, bets.get(1).getAsJsonObject().get("payout").getAsLong());
+        assertEquals(90, bets.get(1).getAsJsonObject().get("profit").getAsLong());
+
+        assertEquals("REFUND", bets.get(2).getAsJsonObject().get("result").getAsString());
+        assertEquals(0, bets.get(2).getAsJsonObject().get("profit").getAsLong());
+        assertFalse(payload.toString().contains(SEED));
+    }
+
+    @Test
+    void chiTietDatCuocCoTheTat() {
+        WebhookConfig config = enabledJsonConfig();
+        config.includeBetDetails = false;
+        WebhookPayloadBuilder builder = new WebhookPayloadBuilder(() -> config);
+
+        JsonObject session = JsonParser.parseString(builder.payload("session.settled",
+                        "event-id", session("SETTLED", SEED), List.of(), 10))
+                .getAsJsonObject().getAsJsonObject("session");
+
+        assertFalse(session.has("bets"));
+        assertFalse(session.has("betCount"));
+    }
+
+    @Test
+    void chiTietDatCuocVanDuoiGioiHanPayload() {
+        WebhookConfig config = enabledJsonConfig();
+        List<TaiXiuRepository.BetRecord> bets = new java.util.ArrayList<>();
+        for (int i = 0; i < 500; i++) {
+            bets.add(new TaiXiuRepository.BetRecord(7, "player" + i + "abcdefgh", "TAI",
+                    1_000_000L + i, "PAID", 1_900_000L + i, 5, 1));
+        }
+        WebhookPayloadBuilder builder = new WebhookPayloadBuilder(() -> config);
+
+        String payload = builder.payload("session.settled", "event-id",
+                session("SETTLED", SEED), bets, 10);
+
+        assertTrue(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
+                <= WebhookPayloadBuilder.MAX_PAYLOAD_BYTES);
+        JsonObject session = JsonParser.parseString(payload).getAsJsonObject();
+        assertEquals(500, session.getAsJsonObject("session").get("betCount").getAsInt());
+        assertEquals(50, session.getAsJsonObject("session").get("betsShown").getAsInt());
+    }
+
+    @Test
+    void discordCoDanhSachDatCuocVaLaiLo() {
+        WebhookConfig config = enabledJsonConfig();
+        config.format = "discord";
+        WebhookPayloadBuilder builder = new WebhookPayloadBuilder(() -> config);
+        TaiXiuRepository.BetRecord winner = new TaiXiuRepository.BetRecord(
+                7, "Mia", "XIU", 100, "PAID", 190, 10, 1);
+        TaiXiuRepository.BetRecord loser = new TaiXiuRepository.BetRecord(
+                7, "Jok", "TAI", 250, "LOST", 0, 0, 1);
+
+        String payload = builder.payload("session.settled", "event-id",
+                session("SETTLED", SEED), List.of(winner, loser), 10);
+
+        assertTrue(payload.contains("Đặt cược"), payload);
+        assertTrue(payload.contains("Jok: TÀI 250 → -250"), payload);
+        assertTrue(payload.contains("Mia: XỈU 100 → +90"), payload);
+        assertFalse(payload.contains(SEED));
+    }
+
+    @Test
+    void payloadPhienBiHuyGhiRefund() {
+        WebhookConfig config = enabledJsonConfig();
+        WebhookPayloadBuilder builder = new WebhookPayloadBuilder(() -> config);
+        TaiXiuRepository.BetRecord refunded = new TaiXiuRepository.BetRecord(
+                7, "Sam", "XIU", 50, "REFUNDED", 0, 0, 1);
+
+        JsonObject session = JsonParser.parseString(builder.payload("session.voided",
+                        "event-id", session("VOID", null), List.of(refunded), 10))
+                .getAsJsonObject().getAsJsonObject("session");
+
+        assertEquals("REFUND", session.getAsJsonArray("bets")
+                .get(0).getAsJsonObject().get("result").getAsString());
+        assertEquals(0, session.getAsJsonArray("bets")
+                .get(0).getAsJsonObject().get("profit").getAsLong());
+    }
+
     private static WebhookConfig enabledJsonConfig() {
         WebhookConfig config = new WebhookConfig();
         config.enabled = true;

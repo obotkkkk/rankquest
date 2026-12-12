@@ -15,6 +15,9 @@ import java.util.function.Supplier;
 public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
 
     public static final int MAX_PAYLOAD_BYTES = 16 * 1024;
+    /** Gioi han so dong chi tiet dat cuoc de payload luon duoi 16 KiB. */
+    private static final int MAX_BET_DETAILS = 50;
+    private static final int MAX_DISCORD_BET_LINES = 10;
     private static final Gson GSON = new GsonBuilder()
             .disableHtmlEscaping()
             .serializeNulls()
@@ -77,6 +80,9 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
             return value;
         }
         if ("session.voided".equals(event)) {
+            if (config.includeBetDetails) {
+                addBetDetails(value, bets);
+            }
             return value;
         }
         if (!"session.settled".equals(event) || !"SETTLED".equals(session.state())
@@ -96,6 +102,9 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
         value.addProperty("resultedAt", session.resultedAt());
         value.addProperty("settledAt", session.settledAt());
 
+        if (config.includeBetDetails) {
+            addBetDetails(value, bets);
+        }
         if (config.includePools) {
             List<TaiXiuRepository.BetRecord> tai = bets.stream()
                     .filter(bet -> "TAI".equals(bet.side()))
@@ -186,6 +195,9 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
                         .orElse("Không có người thắng.");
                 addField(fields, "Người thắng nhiều nhất", winners, false);
             }
+            if (config.includeBetDetails) {
+                addField(fields, "Đặt cược", discordBetDetails(bets), false);
+            }
         } else {
             throw new IllegalArgumentException("Invalid webhook event state");
         }
@@ -201,6 +213,92 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
         WebhookConfig config = Objects.requireNonNull(configSupplier.get());
         config.validate();
         return config;
+    }
+
+    /** Ai dat ben nao, bao nhieu, lai/lo bao nhieu (toi da MAX_BET_DETAILS dong). */
+    private static void addBetDetails(JsonObject value, List<TaiXiuRepository.BetRecord> bets) {
+        List<TaiXiuRepository.BetRecord> settled = bets.stream()
+                .filter(bet -> !"PENDING".equals(bet.status()) && !"ACTIVE".equals(bet.status()))
+                .sorted(Comparator.comparingLong(
+                                (TaiXiuRepository.BetRecord bet) -> Math.abs(profit(bet)))
+                        .reversed()
+                        .thenComparing(TaiXiuRepository.BetRecord::playerName,
+                                String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        JsonArray details = new JsonArray();
+        for (TaiXiuRepository.BetRecord bet : settled.subList(0,
+                Math.min(MAX_BET_DETAILS, settled.size()))) {
+            JsonObject row = new JsonObject();
+            row.addProperty("name", bet.playerName());
+            row.addProperty("side", bet.side());
+            row.addProperty("stake", bet.amount());
+            row.addProperty("result", resultOf(bet));
+            row.addProperty("payout", bet.payout());
+            row.addProperty("profit", profit(bet));
+            details.add(row);
+        }
+        value.addProperty("betCount", settled.size());
+        value.addProperty("betsShown", details.size());
+        value.add("bets", details);
+    }
+
+    private static String discordBetDetails(List<TaiXiuRepository.BetRecord> bets) {
+        List<TaiXiuRepository.BetRecord> settled = bets.stream()
+                .filter(bet -> !"PENDING".equals(bet.status()) && !"ACTIVE".equals(bet.status()))
+                .sorted(Comparator.comparingLong(
+                                (TaiXiuRepository.BetRecord bet) -> Math.abs(profit(bet)))
+                        .reversed()
+                        .thenComparing(TaiXiuRepository.BetRecord::playerName,
+                                String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        if (settled.isEmpty()) {
+            return "Không có người đặt cược.";
+        }
+        StringBuilder text = new StringBuilder();
+        int shown = Math.min(MAX_DISCORD_BET_LINES, settled.size());
+        for (int i = 0; i < shown; i++) {
+            TaiXiuRepository.BetRecord bet = settled.get(i);
+            if (i > 0) {
+                text.append('\n');
+            }
+            text.append(safeDiscordText(bet.playerName()))
+                    .append(": ").append(sideText(bet.side()))
+                    .append(' ').append(bet.amount()).append(" → ")
+                    .append(profitText(bet));
+        }
+        if (settled.size() > shown) {
+            text.append("\n… +" ).append(settled.size() - shown).append(" người khác");
+        }
+        return text.toString();
+    }
+
+    private static String sideText(String side) {
+        return switch (side) {
+            case "TAI" -> "TÀI";
+            case "XIU" -> "XỈU";
+            default -> side;
+        };
+    }
+
+    private static String resultOf(TaiXiuRepository.BetRecord bet) {
+        return switch (bet.status()) {
+            case "PAID", "WON" -> "WIN";
+            case "REFUNDED" -> "REFUND";
+            default -> "LOSE";
+        };
+    }
+
+    private static long profit(TaiXiuRepository.BetRecord bet) {
+        return switch (resultOf(bet)) {
+            case "WIN" -> Math.subtractExact(bet.payout(), bet.amount());
+            case "REFUND" -> 0L;
+            default -> Math.subtractExact(0L, bet.amount());
+        };
+    }
+
+    private static String profitText(TaiXiuRepository.BetRecord bet) {
+        long profit = profit(bet);
+        return profit > 0 ? "+" + profit : Long.toString(profit);
     }
 
     private static int countSide(List<TaiXiuRepository.BetRecord> bets, String side) {

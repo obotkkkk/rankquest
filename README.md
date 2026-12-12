@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.3.0**. Each artifact has its own GitHub
+The current source version is **1.4.0**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
@@ -16,7 +16,7 @@ Release and downloadable JAR:
 | `rankquest-top` | Player statistics and leaderboards | [Top 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-top-v1.2.0) (unchanged) |
 | `rankquest-cosmetic` | Server-side cosmetics | [Cosmetic 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-cosmetic-v1.2.0) (unchanged) |
 | `rankquest-truyna` | Player bounty feature | [Truy Nã 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-truyna-v1.2.0) (unchanged) |
-| `rankquest-taixiu` | Point-based Tài Xỉu game with a stable countdown bar, hidden-by-default seed, and optional webhooks | [Tài Xỉu 1.3.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-taixiu-v1.3.0) |
+| `rankquest-taixiu` | Point-based Tài Xỉu game with a stable countdown bar, hidden-by-default seed, and optional webhooks | [Tài Xỉu 1.4.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-taixiu-v1.4.0) |
 
 Download the JAR and README asset from each release. Put the core JAR and the
 selected module JARs in the server's `mods/` directory. Feature modules require
