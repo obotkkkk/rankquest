@@ -32,6 +32,7 @@ public final class TaiXiuEngine {
         VOIDED,
         RECOVERY_BLOCKED,
         WAITING_FOR_PAYOUT,
+        WAITING_FOR_SESSION,
         IDLE
     }
 
@@ -66,6 +67,7 @@ public final class TaiXiuEngine {
     private static final Logger LOGGER = LoggerFactory.getLogger("RankQuest");
     private static final int MODULE_SCHEMA_VERSION = 1;
     private static final String STATE_KEY = "state";
+    private static final String NEXT_SESSION_OPEN_AT_KEY = "next_session_open_at";
 
     private final TaiXiuRepository repository;
     private final PointLedger points;
@@ -136,8 +138,7 @@ public final class TaiXiuEngine {
             if (!mayOpenSession(config)) {
                 return new AdvanceResult(AdvanceStatus.DISABLED, session.id(), 0);
             }
-            TaiXiuRepository.SessionRecord opened = createSession(config, now);
-            return new AdvanceResult(AdvanceStatus.OPENED, opened.id(), 1);
+            return openNextSession(session, config, now);
         }
         if (!"OPEN".equals(session.state()) && !"LOCKED".equals(session.state())) {
             return new AdvanceResult(AdvanceStatus.IDLE, session.id(), 0);
@@ -147,8 +148,8 @@ public final class TaiXiuEngine {
         if (!pending.isEmpty()) {
             return new AdvanceResult(AdvanceStatus.RECOVERY_BLOCKED, session.id(), pending.size());
         }
-        notifier.updateBossbar(session.id(), session.createdAt(), session.closesAt());
         List<TaiXiuRepository.BetRecord> active = repository.listBets(session.id(), "ACTIVE");
+        updateBossbar(session, active, now);
         if (active.isEmpty()) {
             if ("OPEN".equals(session.state()) && now >= session.lockAt()) {
                 return renewEmptySession(session, config, now);
@@ -163,6 +164,7 @@ public final class TaiXiuEngine {
                 session = repository.findSession(session.id()).orElseThrow();
                 notifier.broadcast(TaiXiuMessages.PREFIX + "§ePhiên #" + session.id()
                         + " đã khóa cược.");
+                notifier.playSound(TaiXiuNotifier.Sound.BETTING_LOCKED);
                 if (now < session.closesAt()) {
                     return new AdvanceResult(AdvanceStatus.LOCKED, session.id(), 1);
                 }
@@ -276,6 +278,7 @@ public final class TaiXiuEngine {
 
     public AdvanceResult voidCurrent() throws Exception {
         requireDbThread();
+        TaiXiuConfig config = currentConfig();
         RecoverySummary recovery = recoverPendingBets();
         if (recovery.blocked()) {
             return new AdvanceResult(AdvanceStatus.RECOVERY_BLOCKED, null,
@@ -320,15 +323,19 @@ public final class TaiXiuEngine {
             if (!repository.voidSession(session.id())) {
                 return false;
             }
+            long voidedAt = clock.getAsLong();
+            repository.setSetting(NEXT_SESSION_OPEN_AT_KEY,
+                    Long.toString(nextSessionOpenAt(voidedAt, config)));
             TaiXiuRepository.SessionRecord voidSession =
                     repository.findSession(session.id()).orElseThrow();
-            publishEvent("session.voided", voidSession, bets, clock.getAsLong());
+            publishEvent("session.voided", voidSession, bets, voidedAt);
             return true;
         });
         if (voided) {
             notifier.clearBossbar();
             notifier.broadcast(TaiXiuMessages.PREFIX + "§ePhiên #" + session.id()
                     + " đã hủy và hoàn cược.");
+            notifier.playSound(TaiXiuNotifier.Sound.SESSION_VOIDED);
             return new AdvanceResult(AdvanceStatus.VOIDED, session.id(), 1);
         }
         return new AdvanceResult(AdvanceStatus.WAITING_FOR_PAYOUT, session.id(), 0);
@@ -369,7 +376,7 @@ public final class TaiXiuEngine {
         }
         TaiXiuRepository.SessionRecord renewedSession = repository.findSession(session.id()).orElseThrow();
         notifier.updateBossbar(renewedSession.id(), renewedSession.createdAt(),
-                renewedSession.closesAt());
+                renewedSession.closesAt(), now, 0, 0);
         long noticeInterval = Math.multiplyExact((long) config.session.emptyNoticeMinutes, 60_000L);
         long lastNotice = lastEmptyNoticeAt.getOrDefault(session.id(), Long.MIN_VALUE);
         if (lastNotice == Long.MIN_VALUE || now - lastNotice >= noticeInterval) {
@@ -445,16 +452,22 @@ public final class TaiXiuEngine {
                             || "WON".equals(bet.status()))) {
                 return new SettlementAttempt(false, null);
             }
-            if (!repository.settleSession(session.id(), clock.getAsLong())) {
+            long settledAt = clock.getAsLong();
+            if (!repository.settleSession(session.id(), settledAt)) {
                 return new SettlementAttempt(false, null);
             }
             TaiXiuRepository.SessionRecord settledSession =
                     repository.findSession(session.id()).orElseThrow();
             List<TaiXiuRepository.BetRecord> settledBets =
                     repository.listBets(session.id(), null);
-            publishEvent("session.settled", settledSession, settledBets, clock.getAsLong());
-            TaiXiuRepository.SessionRecord nextSession = mayOpenSession(config)
-                    ? createSessionInTransaction(config, clock.getAsLong()) : null;
+            publishEvent("session.settled", settledSession, settledBets, settledAt);
+            repository.setSetting(NEXT_SESSION_OPEN_AT_KEY,
+                    Long.toString(nextSessionOpenAt(settledAt, config)));
+            TaiXiuRepository.SessionRecord nextSession = null;
+            if (config.session.nextSessionDelaySeconds == 0 && mayOpenSession(config)) {
+                repository.deleteSetting(NEXT_SESSION_OPEN_AT_KEY);
+                nextSession = createSessionInTransaction(config, settledAt);
+            }
             return new SettlementAttempt(true, nextSession);
         });
         if (!settlement.settled()) {
@@ -463,7 +476,8 @@ public final class TaiXiuEngine {
         if (settlement.nextSession() != null && durationOverride != 0) {
             nextDurationSeconds.compareAndSet(durationOverride, 0);
         }
-        TaiXiuRepository.SessionRecord settledSession = repository.findSession(session.id()).orElseThrow();
+        TaiXiuRepository.SessionRecord settledSession =
+                repository.findSession(session.id()).orElseThrow();
         notifier.broadcast(TaiXiuMessages.PREFIX + "§aPhiên #" + session.id()
                 + " đã tất toán. Seed: §f" + settledSession.seedRevealed());
         notifier.clearBossbar();
@@ -488,7 +502,63 @@ public final class TaiXiuEngine {
     private void announceOpened(TaiXiuRepository.SessionRecord created) {
         notifier.broadcast(TaiXiuMessages.PREFIX + "§aMở phiên #" + created.id()
                 + " §7seed_hash: §f" + created.seedHash());
-        notifier.updateBossbar(created.id(), created.createdAt(), created.closesAt());
+        notifier.playSound(TaiXiuNotifier.Sound.SESSION_OPENED);
+        notifier.updateBossbar(created.id(), created.createdAt(), created.closesAt(),
+                created.createdAt(), 0, 0);
+    }
+
+    private AdvanceResult openNextSession(TaiXiuRepository.SessionRecord previous,
+                                          TaiXiuConfig config, long now) throws Exception {
+        int durationOverride = nextDurationSeconds.get();
+        TaiXiuRepository.SessionRecord opened = repository.inTransaction(() -> {
+            long openAt = scheduledNextSessionAt(previous, config);
+            if (now < openAt) {
+                return null;
+            }
+            repository.deleteSetting(NEXT_SESSION_OPEN_AT_KEY);
+            return createSessionInTransaction(config, now);
+        });
+        if (opened == null) {
+            return new AdvanceResult(AdvanceStatus.WAITING_FOR_SESSION, previous.id(), 0);
+        }
+        if (durationOverride != 0) {
+            nextDurationSeconds.compareAndSet(durationOverride, 0);
+        }
+        announceOpened(opened);
+        return new AdvanceResult(AdvanceStatus.OPENED, opened.id(), 1);
+    }
+
+    private long scheduledNextSessionAt(TaiXiuRepository.SessionRecord previous,
+                                       TaiXiuConfig config) throws SQLException {
+        Optional<String> configured = repository.setting(NEXT_SESSION_OPEN_AT_KEY);
+        if (configured.isPresent()) {
+            try {
+                return Long.parseLong(configured.get());
+            } catch (NumberFormatException e) {
+                throw new SQLException("Invalid scheduled Tai Xiu session time", e);
+            }
+        }
+        if ("SETTLED".equals(previous.state()) && previous.settledAt() != null) {
+            return nextSessionOpenAt(previous.settledAt(), config);
+        }
+        return clock.getAsLong();
+    }
+
+    private static long nextSessionOpenAt(long closedAt, TaiXiuConfig config) {
+        return Math.addExact(closedAt,
+                Math.multiplyExact((long) config.session.nextSessionDelaySeconds, 1_000L));
+    }
+
+    private void updateBossbar(TaiXiuRepository.SessionRecord session,
+                               List<TaiXiuRepository.BetRecord> activeBets, long now) {
+        long taiStake = activeBets.stream()
+                .filter(bet -> "TAI".equals(bet.side()))
+                .mapToLong(TaiXiuRepository.BetRecord::amount).reduce(0L, Math::addExact);
+        long xiuStake = activeBets.stream()
+                .filter(bet -> "XIU".equals(bet.side()))
+                .mapToLong(TaiXiuRepository.BetRecord::amount).reduce(0L, Math::addExact);
+        notifier.updateBossbar(session.id(), session.createdAt(), session.closesAt(),
+                now, taiStake, xiuStake);
     }
 
     private TaiXiuRepository.SessionRecord createSessionInTransaction(TaiXiuConfig config, long now)
@@ -532,6 +602,7 @@ public final class TaiXiuEngine {
                 + " kết quả: §f" + session.dice1() + " - " + session.dice2() + " - "
                 + session.dice3() + " §7(tổng " + session.total() + ") §a"
                 + outcomeText(session.result()) + ".");
+        notifier.playSound(TaiXiuNotifier.Sound.RESULT);
         String winners = repository.listBets(session.id(), "WON").stream()
                 .sorted(java.util.Comparator.comparingLong(TaiXiuRepository.BetRecord::payout)
                         .reversed().thenComparing(TaiXiuRepository.BetRecord::playerName,

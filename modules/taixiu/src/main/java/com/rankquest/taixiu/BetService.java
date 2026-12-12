@@ -163,6 +163,11 @@ public final class BetService {
             });
 
             notifier.send(playerKey, TaiXiuMessages.BET_ACCEPTED);
+            notifier.playSoundTo(playerKey, TaiXiuNotifier.Sound.BET_ACCEPTED);
+            List<TaiXiuRepository.BetRecord> activeBets =
+                    repository.listBets(session.id(), "ACTIVE");
+            notifier.updateBossbar(session.id(), session.createdAt(), session.closesAt(), now,
+                    sum(activeBets, "TAI"), sum(activeBets, "XIU"));
             if (amount >= config.limits.alertBet) {
                 largeBetAudit.accept(playerKey, "session=" + session.id() + ",amount=" + amount);
                 notifier.adminAlert(TaiXiuMessages.PREFIX + "§eCược lớn: " + playerKey

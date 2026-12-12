@@ -402,6 +402,15 @@ public final class TaiXiuRepository {
         }
     }
 
+    public boolean deleteSetting(String key) throws SQLException {
+        requireDbThread();
+        try (PreparedStatement statement = db.connection().prepareStatement(
+                "DELETE FROM taixiu_settings WHERE key=?")) {
+            statement.setString(1, key);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
     public boolean initializeBankIfAbsent(long initialBalance, String actor,
                                           long createdAt) throws SQLException {
         requireTransaction();

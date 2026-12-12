@@ -40,6 +40,10 @@ public final class TaiXiuConfig {
         if (session.emptyNoticeMinutes < 1 || session.emptyNoticeMinutes > 10_080) {
             throw new IllegalArgumentException("session.emptyNoticeMinutes phai trong khoang 1..10080");
         }
+        if (session.nextSessionDelaySeconds < 0 || session.nextSessionDelaySeconds > 604_800) {
+            throw new IllegalArgumentException(
+                    "session.nextSessionDelaySeconds phai trong khoang 0..604800");
+        }
         if (bet.min < 1 || bet.max < bet.min || bet.max > 1_000_000_000L) {
             throw new IllegalArgumentException("bet.min/max khong hop le");
         }
@@ -76,6 +80,7 @@ public final class TaiXiuConfig {
         public int lockBeforeEndSeconds = 5;
         public boolean autoStart = true;
         public int emptyNoticeMinutes = 10;
+        public int nextSessionDelaySeconds = 15;
     }
 
     public static final class Bet {

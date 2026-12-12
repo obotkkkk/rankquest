@@ -95,6 +95,39 @@ class TaiXiuRepositoryTest {
     }
 
     @Test
+    void sessionHistoryAndNumbersPersistAcrossDatabaseRestart(@TempDir Path dir)
+            throws Exception {
+        Path configDir = dir.resolve("rankquest");
+        DatabaseManager firstDb = new DatabaseManager(configDir);
+        firstDb.init();
+        long firstSessionId;
+        try {
+            TaiXiuRepository repository = readyRepository(firstDb);
+            firstSessionId = firstDb.sync(() -> repository.inTransaction(() ->
+                    repository.insertSession(new TaiXiuRepository.SessionDraft(
+                            "OPEN", SEED, SEED_HASH, 100, 160, 155))));
+        } finally {
+            firstDb.close();
+        }
+
+        DatabaseManager restartedDb = new DatabaseManager(configDir);
+        restartedDb.init();
+        try {
+            TaiXiuRepository repository = readyRepository(restartedDb);
+            assertEquals(firstSessionId, restartedDb.sync(() ->
+                    repository.latestSession().orElseThrow().id()));
+
+            long nextSessionId = restartedDb.sync(() -> repository.inTransaction(() ->
+                    repository.insertSession(new TaiXiuRepository.SessionDraft(
+                            "OPEN", SEED, SEED_HASH, 200, 260, 255))));
+            assertEquals(firstSessionId + 1, nextSessionId);
+            assertEquals(2, restartedDb.sync(() -> repository.recentSessions(20).size()));
+        } finally {
+            restartedDb.close();
+        }
+    }
+
+    @Test
     void transactionRollbackUndoesBankAndSettingsWrites(@TempDir Path dir) throws Exception {
         DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
         db.init();
