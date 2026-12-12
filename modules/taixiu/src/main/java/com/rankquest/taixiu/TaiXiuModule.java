@@ -4,6 +4,7 @@ import com.rankquest.api.RankQuestAPI;
 import com.rankquest.command.CommandRegistry;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
@@ -25,6 +26,8 @@ public final class TaiXiuModule implements ModInitializer {
     private static BetService betService;
     private static WebhookOutboxWorker webhookWorker;
     private static MinecraftTaiXiuNotifier notifier;
+    private static DisplayBus display;
+    private static BossbarRenderer bossbarRenderer;
     private static volatile MinecraftServer server;
     private static final AtomicBoolean gameReady = new AtomicBoolean();
     private static final AtomicInteger ticks = new AtomicInteger();
@@ -43,16 +46,19 @@ public final class TaiXiuModule implements ModInitializer {
         WebhookConfig webhookConfig = webhookConfigStore.load();
         auditWebhookConfig(webhookConfig);
         notifier = new MinecraftTaiXiuNotifier(() -> server, RankQuestAPI.permissions());
+        display = new DisplayBus();
+        bossbarRenderer = new BossbarRenderer(display);
         PointLedger points = (name, amount, reason, key, actor) ->
                 RankQuestAPI.economy().addDirect(name, amount, reason, key, actor).ok();
-        WebhookPayloadBuilder payloads = new WebhookPayloadBuilder(webhookConfigStore::current);
+        WebhookPayloadBuilder payloads = new WebhookPayloadBuilder(webhookConfigStore::current,
+                () -> configStore.current().fairness.exposeSeed);
         WebhookTransport transport = new WebhookTransport(
                 webhookConfigStore::current, new JdkHttpSender());
         engine = new TaiXiuEngine(repository, points, configStore::current, payloads,
-                notifier, System::currentTimeMillis, new SecureRandom());
+                notifier, display, System::currentTimeMillis, new SecureRandom());
         betService = new BetService(repository, points, configStore::current,
                 name -> RankQuestAPI.permissions().canParticipate(name),
-                notifier, System::currentTimeMillis,
+                notifier, display, System::currentTimeMillis,
                 (player, detail) -> RankQuestAPI.database().audit(
                         "taixiu", "taixiu.bet.large", player, detail, "ALERT"));
         webhookWorker = new WebhookOutboxWorker(repository, transport, webhookConfigStore::current,
@@ -94,7 +100,13 @@ public final class TaiXiuModule implements ModInitializer {
             });
         });
 
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, joinedServer) ->
+                bossbarRenderer.onJoin(handler.getPlayer()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, leavingServer) ->
+                bossbarRenderer.onLeave(handler.getPlayer()));
+
         ServerTickEvents.END_SERVER_TICK.register(tickServer -> {
+            bossbarRenderer.tick(tickServer);
             if (!gameReady.get() || ticks.incrementAndGet() % 20 != 0) {
                 return;
             }
@@ -110,7 +122,7 @@ public final class TaiXiuModule implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(stoppingServer -> {
             gameReady.set(false);
             webhookWorker.close();
-            notifier.clearBossbar();
+            bossbarRenderer.clear();
             server = null;
         });
     }
@@ -159,6 +171,13 @@ public final class TaiXiuModule implements ModInitializer {
 
     public static WebhookOutboxWorker webhookWorker() {
         return webhookWorker;
+    }
+
+    public static DisplayBus display() {
+        if (display == null) {
+            throw new IllegalStateException("Tai Xiu chua khoi tao");
+        }
+        return display;
     }
 
     public static MinecraftServer server() {

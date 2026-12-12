@@ -51,3 +51,9 @@ run/
 # ---- Misc ----
 .DS_Store
 *.swp
+
+# ---- Tai lieu tam / file runtime o goc repo ----
+/cell*.md
+/rankquest.db-shm
+/rankquest.db-wal
+/rankquest.zip

@@ -17,10 +17,14 @@ public final class TaiXiuConfig {
     public Rules rules = new Rules();
     public Bank bank = new Bank();
     public Limits limits = new Limits();
+    public Fairness fairness = new Fairness();
 
     public void validate() {
         if (session == null || bet == null || rules == null || bank == null || limits == null) {
             throw new IllegalArgumentException("Cac nhom cau hinh khong duoc rong");
+        }
+        if (fairness == null) {
+            fairness = new Fairness();
         }
         if (timezone == null || timezone.isBlank()) {
             throw new IllegalArgumentException("timezone khong duoc rong");
@@ -104,5 +108,10 @@ public final class TaiXiuConfig {
     public static final class Limits {
         public long dailyLossLimit = 0L;
         public long alertBet = 5_000_000L;
+    }
+
+    /** Mac dinh an seed hoan toan voi nguoi choi. */
+    public static final class Fairness {
+        public boolean exposeSeed = false;
     }
 }

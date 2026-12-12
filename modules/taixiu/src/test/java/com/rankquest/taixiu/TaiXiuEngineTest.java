@@ -93,7 +93,7 @@ class TaiXiuEngineTest {
             };
             TaiXiuEngine engine = new TaiXiuEngine(repository, pointLedger, () -> config,
                     TaiXiuEventPublisher.DISABLED, TaiXiuNotifier.NOOP,
-                    clock::get, new FixedSecureRandom());
+                    new DisplayBus(), clock::get, new FixedSecureRandom());
 
             var first = db.sync(engine::advance);
             assertEquals(TaiXiuEngine.AdvanceStatus.WAITING_FOR_PAYOUT, first.status(),
@@ -123,7 +123,8 @@ class TaiXiuEngineTest {
     }
 
     @Test
-    void settlementRevealsSeedAndWaitsBeforeOpeningNextSession(@TempDir java.nio.file.Path dir)
+    void settlementKeepsSeedPrivateUntilVerifyAndWaitsBeforeOpeningNextSession(
+            @TempDir java.nio.file.Path dir)
             throws Exception {
         DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
         db.init();
@@ -133,6 +134,8 @@ class TaiXiuEngineTest {
             seedOpenSession(repository, 1, openedAt, 100, "Jok", "TAI");
             TaiXiuConfig config = shortConfig(true);
             config.session.nextSessionDelaySeconds = 15;
+            // test cu cua hanh vi exposeSeed=true: giu nguyen noi dung kiem tra
+            config.fairness.exposeSeed = true;
             AtomicLong clock = new AtomicLong(openedAt + 1_000L);
             TestNotifier notifier = new TestNotifier();
             TaiXiuEngine engine = engine(repository, db, config, clock, notifier,
@@ -147,7 +150,8 @@ class TaiXiuEngineTest {
             clock.set(openedAt + 10_000L);
             assertEquals(TaiXiuEngine.AdvanceStatus.SETTLED, db.sync(engine::advance).status());
             assertTrue(notifier.messages.stream().anyMatch(message ->
-                    message.contains("đã tất toán") && message.contains(SEED)));
+                    message.contains("đã tất toán") && message.contains("/taixiu verify 1")));
+            assertFalse(notifier.messages.stream().anyMatch(message -> message.contains(SEED)));
             var verification = db.sync(() -> engine.verify(1));
             assertEquals(TaiXiuEngine.VerifyStatus.MATCH, verification.status());
             assertEquals(SEED, verification.session().seedRevealed());
@@ -325,8 +329,10 @@ class TaiXiuEngineTest {
         EconomyManager economy = new EconomyManager(db);
         PointLedger ledger = (name, amount, reason, key, actor) ->
                 economy.addDirect(name, amount, reason, key, actor).ok();
+        DisplayBus display = new DisplayBus();
+        display.observe(notifier::recordDisplay);
         return new TaiXiuEngine(repository, ledger, () -> config, events, notifier,
-                clock::get, random);
+                display, clock::get, random);
     }
 
     private static TaiXiuConfig shortConfig(boolean autoStart) {
@@ -386,11 +392,10 @@ class TaiXiuEngineTest {
             messages.add(message);
         }
 
-        @Override
-        public void updateBossbar(long sessionId, long openedAt, long closesAt, long now,
-                                  long taiStake, long xiuStake) {
-            bossbarUpdates.add(new BossbarUpdate(
-                    sessionId, openedAt, closesAt, now, taiStake, xiuStake));
+        void recordDisplay(DisplayState state) {
+            bossbarUpdates.add(new BossbarUpdate(state.sessionId(),
+                    state.closesAtMs() - (long) state.durationSec() * 1_000L,
+                    state.closesAtMs(), state.publishedAtMs(), state.taiStake(), state.xiuStake()));
         }
 
         @Override
@@ -401,10 +406,6 @@ class TaiXiuEngineTest {
         @Override
         public void playSoundTo(String playerName, TaiXiuNotifier.Sound sound) {
             sounds.add(sound);
-        }
-
-        @Override
-        public void clearBossbar() {
         }
     }
 

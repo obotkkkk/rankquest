@@ -168,6 +168,7 @@ class BetServiceTest {
         private final TaiXiuConfig config = new TaiXiuConfig();
         private final AtomicLong clock = new AtomicLong(1_000_000);
         private final TestNotifier notifier = new TestNotifier();
+        private final DisplayBus display = new DisplayBus();
 
         private Fixture(Path dir, long initialBank) throws Exception {
             db = new DatabaseManager(dir.resolve("rankquest"));
@@ -175,6 +176,8 @@ class BetServiceTest {
             repository = new TaiXiuRepository(db);
             repository.registerMigrations();
             economy = new EconomyManager(db);
+            display.observe(state -> notifier.bossbarUpdates.add(
+                    new BossbarUpdate(state.publishedAtMs(), state.taiStake(), state.xiuStake())));
             config.bet.min = 100;
             config.bet.max = 1_000;
             config.bet.maxSessionPool = 1_000;
@@ -202,7 +205,7 @@ class BetServiceTest {
                     (name, amount, reason, key, actor) ->
                             economy.addDirect(name, amount, reason, key, actor).ok(),
                     () -> config, name -> !"Bot".equalsIgnoreCase(name),
-                    notifier, clock::get, (name, detail) -> {
+                    notifier, display, clock::get, (name, detail) -> {
                     });
         }
 
@@ -229,18 +232,8 @@ class BetServiceTest {
         }
 
         @Override
-        public void updateBossbar(long sessionId, long openedAt, long closesAt, long now,
-                                  long taiStake, long xiuStake) {
-            bossbarUpdates.add(new BossbarUpdate(now, taiStake, xiuStake));
-        }
-
-        @Override
         public void playSoundTo(String playerName, Sound sound) {
             sounds.add(sound);
-        }
-
-        @Override
-        public void clearBossbar() {
         }
     }
 

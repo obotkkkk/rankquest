@@ -46,6 +46,7 @@ public final class BetService {
     private final Supplier<TaiXiuConfig> configSupplier;
     private final Predicate<String> canParticipate;
     private final TaiXiuNotifier notifier;
+    private final DisplayBus display;
     private final LongSupplier clock;
     private final BiConsumer<String, String> largeBetAudit;
     private final ConcurrentHashMap<String, Long> lastAttemptAt = new ConcurrentHashMap<>();
@@ -53,12 +54,14 @@ public final class BetService {
     public BetService(TaiXiuRepository repository, PointLedger points,
                       Supplier<TaiXiuConfig> configSupplier,
                       Predicate<String> canParticipate, TaiXiuNotifier notifier,
-                      LongSupplier clock, BiConsumer<String, String> largeBetAudit) {
+                      DisplayBus display, LongSupplier clock,
+                      BiConsumer<String, String> largeBetAudit) {
         this.repository = Objects.requireNonNull(repository);
         this.points = Objects.requireNonNull(points);
         this.configSupplier = Objects.requireNonNull(configSupplier);
         this.canParticipate = Objects.requireNonNull(canParticipate);
         this.notifier = Objects.requireNonNull(notifier);
+        this.display = Objects.requireNonNull(display);
         this.clock = Objects.requireNonNull(clock);
         this.largeBetAudit = Objects.requireNonNull(largeBetAudit);
     }
@@ -166,8 +169,11 @@ public final class BetService {
             notifier.playSoundTo(playerKey, TaiXiuNotifier.Sound.BET_ACCEPTED);
             List<TaiXiuRepository.BetRecord> activeBets =
                     repository.listBets(session.id(), "ACTIVE");
-            notifier.updateBossbar(session.id(), session.createdAt(), session.closesAt(), now,
-                    sum(activeBets, "TAI"), sum(activeBets, "XIU"));
+            try {
+                display.publishSession(session, activeBets, config.enabled, false, now);
+            } catch (RuntimeException e) {
+                LOGGER.warn("[RankQuest] Tai Xiu display publish failed; next tick will refresh");
+            }
             if (amount >= config.limits.alertBet) {
                 largeBetAudit.accept(playerKey, "session=" + session.id() + ",amount=" + amount);
                 notifier.adminAlert(TaiXiuMessages.PREFIX + "§eCược lớn: " + playerKey

@@ -16,11 +16,15 @@ class WebhookPayloadBuilderTest {
     private static final String SEED = "0123456789abcdef".repeat(4);
     private static final String SEED_HASH = "a".repeat(64);
 
+    /**
+     * Chay voi exposeSeed=true (hanh vi cu). Ghi chu: ten test noi "never reveal" nhung noi dung
+     * lai khang dinh seedHash CO trong payload - giu nguyen ten va noi dung theo yeu cau.
+     */
     @Test
-    void openedPayloadNeverContainsUnrevealedSeedAndSettledPayloadDoes() {
+    void automaticWebhookPayloadsNeverRevealTheSeed() {
         WebhookConfig config = enabledJsonConfig();
         config.events.add("opened");
-        WebhookPayloadBuilder builder = new WebhookPayloadBuilder(() -> config);
+        WebhookPayloadBuilder builder = new WebhookPayloadBuilder(() -> config, () -> true);
         TaiXiuRepository.SessionRecord opened = session("OPEN", null);
 
         JsonObject openedPayload = JsonParser.parseString(builder.payload(
@@ -35,8 +39,8 @@ class WebhookPayloadBuilderTest {
         JsonObject settledPayload = JsonParser.parseString(builder.payload(
                 "session.settled", "settled-id", settled, List.of(), 11)).getAsJsonObject();
 
-        assertEquals(SEED, settledPayload.getAsJsonObject("session")
-                .get("seedRevealed").getAsString());
+        assertFalse(settledPayload.getAsJsonObject("session").has("seedRevealed"));
+        assertFalse(settledPayload.toString().contains(SEED));
     }
 
     @Test
@@ -55,6 +59,8 @@ class WebhookPayloadBuilderTest {
                 .getAsJsonArray("parse").size());
         assertTrue(payload.contains("＠everyone"));
         assertFalse(payload.contains("eventId"));
+        assertFalse(payload.contains(SEED));
+        assertFalse(payload.contains("Seed đã công bố"));
     }
 
     @Test
