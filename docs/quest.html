@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhiệm vụ — Wiki người chơi RankQuest</title>
+<meta name="description" content="Nhiệm vụ ngày trong RankQuest: cách nhận, các loại nhiệm vụ, độ khó, phần thưởng và hình phạt khi quá hạn.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a class="active" href="quest.html">Nhiệm vụ</a>
+    <a href="rank.html">Cấp bậc</a>
+    <a href="top.html">Xếp hạng</a>
+    <a href="truyna.html">Truy Nã</a>
+    <a href="cosmetic.html">Trang trí</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Nhiệm vụ</h1>
+  <p class="lead">Mỗi ngày có một danh sách nhiệm vụ. Nhận nhiệm vụ, làm đúng việc nó yêu cầu, xong thì
+    nhận Point. Đơn giản nhưng là nguồn Point ổn định nhất.</p>
+
+  <h2>Cách nhận nhiệm vụ</h2>
+  <ol>
+    <li>Gõ <code>/quest</code> để mở bảng nhiệm vụ.</li>
+    <li>Bấm vào nhiệm vụ muốn làm — nó chuyển sang trạng thái đã nhận.</li>
+    <li>Làm theo mô tả (ví dụ “Tiêu diệt 10 quái vật”).</li>
+    <li>Xong thì Point được cộng và có thông báo trong chat.</li>
+  </ol>
+  <p class="muted">Mỗi nhiệm vụ chỉ nhận được một lần trong ngày; danh sách được làm mới theo ngày của server.</p>
+
+  <h2>Theo dõi tiến độ</h2>
+  <p>Khi bạn vừa tiến bộ ở một nhiệm vụ đang làm, một thanh tiến độ nhỏ hiện trên màn hình vài giây:
+    xanh lá là đã hoàn thành. Bạn có thể theo dõi tối đa vài nhiệm vụ cùng lúc.</p>
+  <p>Không thấy thanh? Gõ <code>/quest active</code> để xem danh sách nhiệm vụ đang làm và tiến độ dạng chữ.</p>
+
+  <h2>Các loại nhiệm vụ</h2>
+  <table>
+    <thead>
+    <tr><th>Loại</th><th>Bạn cần làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>Tiêu diệt</td><td>Hạ gục số quái vật / sinh vật theo yêu cầu.</td></tr>
+    <tr><td>Khai thác</td><td>Đào số khối theo yêu cầu.</td></tr>
+    <tr><td>Thu hoạch</td><td>Thu số nông sản theo yêu cầu.</td></tr>
+    <tr><td>Di chuyển</td><td>Đi đủ quãng đường.</td></tr>
+    <tr><td>Nhảy</td><td>Nhảy đủ số lần.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Độ khó, phần thưởng, hình phạt</h2>
+  <table>
+    <thead>
+    <tr><th>Độ khó</th><th>Phần thưởng</th><th>Nếu quá hạn</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>Dễ</td><td>Point theo nhiệm vụ (hiện trong bảng)</td><td>−5 Point</td></tr>
+    <tr><td>Trung bình</td><td>Nhiều hơn Dễ</td><td>−15 Point</td></tr>
+    <tr><td>Khó</td><td>Nhiều nhất</td><td>−40 Point</td></tr>
+    </tbody>
+  </table>
+  <div class="note warn">
+    Chỉ nhận nhiệm vụ khi bạn chắc mình làm kịp trong hạn. Nhận rồi mà để quá hạn thì bị trừ Point theo
+    độ khó, kể cả khi bạn chưa làm được bước nào.
+  </div>
+
+  <h2>Lệnh</h2>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Việc nó làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/quest</code></td><td>Mở bảng nhiệm vụ hôm nay (nhận nhiệm vụ ở đây).</td></tr>
+    <tr><td><code>/quest active</code></td><td>Xem nhiệm vụ đang làm và tiến độ.</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Nhiệm vụ tuần đang được hoàn thiện và chưa mở; nếu bạn gõ <code>/quest weekly</code>
+    server sẽ báo chưa có.</p>
+
+  <h2>Mẹo</h2>
+  <ul class="tight">
+    <li>Chọn nhiệm vụ khớp với việc bạn định làm (đi farm thì nhận Thu hoạch, đi đào thì nhận Khai thác).</li>
+    <li>Nhiệm vụ Khó thưởng cao nhưng phạt cũng nặng — chỉ nhận khi còn đủ thời gian.</li>
+    <li>Point từ nhiệm vụ là vốn để chơi <a href="taixiu.html">Tài Xỉu</a> hoặc mua <a href="rank.html">cấp bậc</a>.</li>
+  </ul>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>

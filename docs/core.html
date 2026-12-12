@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point &amp; lệnh cơ bản — Wiki người chơi RankQuest</title>
+<meta name="description" content="Point là gì, xem số dư, chuyển Point cho người chơi khác và các lệnh cơ bản trong RankQuest.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a class="active" href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a href="quest.html">Nhiệm vụ</a>
+    <a href="rank.html">Cấp bậc</a>
+    <a href="top.html">Xếp hạng</a>
+    <a href="truyna.html">Truy Nã</a>
+    <a href="cosmetic.html">Trang trí</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Point và lệnh cơ bản</h1>
+  <p class="lead">Point là tiền trong game của RankQuest. Mọi thứ — cược Tài Xỉu, mua cấp bậc, tiền truy
+    nã — đều dùng Point. Số dư của bạn nằm trên server, không mất khi đổi máy.</p>
+
+  <h2>Kiếm Point ở đâu?</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Hoàn thành nhiệm vụ</h3>
+      <p class="muted">Nhiệm vụ ngày thưởng Point, độ khó càng cao thưởng càng nhiều.</p>
+      <p><a href="quest.html">Nhiệm vụ →</a></p>
+    </div>
+    <div class="card">
+      <h3>Thắng Tài Xỉu</h3>
+      <p class="muted">Đặt đúng cửa thì nhận gấp đôi tiền cược trừ thuế.</p>
+      <p><a href="taixiu.html">Tài Xỉu →</a></p>
+    </div>
+    <div class="card">
+      <h3>Hạ mục tiêu truy nã</h3>
+      <p class="muted">Ai hạ được người đang bị truy nã sẽ nhận tiền thưởng của phiên đó.</p>
+      <p><a href="truyna.html">Truy Nã →</a></p>
+    </div>
+    <div class="card">
+      <h3>Được người khác chuyển</h3>
+      <p class="muted">Người chơi có thể chuyển Point cho nhau bằng <code>/pay</code>.</p>
+    </div>
+  </div>
+
+  <h2>Lệnh cơ bản</h2>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Việc nó làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/balance</code></td><td>Xem số Point hiện có.</td></tr>
+    <tr><td><code>/point</code></td><td>Như <code>/balance</code> (cách gọi khác).</td></tr>
+    <tr><td><code>/me</code></td><td>Xem hồ sơ của bạn: Point, cấp bậc đang dùng và thông tin cá nhân trong game.</td></tr>
+    <tr><td><code>/pay &lt;người chơi&gt; &lt;số Point&gt;</code></td><td>Chuyển Point cho người chơi khác.</td></tr>
+    <tr><td><code>/huongdan</code></td><td>Mở hướng dẫn ngắn trong game.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Chuyển Point</h2>
+  <pre><code>/pay Jok 500</code></pre>
+  <ul class="tight">
+    <li>Không chuyển được cho chính mình, cho bot, hay cho người chưa từng vào server.</li>
+    <li>Người nhận không cần online — Point vẫn vào đúng tài khoản.</li>
+    <li>Kiểm tra kỹ tên người nhận trước khi gõ: chuyển rồi thì không tự lấy lại được.</li>
+  </ul>
+
+  <div class="note">
+    Số dư hiển thị trong <code>/balance</code> là con số thật đang dùng cho mọi giao dịch. Nếu bạn thấy
+    lệch so với trí nhớ thì xem lại <code>/taixiu lichsu</code> và lịch sử nhiệm vụ trước khi hỏi admin.
+  </div>
+
+  <h3>Bao nhiêu Point là “nhiều”?</h3>
+  <p>Tuỳ server. Hãy xem <a href="top.html">bảng xếp hạng Point</a> để biết mình đang ở đâu.</p>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>
