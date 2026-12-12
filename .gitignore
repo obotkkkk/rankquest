@@ -35,6 +35,9 @@ run/
 *.sqlite
 *.sqlite3
 
+# ---- RankQuest Tai Xiu runtime credentials/config ----
+/config/rankquest/taixiu/webhook*.json
+
 # ---- IDE ----
 .idea/
 .vscode/

@@ -15,10 +15,7 @@ include 'core'
 project(':core').name = 'rankquest-core'
 
 // ---------------------------------------------------------------------------
-// Cac module tinh nang chi duoc include khi thu muc cua no ton tai tren may.
-// Nho vay repo GitHub chi co core van build sach (khong loi "project not found"),
-// va khi ban clone them module moi (quest, rank, top, cosmetic, truyna...)
-// thi chi can tao thu muc la Gradle tu nhan.
+// Cac module tinh nang nam trong modules/ va chi duoc include neu co mat.
 // ---------------------------------------------------------------------------
 def optionalModules = [
         'quest'   : 'rankquest-quest',
@@ -26,11 +23,13 @@ def optionalModules = [
         'cosmetic': 'rankquest-cosmetic',
         'top'     : 'rankquest-top',
         'truyna'  : 'rankquest-truyna',
+        'taixiu'  : 'rankquest-taixiu',
 ]
 
 optionalModules.each { dir, artifact ->
-    if (file(dir).isDirectory()) {
-        include dir
-        project(":$dir").name = artifact
+    def moduleDir = file("modules/$dir")
+    if (moduleDir.isDirectory()) {
+        include artifact
+        project(":$artifact").projectDir = moduleDir
     }
 }
