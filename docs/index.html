@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RankQuest — Wiki người chơi</title>
+<meta name="description" content="Hướng dẫn dành cho người chơi các module của RankQuest: Tài Xỉu, Nhiệm vụ, Cấp bậc, Bảng xếp hạng, Truy Nã, Trang trí.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a class="active" href="index.html">Trang chủ</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a href="taixiu.html#luat">Luật chơi</a>
+    <a href="taixiu.html#lenh">Lệnh</a>
+    <a href="taixiu.html#faq">Hỏi đáp</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Wiki người chơi RankQuest</h1>
+  <p class="lead">Tất cả những gì người chơi cần biết: cách chơi, lệnh trong game và cách đọc thông tin
+    hiển thị. Trang này không hướng dẫn cấu hình máy chủ.</p>
+
+  <div class="note">
+    Đây là bản hướng dẫn cho <strong>người chơi</strong>. Một số con số (thời lượng phiên, mức cược,
+    thuế, giới hạn…) là mặc định và có thể được máy chủ chỉnh khác. Con số thật luôn hiển thị trong game
+    qua <code>/taixiu luatchoi</code> và thanh đếm ngược.
+  </div>
+
+  <h2>Các module</h2>
+  <div class="grid">
+    <div class="card">
+      <h3><a href="taixiu.html">Tài Xỉu</a></h3>
+      <p class="muted">Đặt Point vào cửa Tài hoặc Xỉu, chờ ba xúc xắc và nhận thưởng. Có thanh đếm ngược,
+        lịch sử phiên và luật chơi ngay trong game.</p>
+      <p><a href="taixiu.html">Xem hướng dẫn →</a></p>
+    </div>
+    <div class="card">
+      <h3>Nhiệm vụ</h3>
+      <p class="muted">Nhiệm vụ ngày và tuần, nhận Point khi hoàn thành. Tiến độ hiển thị trong game,
+        nhiệm vụ được làm mới theo chu kỳ.</p>
+    </div>
+    <div class="card">
+      <h3>Cấp bậc</h3>
+      <p class="muted">Cấp bậc theo hoạt động của bạn, kèm vé và phần thưởng mở khóa theo từng mốc.</p>
+    </div>
+    <div class="card">
+      <h3>Bảng xếp hạng</h3>
+      <p class="muted">Ai giàu Point nhất, ai chơi nhiều nhất, ai đang dẫn đầu từng bảng — xem bằng lệnh
+        xếp hạng trong game.</p>
+    </div>
+    <div class="card">
+      <h3>Truy Nã</h3>
+      <p class="muted">Đặt tiền truy nã người chơi khác; ai hạ được mục tiêu sẽ nhận phần thưởng.</p>
+    </div>
+    <div class="card">
+      <h3>Trang trí</h3>
+      <p class="muted">Hiệu ứng, mũ và trang trí hiển thị phía máy chủ, không cần cài mod ở client.</p>
+    </div>
+  </div>
+
+  <h2>Cần biết trước khi chơi</h2>
+  <ul class="tight">
+    <li><strong>Point</strong> là đơn vị tiền trong game của RankQuest. Mọi trò chơi và phần thưởng đều
+      dùng Point.</li>
+    <li>Các module chạy phía máy chủ: bạn <strong>không cần cài mod</strong>, chỉ cần vào server như bình thường.</li>
+    <li>Số dư Point, lịch sử và tiến độ được lưu trên server, nên đổi máy hay đổi phiên chơi vẫn còn.</li>
+    <li>Nếu một lệnh báo “không khả dụng”, nghĩa là máy chủ đang tắt tính năng đó — không phải lỗi của bạn.</li>
+  </ul>
+
+  <h2>Bắt đầu nhanh với Tài Xỉu</h2>
+  <pre><code>/taixiu info          xem phiên hiện tại, thời gian còn lại, tiền cược mỗi cửa
+/taixiu tai 500       đặt 500 Point vào cửa TÀI
+/taixiu xiu 500       đặt 500 Point vào cửa XỈU
+/taixiu lichsu        xem các phiên gần đây
+/taixiu luatchoi      luật chơi và giới hạn đang áp dụng</code></pre>
+
+  <p><a class="tag" href="taixiu.html">Chi tiết Tài Xỉu →</a></p>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>

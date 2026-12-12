@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tài Xỉu — Wiki người chơi RankQuest</title>
+<meta name="description" content="Hướng dẫn chơi Tài Xỉu: luật, cách đặt cược, cách đọc thanh đếm ngược, tiền thắng và các lệnh dành cho người chơi.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a class="active" href="taixiu.html">Tài Xỉu</a>
+    <a href="#luat">Luật chơi</a>
+    <a href="#lenh">Lệnh</a>
+    <a href="#faq">Hỏi đáp</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Tài Xỉu</h1>
+  <p class="lead">Ba xúc xắc, hai cửa cược, một khoảng thời gian ngắn để quyết định. Bạn đặt Point vào
+    cửa <span class="tag tai">TÀI</span> hoặc <span class="tag xiu">XỈU</span>, chờ hết giờ và xem kết quả.</p>
+
+  <h2 id="luat">Luật chơi</h2>
+  <p>Tổng ba xúc xắc quyết định cửa thắng:</p>
+  <table>
+    <thead>
+    <tr><th>Tổng ba xúc xắc</th><th>Kết quả</th><th>Ai thắng</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>4 – 10</td><td><span class="tag xiu">XỈU</span></td><td>Người đặt XỈU</td></tr>
+    <tr><td>11 – 17</td><td><span class="tag tai">TÀI</span></td><td>Người đặt TÀI</td></tr>
+    <tr><td>3 hoặc 18</td><td><em>SPECIAL</em></td><td>Không ai — cả hai cửa đều thua</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card">
+    <h3>Các mốc thời gian của một phiên</h3>
+    <ul class="tight">
+      <li><strong>Mở phiên</strong> — bắt đầu nhận cược.</li>
+      <li><strong>Khoá cược</strong> — trước khi hết phiên vài giây (mặc định 5 giây), không nhận cược nữa.</li>
+      <li><strong>Hết phiên</strong> — ba xúc xắc được tung, kết quả hiện ra.</li>
+      <li><strong>Trả thưởng</strong> — Point của người thắng được cộng, sau đó phiên mới mở.</li>
+    </ul>
+    <p class="muted">Độ dài phiên và khoảng nghỉ giữa hai phiên do máy chủ đặt; thanh đếm ngược luôn cho
+      bạn biết chính xác còn bao lâu.</p>
+  </div>
+
+  <h2>Cách đặt cược</h2>
+  <div class="kbd-list">
+    <div class="kbd-row"><code>/taixiu tai &lt;số Point&gt;</code><span class="muted">đặt vào cửa TÀI</span></div>
+    <div class="kbd-row"><code>/taixiu xiu &lt;số Point&gt;</code><span class="muted">đặt vào cửa XỈU</span></div>
+  </div>
+  <ul class="tight">
+    <li><strong>Mỗi phiên bạn chỉ được đặt một lần.</strong> Đặt rồi thì không đổi cửa hay thêm tiền được.</li>
+    <li>Phải đặt <strong>trước khi khoá cược</strong>. Sau mốc đó mọi lệnh đều bị từ chối.</li>
+    <li>Số Point phải nằm trong khoảng máy chủ cho phép và bạn phải đủ Point.</li>
+    <li>Thao tác liên tiếp quá nhanh sẽ bị nhắc chờ vài giây.</li>
+  </ul>
+
+  <h2>Cách đọc thanh đếm ngược</h2>
+  <p>Thanh trên đầu màn hình cho bạn biết tổng Point đang đặt mỗi cửa và đang ở giai đoạn nào:</p>
+  <table>
+    <thead>
+    <tr><th>Hiển thị</th><th>Nghĩa là</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>Còn 35s để đặt cược</code></td><td>Phiên đang nhận cược, còn 35 giây nữa là khoá.</td></tr>
+    <tr><td><code>Đã khoá cược · kết quả sau 5s</code></td><td>Hết nhận cược, chờ tung xúc xắc.</td></tr>
+    <tr><td><code>Đang trả thưởng</code></td><td>Kết quả đã có, Point đang được cộng.</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Thanh chỉ thay đổi khi cần, nên nếu nó “đứng yên” vài giây thì đó là bình thường.</p>
+
+  <h2>Tiền thắng được tính thế nào</h2>
+  <p>Thắng thì bạn nhận lại <strong>gấp đôi tiền cược, trừ thuế</strong> (mặc định 5% tiền cược).
+    Thua thì mất đúng số đã đặt.</p>
+  <table>
+    <thead>
+    <tr><th>Tiền cược</th><th>Thuế (ví dụ 5%)</th><th>Nhận về khi thắng</th><th>Lãi thực</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>100</td><td>5</td><td>195</td><td>+95</td></tr>
+    <tr><td>500</td><td>25</td><td>975</td><td>+475</td></tr>
+    <tr><td>1 000</td><td>50</td><td>1 950</td><td>+950</td></tr>
+    <tr><td>Thua bất kỳ mức nào</td><td>—</td><td>0</td><td>−tiền cược</td></tr>
+    </tbody>
+  </table>
+  <div class="note warn">
+    Đừng đặt số Point bạn không muốn mất. Tổng 3 hoặc 18 (SPECIAL) làm <em>cả hai cửa</em> đều thua, và
+    về lâu dài nhà cái luôn có một lợi thế nhỏ — chơi để giải trí, không phải để kiếm sống.
+  </div>
+
+  <h2 id="lenh">Lệnh dành cho người chơi</h2>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Việc nó làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/taixiu</code></td><td>Hiện danh sách lệnh đang dùng được.</td></tr>
+    <tr><td><code>/taixiu tai &lt;số&gt;</code></td><td>Đặt Point vào cửa TÀI.</td></tr>
+    <tr><td><code>/taixiu xiu &lt;số&gt;</code></td><td>Đặt Point vào cửa XỈU.</td></tr>
+    <tr><td><code>/taixiu info</code></td><td>Phiên hiện tại: trạng thái, còn bao lâu, tổng cược TÀI/XỈU, cược của bạn.</td></tr>
+    <tr><td><code>/taixiu lichsu [số phiên]</code></td><td>Kết quả các phiên gần đây (mặc định 10, tối đa 20).</td></tr>
+    <tr><td><code>/taixiu luatchoi</code></td><td>Tóm tắt luật và các giới hạn đang áp dụng.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="faq">Hỏi đáp nhanh</h2>
+
+  <h3>Vì sao tôi bị báo “Bạn đã cược trong phiên này”?</h3>
+  <p>Mỗi phiên chỉ nhận một lệnh cho mỗi người. Chờ phiên sau để đặt tiếp.</p>
+
+  <h3>Còn giây mà vẫn không đặt được?</h3>
+  <p>Phiên đã qua mốc <em>khoá cược</em>. Thanh đếm ngược đổi sang “Đã khoá cược” là dấu hiệu đó.</p>
+
+  <h3>Tổng 3 hoặc 18 thì ai thắng?</h3>
+  <p>Không ai. Đó là <em>SPECIAL</em>: cả cửa TÀI và XỈU đều thua. Bạn vẫn thấy kết quả trong lịch sử.</p>
+
+  <h3>Thanh đếm ngược đứng ở “Đang trả thưởng” hơi lâu?</h3>
+  <p>Hệ thống đang cộng Point cho người thắng. Xong là phiên mới mở ngay và thanh đếm ngược chạy lại.</p>
+
+  <h3>Tôi bị trừ Point mà chưa thấy kết quả?</h3>
+  <p>Point bị trừ ngay khi cược được nhận. Kết quả hiện khi hết phiên và luôn nằm trong
+    <code>/taixiu lichsu</code>. Nếu phiên bị huỷ, Point được hoàn lại đầy đủ.</p>
+
+  <h3>Tôi vào giữa phiên?</h3>
+  <p>Bạn vẫn xem được <code>/taixiu info</code> và đặt cược nếu phiên chưa khoá.</p>
+
+  <h3>Kết quả có công bằng không?</h3>
+  <p>Kết quả mỗi phiên được tạo bằng seed ngẫu nhiên lưu trên máy chủ và quản trị viên có thể kiểm tra
+    lại; người chơi không tự kiểm chứng được.</p>
+
+  <h3>Tôi có cần cài mod để chơi?</h3>
+  <p>Không. Tài Xỉu chạy phía máy chủ; bạn chỉ cần vào server như bình thường.</p>
+
+  <p class="muted">Trang này chỉ dành cho người chơi. Công cụ quản trị máy chủ không được mô tả ở đây.</p>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>
