@@ -1,0 +1,7167 @@
+{
+ "version": 5,
+ "note": "Sua ten/gia/mau truc tiep. prefix dung ma mau co dien: §6, §l, ... (§r de reset).",
+ "ranks": [
+  {
+   "id": "r001",
+   "name": "Tân Binh Sơ Cấp #I",
+   "displayName": "Tân Binh #I",
+   "prefix": "§7✦ Tân Binh Sơ Cấp #I ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 2500,
+   "description": "Danh hiệu Tân Binh #I: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +0% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 1,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 0
+   },
+   "abilities": []
+  },
+  {
+   "id": "r002",
+   "name": "Tân Binh Tập Sự #II",
+   "displayName": "Tân Binh #II",
+   "prefix": "§7✦ Tân Binh Tập Sự #II ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 2,
+   "roman": "II",
+   "price": 3400,
+   "description": "Danh hiệu Tân Binh #II: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +0% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 2,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 0
+   },
+   "abilities": []
+  },
+  {
+   "id": "r003",
+   "name": "Tân Binh Thành Thạo #III",
+   "displayName": "Tân Binh #III",
+   "prefix": "§7✦ Tân Binh Thành Thạo #III ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 3,
+   "roman": "III",
+   "price": 4200,
+   "description": "Danh hiệu Tân Binh #III: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +1% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 3,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 1
+   },
+   "abilities": []
+  },
+  {
+   "id": "r004",
+   "name": "Tân Binh Cứng Cự #IV",
+   "displayName": "Tân Binh #IV",
+   "prefix": "§7✦ Tân Binh Cứng Cự #IV ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 4,
+   "roman": "IV",
+   "price": 5100,
+   "description": "Danh hiệu Tân Binh #IV: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +1% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 4,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 1
+   },
+   "abilities": []
+  },
+  {
+   "id": "r005",
+   "name": "Tân Binh Tinh Nhuệ #V",
+   "displayName": "Tân Binh #V",
+   "prefix": "§7✦ Tân Binh Tinh Nhuệ #V ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 5,
+   "roman": "V",
+   "price": 6000,
+   "description": "Danh hiệu Tân Binh #V: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +1% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 5,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 1
+   },
+   "abilities": []
+  },
+  {
+   "id": "r006",
+   "name": "Tân Binh Ưu Tú #VI",
+   "displayName": "Tân Binh #VI",
+   "prefix": "§7✦ Tân Binh Ưu Tú #VI ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 6,
+   "roman": "VI",
+   "price": 6900,
+   "description": "Danh hiệu Tân Binh #VI: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +2% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 6,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 2
+   },
+   "abilities": []
+  },
+  {
+   "id": "r007",
+   "name": "Tân Binh Xuất Sắc #VII",
+   "displayName": "Tân Binh #VII",
+   "prefix": "§7✦ Tân Binh Xuất Sắc #VII ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 7,
+   "roman": "VII",
+   "price": 7700,
+   "description": "Danh hiệu Tân Binh #VII: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +2% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 7,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 2
+   },
+   "abilities": []
+  },
+  {
+   "id": "r008",
+   "name": "Tân Binh Kiệt Xuất #VIII",
+   "displayName": "Tân Binh #VIII",
+   "prefix": "§7✦ Tân Binh Kiệt Xuất #VIII ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 8,
+   "roman": "VIII",
+   "price": 8600,
+   "description": "Danh hiệu Tân Binh #VIII: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +3% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 8,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 3
+   },
+   "abilities": []
+  },
+  {
+   "id": "r009",
+   "name": "Tân Binh Phi Thường #IX",
+   "displayName": "Tân Binh #IX",
+   "prefix": "§7✦ Tân Binh Phi Thường #IX ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 9,
+   "roman": "IX",
+   "price": 9500,
+   "description": "Danh hiệu Tân Binh #IX: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +3% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 9,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 3
+   },
+   "abilities": []
+  },
+  {
+   "id": "r010",
+   "name": "Tân Binh Tuyệt Đỉnh #X",
+   "displayName": "Tân Binh #X",
+   "prefix": "§7✦ Tân Binh Tuyệt Đỉnh #X ✦§r",
+   "color": "#AAAAAA",
+   "tier": 0,
+   "level": 10,
+   "roman": "X",
+   "price": 10400,
+   "description": "Danh hiệu Tân Binh #X: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +3% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 10,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 3
+   },
+   "abilities": []
+  },
+  {
+   "id": "r011",
+   "name": "Đồng Sơ Cấp #I",
+   "displayName": "Đồng #I",
+   "prefix": "§8✦ Đồng Sơ Cấp #I ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 1,
+   "roman": "I",
+   "price": 5000,
+   "description": "Danh hiệu Đồng #I: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +1% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 11,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 1
+   },
+   "abilities": []
+  },
+  {
+   "id": "r012",
+   "name": "Đồng Tập Sự #II",
+   "displayName": "Đồng #II",
+   "prefix": "§8✦ Đồng Tập Sự #II ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 2,
+   "roman": "II",
+   "price": 6800,
+   "description": "Danh hiệu Đồng #II: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +2% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 12,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 2
+   },
+   "abilities": []
+  },
+  {
+   "id": "r013",
+   "name": "Đồng Thành Thạo #III",
+   "displayName": "Đồng #III",
+   "prefix": "§8✦ Đồng Thành Thạo #III ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 3,
+   "roman": "III",
+   "price": 8500,
+   "description": "Danh hiệu Đồng #III: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +2% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 13,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 2
+   },
+   "abilities": []
+  },
+  {
+   "id": "r014",
+   "name": "Đồng Cứng Cự #IV",
+   "displayName": "Đồng #IV",
+   "prefix": "§8✦ Đồng Cứng Cự #IV ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 4,
+   "roman": "IV",
+   "price": 10200,
+   "description": "Danh hiệu Đồng #IV: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +3% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 14,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 3
+   },
+   "abilities": []
+  },
+  {
+   "id": "r015",
+   "name": "Đồng Tinh Nhuệ #V",
+   "displayName": "Đồng #V",
+   "prefix": "§8✦ Đồng Tinh Nhuệ #V ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 5,
+   "roman": "V",
+   "price": 12000,
+   "description": "Danh hiệu Đồng #V: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +4% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 15,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 4
+   },
+   "abilities": []
+  },
+  {
+   "id": "r016",
+   "name": "Đồng Ưu Tú #VI",
+   "displayName": "Đồng #VI",
+   "prefix": "§8✦ Đồng Ưu Tú #VI ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 6,
+   "roman": "VI",
+   "price": 13800,
+   "description": "Danh hiệu Đồng #VI: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +5% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 16,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 5
+   },
+   "abilities": []
+  },
+  {
+   "id": "r017",
+   "name": "Đồng Xuất Sắc #VII",
+   "displayName": "Đồng #VII",
+   "prefix": "§8✦ Đồng Xuất Sắc #VII ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 7,
+   "roman": "VII",
+   "price": 15500,
+   "description": "Danh hiệu Đồng #VII: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +5% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 17,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 5
+   },
+   "abilities": []
+  },
+  {
+   "id": "r018",
+   "name": "Đồng Kiệt Xuất #VIII",
+   "displayName": "Đồng #VIII",
+   "prefix": "§8✦ Đồng Kiệt Xuất #VIII ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 8,
+   "roman": "VIII",
+   "price": 17200,
+   "description": "Danh hiệu Đồng #VIII: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +6% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 18,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 6
+   },
+   "abilities": []
+  },
+  {
+   "id": "r019",
+   "name": "Đồng Phi Thường #IX",
+   "displayName": "Đồng #IX",
+   "prefix": "§8✦ Đồng Phi Thường #IX ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 9,
+   "roman": "IX",
+   "price": 19000,
+   "description": "Danh hiệu Đồng #IX: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +6% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 19,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 6
+   },
+   "abilities": []
+  },
+  {
+   "id": "r020",
+   "name": "Đồng Tuyệt Đỉnh #X",
+   "displayName": "Đồng #X",
+   "prefix": "§8✦ Đồng Tuyệt Đỉnh #X ✦§r",
+   "color": "#555555",
+   "tier": 1,
+   "level": 10,
+   "roman": "X",
+   "price": 20800,
+   "description": "Danh hiệu Đồng #X: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +7% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 20,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 7
+   },
+   "abilities": []
+  },
+  {
+   "id": "r021",
+   "name": "Bạc Sơ Cấp #I",
+   "displayName": "Bạc #I",
+   "prefix": "§f✦ Bạc Sơ Cấp #I ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 1,
+   "roman": "I",
+   "price": 8800,
+   "description": "Danh hiệu Bạc #I: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +3% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 21,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 3
+   },
+   "abilities": []
+  },
+  {
+   "id": "r022",
+   "name": "Bạc Tập Sự #II",
+   "displayName": "Bạc #II",
+   "prefix": "§f✦ Bạc Tập Sự #II ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 2,
+   "roman": "II",
+   "price": 11800,
+   "description": "Danh hiệu Bạc #II: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +4% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 22,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 4
+   },
+   "abilities": []
+  },
+  {
+   "id": "r023",
+   "name": "Bạc Thành Thạo #III",
+   "displayName": "Bạc #III",
+   "prefix": "§f✦ Bạc Thành Thạo #III ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 3,
+   "roman": "III",
+   "price": 14900,
+   "description": "Danh hiệu Bạc #III: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +5% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 23,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 5
+   },
+   "abilities": []
+  },
+  {
+   "id": "r024",
+   "name": "Bạc Cứng Cự #IV",
+   "displayName": "Bạc #IV",
+   "prefix": "§f✦ Bạc Cứng Cự #IV ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 4,
+   "roman": "IV",
+   "price": 17900,
+   "description": "Danh hiệu Bạc #IV: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +6% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 24,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 6
+   },
+   "abilities": []
+  },
+  {
+   "id": "r025",
+   "name": "Bạc Tinh Nhuệ #V",
+   "displayName": "Bạc #V",
+   "prefix": "§f✦ Bạc Tinh Nhuệ #V ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 5,
+   "roman": "V",
+   "price": 21000,
+   "description": "Danh hiệu Bạc #V: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +7% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 25,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 7
+   },
+   "abilities": []
+  },
+  {
+   "id": "r026",
+   "name": "Bạc Ưu Tú #VI",
+   "displayName": "Bạc #VI",
+   "prefix": "§f✦ Bạc Ưu Tú #VI ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 6,
+   "roman": "VI",
+   "price": 24100,
+   "description": "Danh hiệu Bạc #VI: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +8% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 26,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 8
+   },
+   "abilities": []
+  },
+  {
+   "id": "r027",
+   "name": "Bạc Xuất Sắc #VII",
+   "displayName": "Bạc #VII",
+   "prefix": "§f✦ Bạc Xuất Sắc #VII ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 7,
+   "roman": "VII",
+   "price": 27100,
+   "description": "Danh hiệu Bạc #VII: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +8% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 27,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 8
+   },
+   "abilities": []
+  },
+  {
+   "id": "r028",
+   "name": "Bạc Kiệt Xuất #VIII",
+   "displayName": "Bạc #VIII",
+   "prefix": "§f✦ Bạc Kiệt Xuất #VIII ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 8,
+   "roman": "VIII",
+   "price": 30200,
+   "description": "Danh hiệu Bạc #VIII: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +9% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 28,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 9
+   },
+   "abilities": []
+  },
+  {
+   "id": "r029",
+   "name": "Bạc Phi Thường #IX",
+   "displayName": "Bạc #IX",
+   "prefix": "§f✦ Bạc Phi Thường #IX ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 9,
+   "roman": "IX",
+   "price": 33200,
+   "description": "Danh hiệu Bạc #IX: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +10% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 29,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 10
+   },
+   "abilities": []
+  },
+  {
+   "id": "r030",
+   "name": "Bạc Tuyệt Đỉnh #X",
+   "displayName": "Bạc #X",
+   "prefix": "§f✦ Bạc Tuyệt Đỉnh #X ✦§r",
+   "color": "#FFFFFF",
+   "tier": 2,
+   "level": 10,
+   "roman": "X",
+   "price": 36300,
+   "description": "Danh hiệu Bạc #X: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +11% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 30,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 11
+   },
+   "abilities": []
+  },
+  {
+   "id": "r031",
+   "name": "Vàng Sơ Cấp #I",
+   "displayName": "Vàng #I",
+   "prefix": "§e§l✦ Vàng Sơ Cấp #I ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 1,
+   "roman": "I",
+   "price": 12500,
+   "description": "Danh hiệu Vàng #I: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +4% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 31,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 4
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r032",
+   "name": "Vàng Tập Sự #II",
+   "displayName": "Vàng #II",
+   "prefix": "§e§l✦ Vàng Tập Sự #II ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 2,
+   "roman": "II",
+   "price": 16900,
+   "description": "Danh hiệu Vàng #II: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +6% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 32,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 6
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r033",
+   "name": "Vàng Thành Thạo #III",
+   "displayName": "Vàng #III",
+   "prefix": "§e§l✦ Vàng Thành Thạo #III ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 3,
+   "roman": "III",
+   "price": 21200,
+   "description": "Danh hiệu Vàng #III: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +7% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 33,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 7
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r034",
+   "name": "Vàng Cứng Cự #IV",
+   "displayName": "Vàng #IV",
+   "prefix": "§e§l✦ Vàng Cứng Cự #IV ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 4,
+   "roman": "IV",
+   "price": 25600,
+   "description": "Danh hiệu Vàng #IV: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +8% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 34,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 8
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r035",
+   "name": "Vàng Tinh Nhuệ #V",
+   "displayName": "Vàng #V",
+   "prefix": "§e§l✦ Vàng Tinh Nhuệ #V ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 5,
+   "roman": "V",
+   "price": 30000,
+   "description": "Danh hiệu Vàng #V: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +9% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 35,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 9
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r036",
+   "name": "Vàng Ưu Tú #VI",
+   "displayName": "Vàng #VI",
+   "prefix": "§e§l✦ Vàng Ưu Tú #VI ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 6,
+   "roman": "VI",
+   "price": 34400,
+   "description": "Danh hiệu Vàng #VI: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +10% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 36,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 10
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r037",
+   "name": "Vàng Xuất Sắc #VII",
+   "displayName": "Vàng #VII",
+   "prefix": "§e§l✦ Vàng Xuất Sắc #VII ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 7,
+   "roman": "VII",
+   "price": 38700,
+   "description": "Danh hiệu Vàng #VII: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +11% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 37,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 11
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r038",
+   "name": "Vàng Kiệt Xuất #VIII",
+   "displayName": "Vàng #VIII",
+   "prefix": "§e§l✦ Vàng Kiệt Xuất #VIII ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 8,
+   "roman": "VIII",
+   "price": 43100,
+   "description": "Danh hiệu Vàng #VIII: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +12% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 38,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 12
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r039",
+   "name": "Vàng Phi Thường #IX",
+   "displayName": "Vàng #IX",
+   "prefix": "§e§l✦ Vàng Phi Thường #IX ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 9,
+   "roman": "IX",
+   "price": 47500,
+   "description": "Danh hiệu Vàng #IX: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +13% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 39,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 13
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r040",
+   "name": "Vàng Tuyệt Đỉnh #X",
+   "displayName": "Vàng #X",
+   "prefix": "§e§l✦ Vàng Tuyệt Đỉnh #X ✦§r",
+   "color": "#FFFF55",
+   "tier": 3,
+   "level": 10,
+   "roman": "X",
+   "price": 51900,
+   "description": "Danh hiệu Vàng #X: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +13% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 40,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 13
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r041",
+   "name": "Bạch Kim Sơ Cấp #I",
+   "displayName": "Bạch Kim #I",
+   "prefix": "§b§l✦ Bạch Kim Sơ Cấp #I ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 1,
+   "roman": "I",
+   "price": 22500,
+   "description": "Danh hiệu Bạch Kim #I: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +8% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 41,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 8
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r042",
+   "name": "Bạch Kim Tập Sự #II",
+   "displayName": "Bạch Kim #II",
+   "prefix": "§b§l✦ Bạch Kim Tập Sự #II ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 2,
+   "roman": "II",
+   "price": 30400,
+   "description": "Danh hiệu Bạch Kim #II: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +9% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 42,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 9
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r043",
+   "name": "Bạch Kim Thành Thạo #III",
+   "displayName": "Bạch Kim #III",
+   "prefix": "§b§l✦ Bạch Kim Thành Thạo #III ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 3,
+   "roman": "III",
+   "price": 38200,
+   "description": "Danh hiệu Bạch Kim #III: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +11% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 43,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 11
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r044",
+   "name": "Bạch Kim Cứng Cự #IV",
+   "displayName": "Bạch Kim #IV",
+   "prefix": "§b§l✦ Bạch Kim Cứng Cự #IV ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 4,
+   "roman": "IV",
+   "price": 46100,
+   "description": "Danh hiệu Bạch Kim #IV: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +12% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 44,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 12
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r045",
+   "name": "Bạch Kim Tinh Nhuệ #V",
+   "displayName": "Bạch Kim #V",
+   "prefix": "§b§l✦ Bạch Kim Tinh Nhuệ #V ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 5,
+   "roman": "V",
+   "price": 54000,
+   "description": "Danh hiệu Bạch Kim #V: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +13% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 45,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 13
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r046",
+   "name": "Bạch Kim Ưu Tú #VI",
+   "displayName": "Bạch Kim #VI",
+   "prefix": "§b§l✦ Bạch Kim Ưu Tú #VI ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 6,
+   "roman": "VI",
+   "price": 61900,
+   "description": "Danh hiệu Bạch Kim #VI: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +14% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 46,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 14
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r047",
+   "name": "Bạch Kim Xuất Sắc #VII",
+   "displayName": "Bạch Kim #VII",
+   "prefix": "§b§l✦ Bạch Kim Xuất Sắc #VII ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 7,
+   "roman": "VII",
+   "price": 69700,
+   "description": "Danh hiệu Bạch Kim #VII: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +15% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 47,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 15
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r048",
+   "name": "Bạch Kim Kiệt Xuất #VIII",
+   "displayName": "Bạch Kim #VIII",
+   "prefix": "§b§l✦ Bạch Kim Kiệt Xuất #VIII ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 8,
+   "roman": "VIII",
+   "price": 77600,
+   "description": "Danh hiệu Bạch Kim #VIII: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +16% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 48,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 16
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r049",
+   "name": "Bạch Kim Phi Thường #IX",
+   "displayName": "Bạch Kim #IX",
+   "prefix": "§b§l✦ Bạch Kim Phi Thường #IX ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 9,
+   "roman": "IX",
+   "price": 85500,
+   "description": "Danh hiệu Bạch Kim #IX: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +17% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 49,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 17
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r050",
+   "name": "Bạch Kim Tuyệt Đỉnh #X",
+   "displayName": "Bạch Kim #X",
+   "prefix": "§b§l✦ Bạch Kim Tuyệt Đỉnh #X ✦§r",
+   "color": "#55FFFF",
+   "tier": 4,
+   "level": 10,
+   "roman": "X",
+   "price": 93400,
+   "description": "Danh hiệu Bạch Kim #X: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +17% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 50,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 17
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r051",
+   "name": "Kim Cương Sơ Cấp #I",
+   "displayName": "Kim Cương #I",
+   "prefix": "§3§l✦ Kim Cương Sơ Cấp #I ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 1,
+   "roman": "I",
+   "price": 40000,
+   "description": "Danh hiệu Kim Cương #I: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +11% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 51,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 11
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r052",
+   "name": "Kim Cương Tập Sự #II",
+   "displayName": "Kim Cương #II",
+   "prefix": "§3§l✦ Kim Cương Tập Sự #II ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 2,
+   "roman": "II",
+   "price": 54000,
+   "description": "Danh hiệu Kim Cương #II: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +14% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 52,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 14
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r053",
+   "name": "Kim Cương Thành Thạo #III",
+   "displayName": "Kim Cương #III",
+   "prefix": "§3§l✦ Kim Cương Thành Thạo #III ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 3,
+   "roman": "III",
+   "price": 68000,
+   "description": "Danh hiệu Kim Cương #III: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +15% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 53,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 15
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r054",
+   "name": "Kim Cương Cứng Cự #IV",
+   "displayName": "Kim Cương #IV",
+   "prefix": "§3§l✦ Kim Cương Cứng Cự #IV ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 4,
+   "roman": "IV",
+   "price": 82000,
+   "description": "Danh hiệu Kim Cương #IV: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +16% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 54,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 16
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r055",
+   "name": "Kim Cương Tinh Nhuệ #V",
+   "displayName": "Kim Cương #V",
+   "prefix": "§3§l✦ Kim Cương Tinh Nhuệ #V ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 5,
+   "roman": "V",
+   "price": 96000,
+   "description": "Danh hiệu Kim Cương #V: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +18% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 55,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 18
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r056",
+   "name": "Kim Cương Ưu Tú #VI",
+   "displayName": "Kim Cương #VI",
+   "prefix": "§3§l✦ Kim Cương Ưu Tú #VI ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 6,
+   "roman": "VI",
+   "price": 110000,
+   "description": "Danh hiệu Kim Cương #VI: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +18% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 56,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 18
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r057",
+   "name": "Kim Cương Xuất Sắc #VII",
+   "displayName": "Kim Cương #VII",
+   "prefix": "§3§l✦ Kim Cương Xuất Sắc #VII ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 7,
+   "roman": "VII",
+   "price": 124000,
+   "description": "Danh hiệu Kim Cương #VII: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +19% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 57,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 19
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r058",
+   "name": "Kim Cương Kiệt Xuất #VIII",
+   "displayName": "Kim Cương #VIII",
+   "prefix": "§3§l✦ Kim Cương Kiệt Xuất #VIII ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 8,
+   "roman": "VIII",
+   "price": 138000,
+   "description": "Danh hiệu Kim Cương #VIII: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +20% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 58,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 20
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r059",
+   "name": "Kim Cương Phi Thường #IX",
+   "displayName": "Kim Cương #IX",
+   "prefix": "§3§l✦ Kim Cương Phi Thường #IX ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 9,
+   "roman": "IX",
+   "price": 152000,
+   "description": "Danh hiệu Kim Cương #IX: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +21% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 59,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 21
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r060",
+   "name": "Kim Cương Tuyệt Đỉnh #X",
+   "displayName": "Kim Cương #X",
+   "prefix": "§3§l✦ Kim Cương Tuyệt Đỉnh #X ✦§r",
+   "color": "#55AAAA",
+   "tier": 5,
+   "level": 10,
+   "roman": "X",
+   "price": 166000,
+   "description": "Danh hiệu Kim Cương #X: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +22% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 60,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 22
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r061",
+   "name": "Tinh Anh Sơ Cấp #I",
+   "displayName": "Tinh Anh #I",
+   "prefix": "§a§l✦ Tinh Anh Sơ Cấp #I ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 1,
+   "roman": "I",
+   "price": 65000,
+   "description": "Danh hiệu Tinh Anh #I: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +14% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 61,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 14
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r062",
+   "name": "Tinh Anh Tập Sự #II",
+   "displayName": "Tinh Anh #II",
+   "prefix": "§a§l✦ Tinh Anh Tập Sự #II ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 2,
+   "roman": "II",
+   "price": 87800,
+   "description": "Danh hiệu Tinh Anh #II: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +17% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 62,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 17
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r063",
+   "name": "Tinh Anh Thành Thạo #III",
+   "displayName": "Tinh Anh #III",
+   "prefix": "§a§l✦ Tinh Anh Thành Thạo #III ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 3,
+   "roman": "III",
+   "price": 110500,
+   "description": "Danh hiệu Tinh Anh #III: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +19% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 63,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 19
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r064",
+   "name": "Tinh Anh Cứng Cự #IV",
+   "displayName": "Tinh Anh #IV",
+   "prefix": "§a§l✦ Tinh Anh Cứng Cự #IV ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 4,
+   "roman": "IV",
+   "price": 133200,
+   "description": "Danh hiệu Tinh Anh #IV: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +20% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 64,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 20
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r065",
+   "name": "Tinh Anh Tinh Nhuệ #V",
+   "displayName": "Tinh Anh #V",
+   "prefix": "§a§l✦ Tinh Anh Tinh Nhuệ #V ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 5,
+   "roman": "V",
+   "price": 156000,
+   "description": "Danh hiệu Tinh Anh #V: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +21% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 65,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 21
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r066",
+   "name": "Tinh Anh Ưu Tú #VI",
+   "displayName": "Tinh Anh #VI",
+   "prefix": "§a§l✦ Tinh Anh Ưu Tú #VI ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 6,
+   "roman": "VI",
+   "price": 178800,
+   "description": "Danh hiệu Tinh Anh #VI: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +22% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 66,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 22
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r067",
+   "name": "Tinh Anh Xuất Sắc #VII",
+   "displayName": "Tinh Anh #VII",
+   "prefix": "§a§l✦ Tinh Anh Xuất Sắc #VII ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 7,
+   "roman": "VII",
+   "price": 201500,
+   "description": "Danh hiệu Tinh Anh #VII: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +23% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 67,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 23
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r068",
+   "name": "Tinh Anh Kiệt Xuất #VIII",
+   "displayName": "Tinh Anh #VIII",
+   "prefix": "§a§l✦ Tinh Anh Kiệt Xuất #VIII ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 8,
+   "roman": "VIII",
+   "price": 224200,
+   "description": "Danh hiệu Tinh Anh #VIII: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +24% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 68,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 24
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r069",
+   "name": "Tinh Anh Phi Thường #IX",
+   "displayName": "Tinh Anh #IX",
+   "prefix": "§a§l✦ Tinh Anh Phi Thường #IX ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 9,
+   "roman": "IX",
+   "price": 247000,
+   "description": "Danh hiệu Tinh Anh #IX: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +25% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 69,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 25
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r070",
+   "name": "Tinh Anh Tuyệt Đỉnh #X",
+   "displayName": "Tinh Anh #X",
+   "prefix": "§a§l✦ Tinh Anh Tuyệt Đỉnh #X ✦§r",
+   "color": "#55FF55",
+   "tier": 6,
+   "level": 10,
+   "roman": "X",
+   "price": 269800,
+   "description": "Danh hiệu Tinh Anh #X: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +26% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 70,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 26
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r071",
+   "name": "Cao Thủ Sơ Cấp #I",
+   "displayName": "Cao Thủ #I",
+   "prefix": "§2§l✦ Cao Thủ Sơ Cấp #I ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 1,
+   "roman": "I",
+   "price": 105000,
+   "description": "Danh hiệu Cao Thủ #I: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +18% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 71,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 18
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r072",
+   "name": "Cao Thủ Tập Sự #II",
+   "displayName": "Cao Thủ #II",
+   "prefix": "§2§l✦ Cao Thủ Tập Sự #II ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 2,
+   "roman": "II",
+   "price": 141800,
+   "description": "Danh hiệu Cao Thủ #II: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +20% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 72,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 20
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r073",
+   "name": "Cao Thủ Thành Thạo #III",
+   "displayName": "Cao Thủ #III",
+   "prefix": "§2§l✦ Cao Thủ Thành Thạo #III ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 3,
+   "roman": "III",
+   "price": 178500,
+   "description": "Danh hiệu Cao Thủ #III: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +22% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 73,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 22
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r074",
+   "name": "Cao Thủ Cứng Cự #IV",
+   "displayName": "Cao Thủ #IV",
+   "prefix": "§2§l✦ Cao Thủ Cứng Cự #IV ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 4,
+   "roman": "IV",
+   "price": 215200,
+   "description": "Danh hiệu Cao Thủ #IV: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +24% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 74,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 24
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r075",
+   "name": "Cao Thủ Tinh Nhuệ #V",
+   "displayName": "Cao Thủ #V",
+   "prefix": "§2§l✦ Cao Thủ Tinh Nhuệ #V ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 5,
+   "roman": "V",
+   "price": 252000,
+   "description": "Danh hiệu Cao Thủ #V: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +25% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 75,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 25
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r076",
+   "name": "Cao Thủ Ưu Tú #VI",
+   "displayName": "Cao Thủ #VI",
+   "prefix": "§2§l✦ Cao Thủ Ưu Tú #VI ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 6,
+   "roman": "VI",
+   "price": 288800,
+   "description": "Danh hiệu Cao Thủ #VI: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +27% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 76,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 27
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r077",
+   "name": "Cao Thủ Xuất Sắc #VII",
+   "displayName": "Cao Thủ #VII",
+   "prefix": "§2§l✦ Cao Thủ Xuất Sắc #VII ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 7,
+   "roman": "VII",
+   "price": 325500,
+   "description": "Danh hiệu Cao Thủ #VII: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +27% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 77,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 27
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r078",
+   "name": "Cao Thủ Kiệt Xuất #VIII",
+   "displayName": "Cao Thủ #VIII",
+   "prefix": "§2§l✦ Cao Thủ Kiệt Xuất #VIII ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 8,
+   "roman": "VIII",
+   "price": 362200,
+   "description": "Danh hiệu Cao Thủ #VIII: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +28% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 78,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 28
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r079",
+   "name": "Cao Thủ Phi Thường #IX",
+   "displayName": "Cao Thủ #IX",
+   "prefix": "§2§l✦ Cao Thủ Phi Thường #IX ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 9,
+   "roman": "IX",
+   "price": 399000,
+   "description": "Danh hiệu Cao Thủ #IX: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +29% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 79,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 29
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r080",
+   "name": "Cao Thủ Tuyệt Đỉnh #X",
+   "displayName": "Cao Thủ #X",
+   "prefix": "§2§l✦ Cao Thủ Tuyệt Đỉnh #X ✦§r",
+   "color": "#00AA00",
+   "tier": 7,
+   "level": 10,
+   "roman": "X",
+   "price": 435800,
+   "description": "Danh hiệu Cao Thủ #X: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +30% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 80,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 30
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r081",
+   "name": "Đại Cao Thủ Sơ Cấp #I",
+   "displayName": "Đại Cao Thủ #I",
+   "prefix": "§9§l✦ Đại Cao Thủ Sơ Cấp #I ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 1,
+   "roman": "I",
+   "price": 162500,
+   "description": "Danh hiệu Đại Cao Thủ #I: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +21% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 81,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 21
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r082",
+   "name": "Đại Cao Thủ Tập Sự #II",
+   "displayName": "Đại Cao Thủ #II",
+   "prefix": "§9§l✦ Đại Cao Thủ Tập Sự #II ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 2,
+   "roman": "II",
+   "price": 219400,
+   "description": "Danh hiệu Đại Cao Thủ #II: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +24% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 82,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 24
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r083",
+   "name": "Đại Cao Thủ Thành Thạo #III",
+   "displayName": "Đại Cao Thủ #III",
+   "prefix": "§9§l✦ Đại Cao Thủ Thành Thạo #III ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 3,
+   "roman": "III",
+   "price": 276200,
+   "description": "Danh hiệu Đại Cao Thủ #III: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +26% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 83,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 26
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r084",
+   "name": "Đại Cao Thủ Cứng Cự #IV",
+   "displayName": "Đại Cao Thủ #IV",
+   "prefix": "§9§l✦ Đại Cao Thủ Cứng Cự #IV ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 4,
+   "roman": "IV",
+   "price": 333100,
+   "description": "Danh hiệu Đại Cao Thủ #IV: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +28% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 84,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 28
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r085",
+   "name": "Đại Cao Thủ Tinh Nhuệ #V",
+   "displayName": "Đại Cao Thủ #V",
+   "prefix": "§9§l✦ Đại Cao Thủ Tinh Nhuệ #V ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 5,
+   "roman": "V",
+   "price": 390000,
+   "description": "Danh hiệu Đại Cao Thủ #V: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +29% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 85,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 29
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r086",
+   "name": "Đại Cao Thủ Ưu Tú #VI",
+   "displayName": "Đại Cao Thủ #VI",
+   "prefix": "§9§l✦ Đại Cao Thủ Ưu Tú #VI ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 6,
+   "roman": "VI",
+   "price": 446900,
+   "description": "Danh hiệu Đại Cao Thủ #VI: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +30% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 86,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 30
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r087",
+   "name": "Đại Cao Thủ Xuất Sắc #VII",
+   "displayName": "Đại Cao Thủ #VII",
+   "prefix": "§9§l✦ Đại Cao Thủ Xuất Sắc #VII ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 7,
+   "roman": "VII",
+   "price": 503700,
+   "description": "Danh hiệu Đại Cao Thủ #VII: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +31% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 87,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 31
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r088",
+   "name": "Đại Cao Thủ Kiệt Xuất #VIII",
+   "displayName": "Đại Cao Thủ #VIII",
+   "prefix": "§9§l✦ Đại Cao Thủ Kiệt Xuất #VIII ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 8,
+   "roman": "VIII",
+   "price": 560600,
+   "description": "Danh hiệu Đại Cao Thủ #VIII: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +31% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 88,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 31
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r089",
+   "name": "Đại Cao Thủ Phi Thường #IX",
+   "displayName": "Đại Cao Thủ #IX",
+   "prefix": "§9§l✦ Đại Cao Thủ Phi Thường #IX ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 9,
+   "roman": "IX",
+   "price": 617500,
+   "description": "Danh hiệu Đại Cao Thủ #IX: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +31% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 89,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 31
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r090",
+   "name": "Đại Cao Thủ Tuyệt Đỉnh #X",
+   "displayName": "Đại Cao Thủ #X",
+   "prefix": "§9§l✦ Đại Cao Thủ Tuyệt Đỉnh #X ✦§r",
+   "color": "#5555FF",
+   "tier": 8,
+   "level": 10,
+   "roman": "X",
+   "price": 674400,
+   "description": "Danh hiệu Đại Cao Thủ #X: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +32% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 90,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 32
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r091",
+   "name": "Tông Sư Sơ Cấp #I",
+   "displayName": "Tông Sư #I",
+   "prefix": "§d§l✦ Tông Sư Sơ Cấp #I ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 1,
+   "roman": "I",
+   "price": 237500,
+   "description": "Danh hiệu Tông Sư #I: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +25% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 91,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 25
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r092",
+   "name": "Tông Sư Tập Sự #II",
+   "displayName": "Tông Sư #II",
+   "prefix": "§d§l✦ Tông Sư Tập Sự #II ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 2,
+   "roman": "II",
+   "price": 320600,
+   "description": "Danh hiệu Tông Sư #II: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +27% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 92,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 27
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r093",
+   "name": "Tông Sư Thành Thạo #III",
+   "displayName": "Tông Sư #III",
+   "prefix": "§d§l✦ Tông Sư Thành Thạo #III ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 3,
+   "roman": "III",
+   "price": 403800,
+   "description": "Danh hiệu Tông Sư #III: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +29% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 93,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 29
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r094",
+   "name": "Tông Sư Cứng Cự #IV",
+   "displayName": "Tông Sư #IV",
+   "prefix": "§d§l✦ Tông Sư Cứng Cự #IV ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 4,
+   "roman": "IV",
+   "price": 486900,
+   "description": "Danh hiệu Tông Sư #IV: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +30% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 94,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 30
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r095",
+   "name": "Tông Sư Tinh Nhuệ #V",
+   "displayName": "Tông Sư #V",
+   "prefix": "§d§l✦ Tông Sư Tinh Nhuệ #V ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 5,
+   "roman": "V",
+   "price": 570000,
+   "description": "Danh hiệu Tông Sư #V: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +31% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 95,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 31
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r096",
+   "name": "Tông Sư Ưu Tú #VI",
+   "displayName": "Tông Sư #VI",
+   "prefix": "§d§l✦ Tông Sư Ưu Tú #VI ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 6,
+   "roman": "VI",
+   "price": 653100,
+   "description": "Danh hiệu Tông Sư #VI: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +32% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 96,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 32
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r097",
+   "name": "Tông Sư Xuất Sắc #VII",
+   "displayName": "Tông Sư #VII",
+   "prefix": "§d§l✦ Tông Sư Xuất Sắc #VII ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 7,
+   "roman": "VII",
+   "price": 736200,
+   "description": "Danh hiệu Tông Sư #VII: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +33% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 97,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 33
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r098",
+   "name": "Tông Sư Kiệt Xuất #VIII",
+   "displayName": "Tông Sư #VIII",
+   "prefix": "§d§l✦ Tông Sư Kiệt Xuất #VIII ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 8,
+   "roman": "VIII",
+   "price": 819400,
+   "description": "Danh hiệu Tông Sư #VIII: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +33% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 98,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 33
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r099",
+   "name": "Tông Sư Phi Thường #IX",
+   "displayName": "Tông Sư #IX",
+   "prefix": "§d§l✦ Tông Sư Phi Thường #IX ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 9,
+   "roman": "IX",
+   "price": 902500,
+   "description": "Danh hiệu Tông Sư #IX: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +33% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 99,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 33
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r100",
+   "name": "Tông Sư Tuyệt Đỉnh #X",
+   "displayName": "Tông Sư #X",
+   "prefix": "§d§l✦ Tông Sư Tuyệt Đỉnh #X ✦§r",
+   "color": "#FF55FF",
+   "tier": 9,
+   "level": 10,
+   "roman": "X",
+   "price": 985600,
+   "description": "Danh hiệu Tông Sư #X: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +34% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 100,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 34
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r101",
+   "name": "Bá Vương Sơ Cấp #I",
+   "displayName": "Bá Vương #I",
+   "prefix": "§c§l✦ Bá Vương Sơ Cấp #I ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 1,
+   "roman": "I",
+   "price": 350000,
+   "description": "Danh hiệu Bá Vương #I: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +28% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 101,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 28
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r102",
+   "name": "Bá Vương Tập Sự #II",
+   "displayName": "Bá Vương #II",
+   "prefix": "§c§l✦ Bá Vương Tập Sự #II ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 2,
+   "roman": "II",
+   "price": 472500,
+   "description": "Danh hiệu Bá Vương #II: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +30% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 102,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 30
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r103",
+   "name": "Bá Vương Thành Thạo #III",
+   "displayName": "Bá Vương #III",
+   "prefix": "§c§l✦ Bá Vương Thành Thạo #III ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 3,
+   "roman": "III",
+   "price": 595000,
+   "description": "Danh hiệu Bá Vương #III: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +31% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 103,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 31
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r104",
+   "name": "Bá Vương Cứng Cự #IV",
+   "displayName": "Bá Vương #IV",
+   "prefix": "§c§l✦ Bá Vương Cứng Cự #IV ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 4,
+   "roman": "IV",
+   "price": 717500,
+   "description": "Danh hiệu Bá Vương #IV: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +32% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 104,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 32
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r105",
+   "name": "Bá Vương Tinh Nhuệ #V",
+   "displayName": "Bá Vương #V",
+   "prefix": "§c§l✦ Bá Vương Tinh Nhuệ #V ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 5,
+   "roman": "V",
+   "price": 840000,
+   "description": "Danh hiệu Bá Vương #V: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +33% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 105,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 33
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r106",
+   "name": "Bá Vương Ưu Tú #VI",
+   "displayName": "Bá Vương #VI",
+   "prefix": "§c§l✦ Bá Vương Ưu Tú #VI ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 6,
+   "roman": "VI",
+   "price": 962500,
+   "description": "Danh hiệu Bá Vương #VI: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +34% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 106,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 34
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r107",
+   "name": "Bá Vương Xuất Sắc #VII",
+   "displayName": "Bá Vương #VII",
+   "prefix": "§c§l✦ Bá Vương Xuất Sắc #VII ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 7,
+   "roman": "VII",
+   "price": 1085000,
+   "description": "Danh hiệu Bá Vương #VII: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +35% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 107,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 35
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r108",
+   "name": "Bá Vương Kiệt Xuất #VIII",
+   "displayName": "Bá Vương #VIII",
+   "prefix": "§c§l✦ Bá Vương Kiệt Xuất #VIII ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 8,
+   "roman": "VIII",
+   "price": 1207500,
+   "description": "Danh hiệu Bá Vương #VIII: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +35% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 108,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 35
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r109",
+   "name": "Bá Vương Phi Thường #IX",
+   "displayName": "Bá Vương #IX",
+   "prefix": "§c§l✦ Bá Vương Phi Thường #IX ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 9,
+   "roman": "IX",
+   "price": 1330000,
+   "description": "Danh hiệu Bá Vương #IX: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +35% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 109,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 35
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r110",
+   "name": "Bá Vương Tuyệt Đỉnh #X",
+   "displayName": "Bá Vương #X",
+   "prefix": "§c§l✦ Bá Vương Tuyệt Đỉnh #X ✦§r",
+   "color": "#FF5555",
+   "tier": 10,
+   "level": 10,
+   "roman": "X",
+   "price": 1452500,
+   "description": "Danh hiệu Bá Vương #X: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +36% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 110,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 36
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r111",
+   "name": "Truyền Thuyết Sơ Cấp #I",
+   "displayName": "Truyền Thuyết #I",
+   "prefix": "§4§l✦ Truyền Thuyết Sơ Cấp #I ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 1,
+   "roman": "I",
+   "price": 500000,
+   "description": "Danh hiệu Truyền Thuyết #I: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +31% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 111,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 31
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r112",
+   "name": "Truyền Thuyết Tập Sự #II",
+   "displayName": "Truyền Thuyết #II",
+   "prefix": "§4§l✦ Truyền Thuyết Tập Sự #II ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 2,
+   "roman": "II",
+   "price": 675000,
+   "description": "Danh hiệu Truyền Thuyết #II: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +32% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 112,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 32
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r113",
+   "name": "Truyền Thuyết Thành Thạo #III",
+   "displayName": "Truyền Thuyết #III",
+   "prefix": "§4§l✦ Truyền Thuyết Thành Thạo #III ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 3,
+   "roman": "III",
+   "price": 850000,
+   "description": "Danh hiệu Truyền Thuyết #III: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +33% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 113,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 33
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r114",
+   "name": "Truyền Thuyết Cứng Cự #IV",
+   "displayName": "Truyền Thuyết #IV",
+   "prefix": "§4§l✦ Truyền Thuyết Cứng Cự #IV ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 4,
+   "roman": "IV",
+   "price": 1025000,
+   "description": "Danh hiệu Truyền Thuyết #IV: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +34% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 114,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 34
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r115",
+   "name": "Truyền Thuyết Tinh Nhuệ #V",
+   "displayName": "Truyền Thuyết #V",
+   "prefix": "§4§l✦ Truyền Thuyết Tinh Nhuệ #V ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 5,
+   "roman": "V",
+   "price": 1200000,
+   "description": "Danh hiệu Truyền Thuyết #V: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +35% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 115,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 35
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r116",
+   "name": "Truyền Thuyết Ưu Tú #VI",
+   "displayName": "Truyền Thuyết #VI",
+   "prefix": "§4§l✦ Truyền Thuyết Ưu Tú #VI ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 6,
+   "roman": "VI",
+   "price": 1375000,
+   "description": "Danh hiệu Truyền Thuyết #VI: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +36% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 116,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 36
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r117",
+   "name": "Truyền Thuyết Xuất Sắc #VII",
+   "displayName": "Truyền Thuyết #VII",
+   "prefix": "§4§l✦ Truyền Thuyết Xuất Sắc #VII ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 7,
+   "roman": "VII",
+   "price": 1550000,
+   "description": "Danh hiệu Truyền Thuyết #VII: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +37% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 117,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 37
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r118",
+   "name": "Truyền Thuyết Kiệt Xuất #VIII",
+   "displayName": "Truyền Thuyết #VIII",
+   "prefix": "§4§l✦ Truyền Thuyết Kiệt Xuất #VIII ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 8,
+   "roman": "VIII",
+   "price": 1725000,
+   "description": "Danh hiệu Truyền Thuyết #VIII: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +37% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 118,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 37
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r119",
+   "name": "Truyền Thuyết Phi Thường #IX",
+   "displayName": "Truyền Thuyết #IX",
+   "prefix": "§4§l✦ Truyền Thuyết Phi Thường #IX ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 9,
+   "roman": "IX",
+   "price": 1900000,
+   "description": "Danh hiệu Truyền Thuyết #IX: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +38% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 119,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 38
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r120",
+   "name": "Truyền Thuyết Tuyệt Đỉnh #X",
+   "displayName": "Truyền Thuyết #X",
+   "prefix": "§4§l✦ Truyền Thuyết Tuyệt Đỉnh #X ✦§r",
+   "color": "#AA0000",
+   "tier": 11,
+   "level": 10,
+   "roman": "X",
+   "price": 2075000,
+   "description": "Danh hiệu Truyền Thuyết #X: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +39% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 120,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 39
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r121",
+   "name": "Huyền Thoại Sơ Cấp #I",
+   "displayName": "Huyền Thoại #I",
+   "prefix": "§6§l✦ Huyền Thoại Sơ Cấp #I ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 1,
+   "roman": "I",
+   "price": 725000,
+   "description": "Danh hiệu Huyền Thoại #I: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +32% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 121,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 32
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r122",
+   "name": "Huyền Thoại Tập Sự #II",
+   "displayName": "Huyền Thoại #II",
+   "prefix": "§6§l✦ Huyền Thoại Tập Sự #II ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 2,
+   "roman": "II",
+   "price": 978800,
+   "description": "Danh hiệu Huyền Thoại #II: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +34% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 122,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 34
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r123",
+   "name": "Huyền Thoại Thành Thạo #III",
+   "displayName": "Huyền Thoại #III",
+   "prefix": "§6§l✦ Huyền Thoại Thành Thạo #III ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 3,
+   "roman": "III",
+   "price": 1232500,
+   "description": "Danh hiệu Huyền Thoại #III: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +35% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 123,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 35
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r124",
+   "name": "Huyền Thoại Cứng Cự #IV",
+   "displayName": "Huyền Thoại #IV",
+   "prefix": "§6§l✦ Huyền Thoại Cứng Cự #IV ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 4,
+   "roman": "IV",
+   "price": 1486200,
+   "description": "Danh hiệu Huyền Thoại #IV: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +36% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 124,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 36
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r125",
+   "name": "Huyền Thoại Tinh Nhuệ #V",
+   "displayName": "Huyền Thoại #V",
+   "prefix": "§6§l✦ Huyền Thoại Tinh Nhuệ #V ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 5,
+   "roman": "V",
+   "price": 1740000,
+   "description": "Danh hiệu Huyền Thoại #V: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +37% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 125,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 37
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r126",
+   "name": "Huyền Thoại Ưu Tú #VI",
+   "displayName": "Huyền Thoại #VI",
+   "prefix": "§6§l✦ Huyền Thoại Ưu Tú #VI ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 6,
+   "roman": "VI",
+   "price": 1993800,
+   "description": "Danh hiệu Huyền Thoại #VI: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +38% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 126,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 38
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r127",
+   "name": "Huyền Thoại Xuất Sắc #VII",
+   "displayName": "Huyền Thoại #VII",
+   "prefix": "§6§l✦ Huyền Thoại Xuất Sắc #VII ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 7,
+   "roman": "VII",
+   "price": 2247500,
+   "description": "Danh hiệu Huyền Thoại #VII: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +39% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 127,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 39
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r128",
+   "name": "Huyền Thoại Kiệt Xuất #VIII",
+   "displayName": "Huyền Thoại #VIII",
+   "prefix": "§6§l✦ Huyền Thoại Kiệt Xuất #VIII ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 8,
+   "roman": "VIII",
+   "price": 2501200,
+   "description": "Danh hiệu Huyền Thoại #VIII: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +40% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 128,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 40
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r129",
+   "name": "Huyền Thoại Phi Thường #IX",
+   "displayName": "Huyền Thoại #IX",
+   "prefix": "§6§l✦ Huyền Thoại Phi Thường #IX ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 9,
+   "roman": "IX",
+   "price": 2755000,
+   "description": "Danh hiệu Huyền Thoại #IX: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +41% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 129,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 41
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r130",
+   "name": "Huyền Thoại Tuyệt Đỉnh #X",
+   "displayName": "Huyền Thoại #X",
+   "prefix": "§6§l✦ Huyền Thoại Tuyệt Đỉnh #X ✦§r",
+   "color": "#FFAA00",
+   "tier": 12,
+   "level": 10,
+   "roman": "X",
+   "price": 3008800,
+   "description": "Danh hiệu Huyền Thoại #X: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +41% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 130,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 41
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r131",
+   "name": "Thần Thoại Sơ Cấp #I",
+   "displayName": "Thần Thoại #I",
+   "prefix": "§b§l✦ Thần Thoại Sơ Cấp #I ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 1,
+   "roman": "I",
+   "price": 1050000,
+   "description": "Danh hiệu Thần Thoại #I: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +34% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 131,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 34
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r132",
+   "name": "Thần Thoại Tập Sự #II",
+   "displayName": "Thần Thoại #II",
+   "prefix": "§b§l✦ Thần Thoại Tập Sự #II ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 2,
+   "roman": "II",
+   "price": 1417500,
+   "description": "Danh hiệu Thần Thoại #II: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +36% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 132,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 36
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r133",
+   "name": "Thần Thoại Thành Thạo #III",
+   "displayName": "Thần Thoại #III",
+   "prefix": "§b§l✦ Thần Thoại Thành Thạo #III ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 3,
+   "roman": "III",
+   "price": 1785000,
+   "description": "Danh hiệu Thần Thoại #III: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +38% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 133,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 38
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r134",
+   "name": "Thần Thoại Cứng Cự #IV",
+   "displayName": "Thần Thoại #IV",
+   "prefix": "§b§l✦ Thần Thoại Cứng Cự #IV ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 4,
+   "roman": "IV",
+   "price": 2152500,
+   "description": "Danh hiệu Thần Thoại #IV: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +39% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 134,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 39
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r135",
+   "name": "Thần Thoại Tinh Nhuệ #V",
+   "displayName": "Thần Thoại #V",
+   "prefix": "§b§l✦ Thần Thoại Tinh Nhuệ #V ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 5,
+   "roman": "V",
+   "price": 2520000,
+   "description": "Danh hiệu Thần Thoại #V: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +40% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 135,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 40
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r136",
+   "name": "Thần Thoại Ưu Tú #VI",
+   "displayName": "Thần Thoại #VI",
+   "prefix": "§b§l✦ Thần Thoại Ưu Tú #VI ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 6,
+   "roman": "VI",
+   "price": 2887500,
+   "description": "Danh hiệu Thần Thoại #VI: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +41% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 136,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 41
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r137",
+   "name": "Thần Thoại Xuất Sắc #VII",
+   "displayName": "Thần Thoại #VII",
+   "prefix": "§b§l✦ Thần Thoại Xuất Sắc #VII ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 7,
+   "roman": "VII",
+   "price": 3255000,
+   "description": "Danh hiệu Thần Thoại #VII: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +42% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 137,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 42
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r138",
+   "name": "Thần Thoại Kiệt Xuất #VIII",
+   "displayName": "Thần Thoại #VIII",
+   "prefix": "§b§l✦ Thần Thoại Kiệt Xuất #VIII ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 8,
+   "roman": "VIII",
+   "price": 3622500,
+   "description": "Danh hiệu Thần Thoại #VIII: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +43% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 138,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 43
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r139",
+   "name": "Thần Thoại Phi Thường #IX",
+   "displayName": "Thần Thoại #IX",
+   "prefix": "§b§l✦ Thần Thoại Phi Thường #IX ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 9,
+   "roman": "IX",
+   "price": 3990000,
+   "description": "Danh hiệu Thần Thoại #IX: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +43% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 139,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 43
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r140",
+   "name": "Thần Thoại Tuyệt Đỉnh #X",
+   "displayName": "Thần Thoại #X",
+   "prefix": "§b§l✦ Thần Thoại Tuyệt Đỉnh #X ✦§r",
+   "color": "#55FFFF",
+   "tier": 13,
+   "level": 10,
+   "roman": "X",
+   "price": 4357500,
+   "description": "Danh hiệu Thần Thoại #X: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +44% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 140,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 44
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r141",
+   "name": "Bán Thần Sơ Cấp #I",
+   "displayName": "Bán Thần #I",
+   "prefix": "§f§l✦ Bán Thần Sơ Cấp #I ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 1,
+   "roman": "I",
+   "price": 1500000,
+   "description": "Danh hiệu Bán Thần #I: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +36% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 141,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 36
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r142",
+   "name": "Bán Thần Tập Sự #II",
+   "displayName": "Bán Thần #II",
+   "prefix": "§f§l✦ Bán Thần Tập Sự #II ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 2,
+   "roman": "II",
+   "price": 2025000,
+   "description": "Danh hiệu Bán Thần #II: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +38% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 142,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 38
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r143",
+   "name": "Bán Thần Thành Thạo #III",
+   "displayName": "Bán Thần #III",
+   "prefix": "§f§l✦ Bán Thần Thành Thạo #III ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 3,
+   "roman": "III",
+   "price": 2550000,
+   "description": "Danh hiệu Bán Thần #III: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +40% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 143,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 40
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r144",
+   "name": "Bán Thần Cứng Cự #IV",
+   "displayName": "Bán Thần #IV",
+   "prefix": "§f§l✦ Bán Thần Cứng Cự #IV ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 4,
+   "roman": "IV",
+   "price": 3075000,
+   "description": "Danh hiệu Bán Thần #IV: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +42% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 144,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 42
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r145",
+   "name": "Bán Thần Tinh Nhuệ #V",
+   "displayName": "Bán Thần #V",
+   "prefix": "§f§l✦ Bán Thần Tinh Nhuệ #V ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 5,
+   "roman": "V",
+   "price": 3600000,
+   "description": "Danh hiệu Bán Thần #V: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +42% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 145,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 42
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r146",
+   "name": "Bán Thần Ưu Tú #VI",
+   "displayName": "Bán Thần #VI",
+   "prefix": "§f§l✦ Bán Thần Ưu Tú #VI ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 6,
+   "roman": "VI",
+   "price": 4125000,
+   "description": "Danh hiệu Bán Thần #VI: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +44% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 146,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 44
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r147",
+   "name": "Bán Thần Xuất Sắc #VII",
+   "displayName": "Bán Thần #VII",
+   "prefix": "§f§l✦ Bán Thần Xuất Sắc #VII ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 7,
+   "roman": "VII",
+   "price": 4650000,
+   "description": "Danh hiệu Bán Thần #VII: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +45% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 147,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 45
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r148",
+   "name": "Bán Thần Kiệt Xuất #VIII",
+   "displayName": "Bán Thần #VIII",
+   "prefix": "§f§l✦ Bán Thần Kiệt Xuất #VIII ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 8,
+   "roman": "VIII",
+   "price": 5175000,
+   "description": "Danh hiệu Bán Thần #VIII: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +45% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 148,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 45
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r149",
+   "name": "Bán Thần Phi Thường #IX",
+   "displayName": "Bán Thần #IX",
+   "prefix": "§f§l✦ Bán Thần Phi Thường #IX ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 9,
+   "roman": "IX",
+   "price": 5700000,
+   "description": "Danh hiệu Bán Thần #IX: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +46% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 149,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 46
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r150",
+   "name": "Bán Thần Tuyệt Đỉnh #X",
+   "displayName": "Bán Thần #X",
+   "prefix": "§f§l✦ Bán Thần Tuyệt Đỉnh #X ✦§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 10,
+   "roman": "X",
+   "price": 6225000,
+   "description": "Danh hiệu Bán Thần #X: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +46% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 150,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 46
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r151",
+   "name": "Thần Linh Sơ Cấp #I",
+   "displayName": "Thần Linh #I",
+   "prefix": "§6§l✦ Thần Linh Sơ Cấp #I ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 1,
+   "roman": "I",
+   "price": 2250000,
+   "description": "Danh hiệu Thần Linh #I: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +39% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 151,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 39
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r152",
+   "name": "Thần Linh Tập Sự #II",
+   "displayName": "Thần Linh #II",
+   "prefix": "§6§l✦ Thần Linh Tập Sự #II ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 2,
+   "roman": "II",
+   "price": 3037500,
+   "description": "Danh hiệu Thần Linh #II: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +42% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 152,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 42
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r153",
+   "name": "Thần Linh Thành Thạo #III",
+   "displayName": "Thần Linh #III",
+   "prefix": "§6§l✦ Thần Linh Thành Thạo #III ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 3,
+   "roman": "III",
+   "price": 3825000,
+   "description": "Danh hiệu Thần Linh #III: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +43% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 153,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 43
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r154",
+   "name": "Thần Linh Cứng Cự #IV",
+   "displayName": "Thần Linh #IV",
+   "prefix": "§6§l✦ Thần Linh Cứng Cự #IV ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 4,
+   "roman": "IV",
+   "price": 4612500,
+   "description": "Danh hiệu Thần Linh #IV: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +44% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 154,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 44
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r155",
+   "name": "Thần Linh Tinh Nhuệ #V",
+   "displayName": "Thần Linh #V",
+   "prefix": "§6§l✦ Thần Linh Tinh Nhuệ #V ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 5,
+   "roman": "V",
+   "price": 5400000,
+   "description": "Danh hiệu Thần Linh #V: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +45% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 155,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 45
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r156",
+   "name": "Thần Linh Ưu Tú #VI",
+   "displayName": "Thần Linh #VI",
+   "prefix": "§6§l✦ Thần Linh Ưu Tú #VI ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 6,
+   "roman": "VI",
+   "price": 6187500,
+   "description": "Danh hiệu Thần Linh #VI: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +46% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 156,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 46
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r157",
+   "name": "Thần Linh Xuất Sắc #VII",
+   "displayName": "Thần Linh #VII",
+   "prefix": "§6§l✦ Thần Linh Xuất Sắc #VII ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 7,
+   "roman": "VII",
+   "price": 6975000,
+   "description": "Danh hiệu Thần Linh #VII: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +47% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 157,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 47
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r158",
+   "name": "Thần Linh Kiệt Xuất #VIII",
+   "displayName": "Thần Linh #VIII",
+   "prefix": "§6§l✦ Thần Linh Kiệt Xuất #VIII ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 8,
+   "roman": "VIII",
+   "price": 7762500,
+   "description": "Danh hiệu Thần Linh #VIII: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +47% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 158,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 47
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r159",
+   "name": "Thần Linh Phi Thường #IX",
+   "displayName": "Thần Linh #IX",
+   "prefix": "§6§l✦ Thần Linh Phi Thường #IX ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 9,
+   "roman": "IX",
+   "price": 8550000,
+   "description": "Danh hiệu Thần Linh #IX: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +48% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 159,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 48
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r160",
+   "name": "Thần Linh Tuyệt Đỉnh #X",
+   "displayName": "Thần Linh #X",
+   "prefix": "§6§l✦ Thần Linh Tuyệt Đỉnh #X ✦§r",
+   "color": "#FFAA00",
+   "tier": 15,
+   "level": 10,
+   "roman": "X",
+   "price": 9337500,
+   "description": "Danh hiệu Thần Linh #X: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +48% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 160,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 48
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r161",
+   "name": "ĐạiGiaSôngHồng",
+   "displayName": "ĐạiGiaSôngHồng",
+   "prefix": "§6§lĐạiGia§e§lSôngHồng§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 15000000,
+   "description": "Danh hiệu ĐạiGiaSôngHồng: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +50% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 161,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 50
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r162",
+   "name": "TổngTàiVàng",
+   "displayName": "TổngTàiVàng",
+   "prefix": "§e§lTổngTài§6§lVàng§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 14250000,
+   "description": "Danh hiệu TổngTàiVàng: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +50% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 162,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 50
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r163",
+   "name": "[$$$] AnhHaiCóTiền",
+   "displayName": "[$$$] AnhHaiCóTiền",
+   "prefix": "§6[$$$] §eAnhHaiCóTiền§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 13500000,
+   "description": "Danh hiệu [$$$] AnhHaiCóTiền: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +50% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 163,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 50
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r164",
+   "name": "TỷPhúKimCương",
+   "displayName": "TỷPhúKimCương",
+   "prefix": "§b§lTỷPhú§f§lKimCương§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 12750000,
+   "description": "Danh hiệu TỷPhúKimCương: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +49% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 164,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 49
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r165",
+   "name": "VuaVàng||",
+   "displayName": "VuaVàng||",
+   "prefix": "§6§lVuaVàng§e§k||§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 12000000,
+   "description": "Danh hiệu VuaVàng||: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +49% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 165,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 49
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r166",
+   "name": "ChủTịchServer",
+   "displayName": "ChủTịchServer",
+   "prefix": "§e§l§nChủTịchServer§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 11250000,
+   "description": "Danh hiệu ChủTịchServer: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +49% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 166,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 49
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r167",
+   "name": "ThiếuGiaCầmThìaVàng",
+   "displayName": "ThiếuGiaCầmThìaVàng",
+   "prefix": "§6§oThiếuGia§e§lCầmThìaVàng§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 10500000,
+   "description": "Danh hiệu ThiếuGiaCầmThìaVàng: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +49% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 167,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 49
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r168",
+   "name": "NgànTỷĐàoĐá",
+   "displayName": "NgànTỷĐàoĐá",
+   "prefix": "§a§lNgànTỷ§2§lĐàoĐá§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 9750000,
+   "description": "Danh hiệu NgànTỷĐàoĐá: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +49% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 168,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 49
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r169",
+   "name": "CôngTửBộtVàng",
+   "displayName": "CôngTửBộtVàng",
+   "prefix": "§b§lCôngTử§f§lBộtVàng§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 9000000,
+   "description": "Danh hiệu CôngTửBộtVàng: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +48% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 169,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 48
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r170",
+   "name": "CôngChúaKimCương",
+   "displayName": "CôngChúaKimCương",
+   "prefix": "§d§lCôngChúa§b§lKimCương§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 8500000,
+   "description": "Danh hiệu CôngChúaKimCương: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +48% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 170,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 48
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r171",
+   "name": "|HoàngĐếEmerald|",
+   "displayName": "|HoàngĐếEmerald|",
+   "prefix": "§6§k|§e§lHoàngĐế§a§lEmerald§6§k|§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 8000000,
+   "description": "Danh hiệu |HoàngĐếEmerald|: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +48% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 171,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 48
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r172",
+   "name": "[VIP] TỷPhúNetherite",
+   "displayName": "[VIP] TỷPhúNetherite",
+   "prefix": "§e[§6VIP§e] §fTỷPhúNetherite§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 7500000,
+   "description": "Danh hiệu [VIP] TỷPhúNetherite: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +47% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 172,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 47
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r173",
+   "name": "QuýTộcNgànĐồng",
+   "displayName": "QuýTộcNgànĐồng",
+   "prefix": "§f§oQuýTộc§6§lNgànĐồng§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 7125000,
+   "description": "Danh hiệu QuýTộcNgànĐồng: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +47% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 173,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 47
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r174",
+   "name": "ChủMỏVàng",
+   "displayName": "ChủMỏVàng",
+   "prefix": "§6§lChủMỏ§e§lVàng§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 6750000,
+   "description": "Danh hiệu ChủMỏVàng: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +47% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 174,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 47
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r175",
+   "name": "ĐạiGiaNạpThẻ",
+   "displayName": "ĐạiGiaNạpThẻ",
+   "prefix": "§c§lĐạiGia§6§lNạpThẻ§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 6375000,
+   "description": "Danh hiệu ĐạiGiaNạpThẻ: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +47% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 175,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 47
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r176",
+   "name": "Mr.GiàuCó",
+   "displayName": "Mr.GiàuCó",
+   "prefix": "§6§lMr§e§l.§6§lGiàuCó§r",
+   "color": "#FFFFFF",
+   "tier": 15,
+   "level": 16,
+   "roman": "VI",
+   "price": 6000000,
+   "description": "Danh hiệu Mr.GiàuCó: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +46% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 176,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 46
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r177",
+   "name": "ĐạiGiaĐàoMỏ",
+   "displayName": "ĐạiGiaĐàoMỏ",
+   "prefix": "§6§lĐạiGia§c§lĐàoMỏ§r",
+   "color": "#FFFFFF",
+   "tier": 14,
+   "level": 15,
+   "roman": "V",
+   "price": 5625000,
+   "description": "Danh hiệu ĐạiGiaĐàoMỏ: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +46% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 177,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 46
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r178",
+   "name": "ÔngTrùmKimCương",
+   "displayName": "ÔngTrùmKimCương",
+   "prefix": "§e§lÔngTrùm§6§lKimCương§r",
+   "color": "#FFFFFF",
+   "tier": 13,
+   "level": 14,
+   "roman": "IV",
+   "price": 5250000,
+   "description": "Danh hiệu ÔngTrùmKimCương: +5 slot nhiệm vụ, +5 lượt huỷ/ngày, +45% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 178,
+   "perks": {
+    "questSlots": 5,
+    "cancelPerDay": 5,
+    "rewardBonusPct": 45
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r179",
+   "name": "CậuChủNhàGiàu",
+   "displayName": "CậuChủNhàGiàu",
+   "prefix": "§6§lCậuChủ§e§lNhàGiàu§r",
+   "color": "#FFFFFF",
+   "tier": 12,
+   "level": 13,
+   "roman": "III",
+   "price": 4875000,
+   "description": "Danh hiệu CậuChủNhàGiàu: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +45% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 179,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 45
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1",
+    "sneak_invisibility"
+   ]
+  },
+  {
+   "id": "r180",
+   "name": "ĐạiGiaChânĐất",
+   "displayName": "ĐạiGiaChânĐất",
+   "prefix": "§b§lĐạiGia§3§lChânĐất§r",
+   "color": "#FFFFFF",
+   "tier": 11,
+   "level": 12,
+   "roman": "II",
+   "price": 4500000,
+   "description": "Danh hiệu ĐạiGiaChânĐất: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +44% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 180,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 44
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_2",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r181",
+   "name": "ThiếuGiaEmerald",
+   "displayName": "ThiếuGiaEmerald",
+   "prefix": "§a§lThiếuGia§2§lEmerald§r",
+   "color": "#FFFFFF",
+   "tier": 10,
+   "level": 11,
+   "roman": "I",
+   "price": 4200000,
+   "description": "Danh hiệu ThiếuGiaEmerald: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +44% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 181,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 44
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance",
+    "regen_1"
+   ]
+  },
+  {
+   "id": "r182",
+   "name": "Ms.VàngNhiều",
+   "displayName": "Ms.VàngNhiều",
+   "prefix": "§d§lMs§f§l.§d§lVàngNhiều§r",
+   "color": "#FFFFFF",
+   "tier": 9,
+   "level": 10,
+   "roman": "X",
+   "price": 3900000,
+   "description": "Danh hiệu Ms.VàngNhiều: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +43% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 182,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 43
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r183",
+   "name": "CôngTửĐổVàng",
+   "displayName": "CôngTửĐổVàng",
+   "prefix": "§6§lCôngTử§e§lĐổVàng§r",
+   "color": "#FFFFFF",
+   "tier": 9,
+   "level": 10,
+   "roman": "X",
+   "price": 3625000,
+   "description": "Danh hiệu CôngTửĐổVàng: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +43% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 183,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 43
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing",
+    "fire_resistance"
+   ]
+  },
+  {
+   "id": "r184",
+   "name": "BàChủKimCương",
+   "displayName": "BàChủKimCương",
+   "prefix": "§9§lBàChủ§b§lKimCương§r",
+   "color": "#FFFFFF",
+   "tier": 8,
+   "level": 9,
+   "roman": "IX",
+   "price": 3350000,
+   "description": "Danh hiệu BàChủKimCương: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +42% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": true,
+   "enabled": true,
+   "order": 184,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 42
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1",
+    "water_breathing"
+   ]
+  },
+  {
+   "id": "r185",
+   "name": "||NgànTỷĐôLa||",
+   "displayName": "||NgànTỷĐôLa||",
+   "prefix": "§e§k||§6§lNgànTỷ§e§lĐôLa§e§k||§r",
+   "color": "#FFFFFF",
+   "tier": 7,
+   "level": 8,
+   "roman": "VIII",
+   "price": 3100000,
+   "description": "Danh hiệu ||NgànTỷĐôLa||: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +42% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 185,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 42
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r186",
+   "name": "ĐạiCaXàiTiềnTỷ",
+   "displayName": "ĐạiCaXàiTiềnTỷ",
+   "prefix": "§6§lĐạiCa§e§lXàiTiềnTỷ§r",
+   "color": "#FFFFFF",
+   "tier": 7,
+   "level": 8,
+   "roman": "VIII",
+   "price": 2875000,
+   "description": "Danh hiệu ĐạiCaXàiTiềnTỷ: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +41% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 186,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 41
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1",
+    "speed_1"
+   ]
+  },
+  {
+   "id": "r187",
+   "name": "ChủTịchNetherite",
+   "displayName": "ChủTịchNetherite",
+   "prefix": "§f§lChủTịch§6§lNetherite§r",
+   "color": "#FFFFFF",
+   "tier": 6,
+   "level": 7,
+   "roman": "VII",
+   "price": 2650000,
+   "description": "Danh hiệu ChủTịchNetherite: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +41% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 187,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 41
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r188",
+   "name": "ĐạiGiaNgủTrênVàng",
+   "displayName": "ĐạiGiaNgủTrênVàng",
+   "prefix": "§e§oĐạiGia§6§lNgủTrênVàng§r",
+   "color": "#FFFFFF",
+   "tier": 6,
+   "level": 7,
+   "roman": "VII",
+   "price": 2450000,
+   "description": "Danh hiệu ĐạiGiaNgủTrênVàng: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +40% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 188,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 40
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r189",
+   "name": "VuaMỏRedstone",
+   "displayName": "VuaMỏRedstone",
+   "prefix": "§6§lVuaMỏ§c§lRedstone§r",
+   "color": "#FFFFFF",
+   "tier": 5,
+   "level": 6,
+   "roman": "VI",
+   "price": 2250000,
+   "description": "Danh hiệu VuaMỏRedstone: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +40% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 189,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 40
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r190",
+   "name": "CậuÚtGiàuNhất",
+   "displayName": "CậuÚtGiàuNhất",
+   "prefix": "§b§lCậuÚt§f§lGiàuNhất§r",
+   "color": "#FFFFFF",
+   "tier": 5,
+   "level": 6,
+   "roman": "VI",
+   "price": 2075000,
+   "description": "Danh hiệu CậuÚtGiàuNhất: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +39% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 190,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 39
+   },
+   "abilities": [
+    "night_vision",
+    "haste_1"
+   ]
+  },
+  {
+   "id": "r191",
+   "name": "QuýÔngTriệuĐô",
+   "displayName": "QuýÔngTriệuĐô",
+   "prefix": "§6§lQuýÔng§e§lTriệuĐô§r",
+   "color": "#FFFFFF",
+   "tier": 4,
+   "level": 5,
+   "roman": "V",
+   "price": 1900000,
+   "description": "Danh hiệu QuýÔngTriệuĐô: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +38% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 191,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 38
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r192",
+   "name": "NữHoàngVàngBạc",
+   "displayName": "NữHoàngVàngBạc",
+   "prefix": "§d§lNữHoàng§6§lVàngBạc§r",
+   "color": "#FFFFFF",
+   "tier": 4,
+   "level": 5,
+   "roman": "V",
+   "price": 1750000,
+   "description": "Danh hiệu NữHoàngVàngBạc: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +37% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 192,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 37
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r193",
+   "name": "ĐạiGiaĐầuTư",
+   "displayName": "ĐạiGiaĐầuTư",
+   "prefix": "§a§lĐạiGia§e§lĐầuTư§r",
+   "color": "#FFFFFF",
+   "tier": 4,
+   "level": 5,
+   "roman": "V",
+   "price": 1600000,
+   "description": "Danh hiệu ĐạiGiaĐầuTư: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +37% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 193,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 37
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r194",
+   "name": "TổngTàiLạnhLùng",
+   "displayName": "TổngTàiLạnhLùng",
+   "prefix": "§6§lTổngTài§c§lLạnhLùng§r",
+   "color": "#FFFFFF",
+   "tier": 3,
+   "level": 4,
+   "roman": "IV",
+   "price": 1450000,
+   "description": "Danh hiệu TổngTàiLạnhLùng: +4 slot nhiệm vụ, +4 lượt huỷ/ngày, +36% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 194,
+   "perks": {
+    "questSlots": 4,
+    "cancelPerDay": 4,
+    "rewardBonusPct": 36
+   },
+   "abilities": [
+    "night_vision"
+   ]
+  },
+  {
+   "id": "r195",
+   "name": "KhôngCóTiền",
+   "displayName": "KhôngCóTiền",
+   "prefix": "§7§lKhôngCóTiền§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 10000,
+   "description": "Danh hiệu KhôngCóTiền: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +3% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 195,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 3
+   },
+   "abilities": []
+  },
+  {
+   "id": "r196",
+   "name": "NghèoVượtKhó",
+   "displayName": "NghèoVượtKhó",
+   "prefix": "§8§lNghèoVượtKhó§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 15000,
+   "description": "Danh hiệu NghèoVượtKhó: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +5% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 196,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 5
+   },
+   "abilities": []
+  },
+  {
+   "id": "r197",
+   "name": "HếtSạchTiền",
+   "displayName": "HếtSạchTiền",
+   "prefix": "§7§oHếtSạchTiền§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 20000,
+   "description": "Danh hiệu HếtSạchTiền: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +7% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 197,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 7
+   },
+   "abilities": []
+  },
+  {
+   "id": "r198",
+   "name": "XinĐồngNào",
+   "displayName": "XinĐồngNào",
+   "prefix": "§c§lXinĐồngNào§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 25000,
+   "description": "Danh hiệu XinĐồngNào: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +8% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 198,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 8
+   },
+   "abilities": []
+  },
+  {
+   "id": "r199",
+   "name": "CôngTửNghèo",
+   "displayName": "CôngTửNghèo",
+   "prefix": "§7§lCôngTử§8§lNghèo§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 30000,
+   "description": "Danh hiệu CôngTửNghèo: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +9% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 199,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 9
+   },
+   "abilities": []
+  },
+  {
+   "id": "r200",
+   "name": "[-$] KhôngCóGì",
+   "displayName": "[-$] KhôngCóGì",
+   "prefix": "§8[§7-$§8] §fKhôngCóGì§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 35000,
+   "description": "Danh hiệu [-$] KhôngCóGì: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +10% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 200,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 10
+   },
+   "abilities": []
+  },
+  {
+   "id": "r201",
+   "name": "ĂnMìGóiCảTuần",
+   "displayName": "ĂnMìGóiCảTuần",
+   "prefix": "§a§lĂnMìGói§2§lCảTuần§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 40000,
+   "description": "Danh hiệu ĂnMìGóiCảTuần: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +11% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 201,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 11
+   },
+   "abilities": []
+  },
+  {
+   "id": "r202",
+   "name": "||HếtTiền||",
+   "displayName": "||HếtTiền||",
+   "prefix": "§7§k||§f§lHếtTiền§7§k||§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 45000,
+   "description": "Danh hiệu ||HếtTiền||: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +12% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 202,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 12
+   },
+   "abilities": []
+  },
+  {
+   "id": "r203",
+   "name": "VuaHếtVàng",
+   "displayName": "VuaHếtVàng",
+   "prefix": "§8§lVuaHếtVàng§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 50000,
+   "description": "Danh hiệu VuaHếtVàng: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +13% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 203,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 13
+   },
+   "abilities": []
+  },
+  {
+   "id": "r204",
+   "name": "PháSảnToànTập",
+   "displayName": "PháSảnToànTập",
+   "prefix": "§c§lPháSản§4§lToànTập§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 57500,
+   "description": "Danh hiệu PháSảnToànTập: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +14% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 204,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 14
+   },
+   "abilities": []
+  },
+  {
+   "id": "r205",
+   "name": "ConNghèoConVui",
+   "displayName": "ConNghèoConVui",
+   "prefix": "§7§lConNghèo§f§lConVui§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 65000,
+   "description": "Danh hiệu ConNghèoConVui: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +15% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 205,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 15
+   },
+   "abilities": []
+  },
+  {
+   "id": "r206",
+   "name": "Mr.KhôngCó",
+   "displayName": "Mr.KhôngCó",
+   "prefix": "§f§oMr.KhôngCó§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 72500,
+   "description": "Danh hiệu Mr.KhôngCó: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +15% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 206,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 15
+   },
+   "abilities": []
+  },
+  {
+   "id": "r207",
+   "name": "ThanhNiênHếtTiền",
+   "displayName": "ThanhNiênHếtTiền",
+   "prefix": "§8§lThanhNiênHếtTiền§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 80000,
+   "description": "Danh hiệu ThanhNiênHếtTiền: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +16% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 207,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 16
+   },
+   "abilities": []
+  },
+  {
+   "id": "r208",
+   "name": "NghèoNhưngSang",
+   "displayName": "NghèoNhưngSang",
+   "prefix": "§e§lNghèo§7§lNhưngSang§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 90000,
+   "description": "Danh hiệu NghèoNhưngSang: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +17% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 208,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 17
+   },
+   "abilities": []
+  },
+  {
+   "id": "r209",
+   "name": "ConXinMẹTiền",
+   "displayName": "ConXinMẹTiền",
+   "prefix": "§7§lConXinMẹ§8§lTiền§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 100000,
+   "description": "Danh hiệu ConXinMẹTiền: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +18% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 209,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 18
+   },
+   "abilities": []
+  },
+  {
+   "id": "r210",
+   "name": "BàChủVéChai",
+   "displayName": "BàChủVéChai",
+   "prefix": "§8§lBàChủ§7§lVéChai§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 112500,
+   "description": "Danh hiệu BàChủVéChai: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +19% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 210,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 19
+   },
+   "abilities": []
+  },
+  {
+   "id": "r211",
+   "name": "Ms.HếtTiền",
+   "displayName": "Ms.HếtTiền",
+   "prefix": "§7§oMs.HếtTiền§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 125000,
+   "description": "Danh hiệu Ms.HếtTiền: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +19% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 211,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 19
+   },
+   "abilities": []
+  },
+  {
+   "id": "r212",
+   "name": "TỷPhúẢoTưởng",
+   "displayName": "TỷPhúẢoTưởng",
+   "prefix": "§c§lTỷPhú§7§lẢoTưởng§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 137500,
+   "description": "Danh hiệu TỷPhúẢoTưởng: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +20% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 212,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 20
+   },
+   "abilities": []
+  },
+  {
+   "id": "r213",
+   "name": "HoàngTửVôSản",
+   "displayName": "HoàngTửVôSản",
+   "prefix": "§8§lHoàngTử§7§lVôSản§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 150000,
+   "description": "Danh hiệu HoàngTửVôSản: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +21% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 213,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 21
+   },
+   "abilities": []
+  },
+  {
+   "id": "r214",
+   "name": "ThiếuGiaPháSản",
+   "displayName": "ThiếuGiaPháSản",
+   "prefix": "§7§lThiếuGia§8§lPháSản§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 165000,
+   "description": "Danh hiệu ThiếuGiaPháSản: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +22% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 214,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 22
+   },
+   "abilities": []
+  },
+  {
+   "id": "r215",
+   "name": "ChủTịchHếtTiền",
+   "displayName": "ChủTịchHếtTiền",
+   "prefix": "§f§lChủTịch§7§lHếtTiền§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 180000,
+   "description": "Danh hiệu ChủTịchHếtTiền: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +23% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 215,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 23
+   },
+   "abilities": []
+  },
+  {
+   "id": "r216",
+   "name": "NợNhưChúaChổm",
+   "displayName": "NợNhưChúaChổm",
+   "prefix": "§e§lNợ§c§lNhưChúa§e§lChổm§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 200000,
+   "description": "Danh hiệu NợNhưChúaChổm: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +23% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 216,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 23
+   },
+   "abilities": []
+  },
+  {
+   "id": "r217",
+   "name": "ĐạiGiaMấtVí",
+   "displayName": "ĐạiGiaMấtVí",
+   "prefix": "§7§lĐạiGia§8§lMấtVí§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 220000,
+   "description": "Danh hiệu ĐạiGiaMấtVí: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +24% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 217,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 24
+   },
+   "abilities": []
+  },
+  {
+   "id": "r218",
+   "name": "SinhViênNghèoKhổ",
+   "displayName": "SinhViênNghèoKhổ",
+   "prefix": "§a§lSinhViên§2§lNghèoKhổ§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 240000,
+   "description": "Danh hiệu SinhViênNghèoKhổ: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +25% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 218,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 25
+   },
+   "abilities": []
+  },
+  {
+   "id": "r219",
+   "name": "|MồCôiTiền|",
+   "displayName": "|MồCôiTiền|",
+   "prefix": "§7§k|§8§lMồCôiTiền§7§k|§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 262500,
+   "description": "Danh hiệu |MồCôiTiền|: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +26% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 219,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 26
+   },
+   "abilities": []
+  },
+  {
+   "id": "r220",
+   "name": "VíTrốngRỗngTuếch",
+   "displayName": "VíTrốngRỗngTuếch",
+   "prefix": "§c§lVíTrống§4§lRỗngTuếch§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 287500,
+   "description": "Danh hiệu VíTrốngRỗngTuếch: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +27% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 220,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 27
+   },
+   "abilities": []
+  },
+  {
+   "id": "r221",
+   "name": "ĂnChayVìHếtTiền",
+   "displayName": "ĂnChayVìHếtTiền",
+   "prefix": "§8§lĂnChayVìHếtTiền§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 312500,
+   "description": "Danh hiệu ĂnChayVìHếtTiền: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +27% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 221,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 27
+   },
+   "abilities": []
+  },
+  {
+   "id": "r222",
+   "name": "ThẻTrốngTàiKhoảnÂm",
+   "displayName": "ThẻTrốngTàiKhoảnÂm",
+   "prefix": "§7§oThẻTrống§f§lTàiKhoảnÂm§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 337500,
+   "description": "Danh hiệu ThẻTrốngTàiKhoảnÂm: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +28% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 222,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 28
+   },
+   "abilities": []
+  },
+  {
+   "id": "r223",
+   "name": "KiếmTiềnKhóQuá",
+   "displayName": "KiếmTiềnKhóQuá",
+   "prefix": "§a§lKiếmTiền§2§lKhóQuá§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 362500,
+   "description": "Danh hiệu KiếmTiềnKhóQuá: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +28% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 223,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 28
+   },
+   "abilities": []
+  },
+  {
+   "id": "r224",
+   "name": "TiềnĐâuRaĐây",
+   "displayName": "TiềnĐâuRaĐây",
+   "prefix": "§7§lTiềnĐâuRa§8§lĐây§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 387500,
+   "description": "Danh hiệu TiềnĐâuRaĐây: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +29% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 224,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 29
+   },
+   "abilities": []
+  },
+  {
+   "id": "r225",
+   "name": "KhôngCóMộtXu",
+   "displayName": "KhôngCóMộtXu",
+   "prefix": "§f§lKhôngCó§c§lMộtXu§r",
+   "color": "#FFFFFF",
+   "tier": 1,
+   "level": 2,
+   "roman": "II",
+   "price": 412500,
+   "description": "Danh hiệu KhôngCóMộtXu: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +29% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 225,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 29
+   },
+   "abilities": []
+  },
+  {
+   "id": "r226",
+   "name": "NghèoKhổCầnCù",
+   "displayName": "NghèoKhổCầnCù",
+   "prefix": "§7§lNghèoKhổ§8§lCầnCù§r",
+   "color": "#FFFFFF",
+   "tier": 1,
+   "level": 2,
+   "roman": "II",
+   "price": 437500,
+   "description": "Danh hiệu NghèoKhổCầnCù: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +30% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 226,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 30
+   },
+   "abilities": []
+  },
+  {
+   "id": "r227",
+   "name": "GiàuTrongMơ",
+   "displayName": "GiàuTrongMơ",
+   "prefix": "§6§lGiàuTrongMơ§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 2500,
+   "description": "Danh hiệu GiàuTrongMơ: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +0% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 227,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 0
+   },
+   "abilities": []
+  },
+  {
+   "id": "r228",
+   "name": "LiệtDươngCôngTử",
+   "displayName": "LiệtDươngCôngTử",
+   "prefix": "§b§lLiệtDương§3§lCôngTử§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 5200,
+   "description": "Danh hiệu LiệtDươngCôngTử: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +1% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 228,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 1
+   },
+   "abilities": []
+  },
+  {
+   "id": "r229",
+   "name": "MãnKinhCôngChúa",
+   "displayName": "MãnKinhCôngChúa",
+   "prefix": "§d§lMãn§5§lKinh§d§lCôngChúa§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 8000,
+   "description": "Danh hiệu MãnKinhCôngChúa: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +2% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 229,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 2
+   },
+   "abilities": []
+  },
+  {
+   "id": "r230",
+   "name": "CôngTửHôiNách",
+   "displayName": "CôngTửHôiNách",
+   "prefix": "§5§oCôngTửHôiNách§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 10800,
+   "description": "Danh hiệu CôngTửHôiNách: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +4% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 230,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 4
+   },
+   "abilities": []
+  },
+  {
+   "id": "r231",
+   "name": "VôDuyênCôngTử",
+   "displayName": "VôDuyênCôngTử",
+   "prefix": "§6§lVôDuyên§e§lCôngTử§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 13500,
+   "description": "Danh hiệu VôDuyênCôngTử: +0 slot nhiệm vụ, +0 lượt huỷ/ngày, +4% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 231,
+   "perks": {
+    "questSlots": 0,
+    "cancelPerDay": 0,
+    "rewardBonusPct": 4
+   },
+   "abilities": []
+  },
+  {
+   "id": "r232",
+   "name": "CôngChúaMấtNgủ",
+   "displayName": "CôngChúaMấtNgủ",
+   "prefix": "§d§oCôngChúaMấtNgủ§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 16200,
+   "description": "Danh hiệu CôngChúaMấtNgủ: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +5% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 232,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 5
+   },
+   "abilities": []
+  },
+  {
+   "id": "r233",
+   "name": "HoàngTửĐầuBếp",
+   "displayName": "HoàngTửĐầuBếp",
+   "prefix": "§c§lHoàngTửĐầuBếp§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 19000,
+   "description": "Danh hiệu HoàngTửĐầuBếp: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +6% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 233,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 6
+   },
+   "abilities": []
+  },
+  {
+   "id": "r234",
+   "name": "ĐạiVươngTrộmGà",
+   "displayName": "ĐạiVươngTrộmGà",
+   "prefix": "§a§lĐạiVương§2§lTrộmGà§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 21800,
+   "description": "Danh hiệu ĐạiVươngTrộmGà: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +7% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 234,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 7
+   },
+   "abilities": []
+  },
+  {
+   "id": "r235",
+   "name": "HoàngHậuXoàiXanh",
+   "displayName": "HoàngHậuXoàiXanh",
+   "prefix": "§e§lHoàngHậu§a§lXoàiXanh§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 24500,
+   "description": "Danh hiệu HoàngHậuXoàiXanh: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +8% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 235,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 8
+   },
+   "abilities": []
+  },
+  {
+   "id": "r236",
+   "name": "ThiếuGiaNghiệnGame",
+   "displayName": "ThiếuGiaNghiệnGame",
+   "prefix": "§b§lThiếuGia§9§lNghiệnGame§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 27500,
+   "description": "Danh hiệu ThiếuGiaNghiệnGame: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +9% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 236,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 9
+   },
+   "abilities": []
+  },
+  {
+   "id": "r237",
+   "name": "BàHoàngCàPhêMuối",
+   "displayName": "BàHoàngCàPhêMuối",
+   "prefix": "§6§oBàHoàng§f§lCàPhêMuối§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 31200,
+   "description": "Danh hiệu BàHoàngCàPhêMuối: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +10% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 237,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 10
+   },
+   "abilities": []
+  },
+  {
+   "id": "r238",
+   "name": "||TháiTửBúnĐậu||",
+   "displayName": "||TháiTửBúnĐậu||",
+   "prefix": "§9§k||§b§lTháiTử§9§lBúnĐậu§9§k||§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 35000,
+   "description": "Danh hiệu ||TháiTửBúnĐậu||: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +10% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 238,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 10
+   },
+   "abilities": []
+  },
+  {
+   "id": "r239",
+   "name": "TiênNữĂnVặt",
+   "displayName": "TiênNữĂnVặt",
+   "prefix": "§d§lTiênNữ§5§lĂnVặt§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 40000,
+   "description": "Danh hiệu TiênNữĂnVặt: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +12% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 239,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 12
+   },
+   "abilities": []
+  },
+  {
+   "id": "r240",
+   "name": "ChúaTểXinXỏ",
+   "displayName": "ChúaTểXinXỏ",
+   "prefix": "§e§lChúaTể§6§lXinXỏ§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 45000,
+   "description": "Danh hiệu ChúaTểXinXỏ: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +12% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 240,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 12
+   },
+   "abilities": []
+  },
+  {
+   "id": "r241",
+   "name": "MaVươngĐauRăng",
+   "displayName": "MaVươngĐauRăng",
+   "prefix": "§4§lMaVương§c§lĐauRăng§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 50000,
+   "description": "Danh hiệu MaVươngĐauRăng: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +13% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 241,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 13
+   },
+   "abilities": []
+  },
+  {
+   "id": "r242",
+   "name": "ChânThốiCôngTử",
+   "displayName": "ChânThốiCôngTử",
+   "prefix": "§c§lChânThối§4§lCôngTử§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 56200,
+   "description": "Danh hiệu ChânThốiCôngTử: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +14% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 242,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 14
+   },
+   "abilities": []
+  },
+  {
+   "id": "r243",
+   "name": "ĐauĐầuCôngChúa",
+   "displayName": "ĐauĐầuCôngChúa",
+   "prefix": "§d§lĐauĐầu§5§lCôngChúa§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 62500,
+   "description": "Danh hiệu ĐauĐầuCôngChúa: +1 slot nhiệm vụ, +1 lượt huỷ/ngày, +14% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 243,
+   "perks": {
+    "questSlots": 1,
+    "cancelPerDay": 1,
+    "rewardBonusPct": 14
+   },
+   "abilities": []
+  },
+  {
+   "id": "r244",
+   "name": "ĐạiCaĐauLưng",
+   "displayName": "ĐạiCaĐauLưng",
+   "prefix": "§9§lĐạiCa§1§lĐauLưng§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 70000,
+   "description": "Danh hiệu ĐạiCaĐauLưng: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +15% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 244,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 15
+   },
+   "abilities": []
+  },
+  {
+   "id": "r245",
+   "name": "|HoàngHậuBáoThù|",
+   "displayName": "|HoàngHậuBáoThù|",
+   "prefix": "§d§k|§5§lHoàngHậu§d§lBáoThù§d§k|§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 77500,
+   "description": "Danh hiệu |HoàngHậuBáoThù|: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +16% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 245,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 16
+   },
+   "abilities": []
+  },
+  {
+   "id": "r246",
+   "name": "ThiếuGiaĐauBụng",
+   "displayName": "ThiếuGiaĐauBụng",
+   "prefix": "§c§lThiếuGia§6§lĐauBụng§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 85000,
+   "description": "Danh hiệu ThiếuGiaĐauBụng: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +16% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 246,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 16
+   },
+   "abilities": []
+  },
+  {
+   "id": "r247",
+   "name": "CôngChúaNgủNgày",
+   "displayName": "CôngChúaNgủNgày",
+   "prefix": "§a§lCôngChúa§2§lNgủNgày§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 95000,
+   "description": "Danh hiệu CôngChúaNgủNgày: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +17% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 247,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 17
+   },
+   "abilities": []
+  },
+  {
+   "id": "r248",
+   "name": "HoàngTửSợMa",
+   "displayName": "HoàngTửSợMa",
+   "prefix": "§b§lHoàngTử§3§lSợMa§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 105000,
+   "description": "Danh hiệu HoàngTửSợMa: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +18% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 248,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 18
+   },
+   "abilities": []
+  },
+  {
+   "id": "r249",
+   "name": "ĐạiCaSợVợ",
+   "displayName": "ĐạiCaSợVợ",
+   "prefix": "§e§lĐạiCa§6§lSợVợ§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 115000,
+   "description": "Danh hiệu ĐạiCaSợVợ: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +19% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 249,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 19
+   },
+   "abilities": []
+  },
+  {
+   "id": "r250",
+   "name": "NữVươngKhóTính",
+   "displayName": "NữVươngKhóTính",
+   "prefix": "§d§lNữVương§5§lKhóTính§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 125000,
+   "description": "Danh hiệu NữVươngKhóTính: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +19% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 250,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 19
+   },
+   "abilities": []
+  },
+  {
+   "id": "r251",
+   "name": "VuaNgủNướng",
+   "displayName": "VuaNgủNướng",
+   "prefix": "§6§lVuaNgủ§e§lNướng§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 137500,
+   "description": "Danh hiệu VuaNgủNướng: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +20% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 251,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 20
+   },
+   "abilities": []
+  },
+  {
+   "id": "r252",
+   "name": "TổngTàiSợChuột",
+   "displayName": "TổngTàiSợChuột",
+   "prefix": "§c§lTổngTài§4§lSợChuột§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 150000,
+   "description": "Danh hiệu TổngTàiSợChuột: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +21% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 252,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 21
+   },
+   "abilities": []
+  },
+  {
+   "id": "r253",
+   "name": "CôngTửMấtNgủ",
+   "displayName": "CôngTửMấtNgủ",
+   "prefix": "§9§lCôngTử§b§lMấtNgủ§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 165000,
+   "description": "Danh hiệu CôngTửMấtNgủ: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +22% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 253,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 22
+   },
+   "abilities": []
+  },
+  {
+   "id": "r254",
+   "name": "TiểuThưĐanhĐá",
+   "displayName": "TiểuThưĐanhĐá",
+   "prefix": "§d§oTiểuThư§5§lĐanhĐá§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 180000,
+   "description": "Danh hiệu TiểuThưĐanhĐá: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +23% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 254,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 23
+   },
+   "abilities": []
+  },
+  {
+   "id": "r255",
+   "name": "ĐạiHiệpSợMa",
+   "displayName": "ĐạiHiệpSợMa",
+   "prefix": "§a§lĐạiHiệp§2§lSợMa§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 195000,
+   "description": "Danh hiệu ĐạiHiệpSợMa: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +23% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 255,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 23
+   },
+   "abilities": []
+  },
+  {
+   "id": "r256",
+   "name": "ThầyBóiSaiHết",
+   "displayName": "ThầyBóiSaiHết",
+   "prefix": "§b§lThầyBói§3§lSaiHết§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 210000,
+   "description": "Danh hiệu ThầyBóiSaiHết: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +24% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 256,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 24
+   },
+   "abilities": []
+  },
+  {
+   "id": "r257",
+   "name": "ĐạiVươngLạcĐường",
+   "displayName": "ĐạiVươngLạcĐường",
+   "prefix": "§e§lĐạiVương§6§lLạcĐường§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 225000,
+   "description": "Danh hiệu ĐạiVươngLạcĐường: +2 slot nhiệm vụ, +2 lượt huỷ/ngày, +25% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 257,
+   "perks": {
+    "questSlots": 2,
+    "cancelPerDay": 2,
+    "rewardBonusPct": 25
+   },
+   "abilities": []
+  },
+  {
+   "id": "r258",
+   "name": "PhápSưSợĐau",
+   "displayName": "PhápSưSợĐau",
+   "prefix": "§5§lPhápSư§d§lSợĐau§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 240000,
+   "description": "Danh hiệu PhápSưSợĐau: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +25% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 258,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 25
+   },
+   "abilities": []
+  },
+  {
+   "id": "r259",
+   "name": "HiệpSĩSợTối",
+   "displayName": "HiệpSĩSợTối",
+   "prefix": "§6§lHiệpSĩ§e§lSợTối§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 255000,
+   "description": "Danh hiệu HiệpSĩSợTối: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +26% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 259,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 26
+   },
+   "abilities": []
+  },
+  {
+   "id": "r260",
+   "name": "MaVươngMãnKinh",
+   "displayName": "MaVươngMãnKinh",
+   "prefix": "§c§lMaVương§4§lMãnKinh§r",
+   "color": "#FFFFFF",
+   "tier": 0,
+   "level": 1,
+   "roman": "I",
+   "price": 275000,
+   "description": "Danh hiệu MaVươngMãnKinh: +3 slot nhiệm vụ, +3 lượt huỷ/ngày, +26% thưởng Point.",
+   "benefits": [
+    "chat.prefix"
+   ],
+   "cosmeticEntitlement": false,
+   "enabled": true,
+   "order": 260,
+   "perks": {
+    "questSlots": 3,
+    "cancelPerDay": 3,
+    "rewardBonusPct": 26
+   },
+   "abilities": []
+  }
+ ]
+}

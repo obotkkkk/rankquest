@@ -1,15 +1,6 @@
 # ============================================================
-# RankQuest Core SDK - .gitignore
-# Repo chỉ chứa module core + cấu hình nền tảng.
-# Các module tính năng (quest/rank/top/cosmetic/truyna...) KHÔNG đẩy lên.
+# RankQuest SDK va feature modules
 # ============================================================
-
-# --- Legacy feature modules (khong dua len GitHub) ---
-/quest/
-/rank/
-/top/
-/cosmetic/
-/truyna/
 
 # --- Scratch / prompt files (khong thuoc SDK) ---
 /tools/

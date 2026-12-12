@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "minPoint": 1000,
+  "minKill": 5,
+  "minMine": 100,
+  "refreshMinutes": 60,
+  "dailyPoints": [5000, 3000, 2000],
+  "ranks": {
+    "point": [
+      { "display": "Tỷ Phú",    "prefix": "§6§l[Tỷ Phú]§r",    "questSlots": 3, "cancelPerDay": 3, "rewardBonusPct": 20 },
+      { "display": "Triệu Phú", "prefix": "§e§l[Triệu Phú]§r", "questSlots": 2, "cancelPerDay": 2, "rewardBonusPct": 10 },
+      { "display": "Đại Gia",   "prefix": "§f§l[Đại Gia]§r",   "questSlots": 1, "cancelPerDay": 1, "rewardBonusPct": 5 }
+    ],
+    "kill": [
+      { "display": "Tử Thần",  "prefix": "§4§l[Tử Thần]§r",  "questSlots": 3, "cancelPerDay": 3, "rewardBonusPct": 20 },
+      { "display": "Sát Thủ",  "prefix": "§c§l[Sát Thủ]§r",  "questSlots": 2, "cancelPerDay": 2, "rewardBonusPct": 10 },
+      { "display": "Lính Mới", "prefix": "§7§l[Lính Mới]§r", "questSlots": 1, "cancelPerDay": 1, "rewardBonusPct": 5 }
+    ],
+    "mine": [
+      { "display": "Vua Mỏ",      "prefix": "§b§l[Vua Mỏ]§r",   "questSlots": 3, "cancelPerDay": 3, "rewardBonusPct": 20 },
+      { "display": "Thợ Mỏ",      "prefix": "§a§l[Thợ Mỏ]§r",   "questSlots": 2, "cancelPerDay": 2, "rewardBonusPct": 10 },
+      { "display": "Thợ Học Việc", "prefix": "§8§l[Học Việc]§r", "questSlots": 1, "cancelPerDay": 1, "rewardBonusPct": 5 }
+    ],
+    "breed": [
+      { "display": "Trùm Trại",     "prefix": "§2§l[Trùm Trại]§r",  "questSlots": 3, "cancelPerDay": 3, "rewardBonusPct": 20 },
+      { "display": "Chăn Nuôi Gia", "prefix": "§a§l[Chăn Nuôi]§r",  "questSlots": 2, "cancelPerDay": 2, "rewardBonusPct": 10 },
+      { "display": "Tập Nuôi",      "prefix": "§7§l[Tập Nuôi]§r",   "questSlots": 1, "cancelPerDay": 1, "rewardBonusPct": 5 }
+    ],
+    "farm": [
+      { "display": "Vua Nông Sản", "prefix": "§6§l[Vua N.Sản]§r", "questSlots": 3, "cancelPerDay": 3, "rewardBonusPct": 20 },
+      { "display": "Lão Nông",     "prefix": "§e§l[Lão Nông]§r",  "questSlots": 2, "cancelPerDay": 2, "rewardBonusPct": 10 },
+      { "display": "Tập Trồng",    "prefix": "§7§l[Tập Trồng]§r", "questSlots": 1, "cancelPerDay": 1, "rewardBonusPct": 5 }
+    ],
+    "fish": [
+      { "display": "Vua Biển",   "prefix": "§1§l[Vua Biển]§r",  "questSlots": 3, "cancelPerDay": 3, "rewardBonusPct": 20 },
+      { "display": "Ngư Phủ",    "prefix": "§9§l[Ngư Phủ]§r",   "questSlots": 2, "cancelPerDay": 2, "rewardBonusPct": 10 },
+      { "display": "Câu Cá Hụt", "prefix": "§b§l[Cá Hụt]§r",    "questSlots": 1, "cancelPerDay": 1, "rewardBonusPct": 5 }
+    ]
+  },
+  "minBreed": 5,
+  "minFarm": 20,
+  "minFish": 5
+}

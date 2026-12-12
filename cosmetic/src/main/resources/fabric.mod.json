@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-cosmetic",
+  "version": "${version}",
+  "name": "RankQuest Cosmetic",
+  "description": "Skin vu khi (kiem), skin giap, kill message, magic shop.",
+  "authors": ["Jok"],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.rankquest.cosmetic.RankQuestCosmetic"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0"
+  }
+}

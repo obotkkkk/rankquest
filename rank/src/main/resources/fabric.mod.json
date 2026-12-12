@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-rank",
+  "version": "${version}",
+  "name": "RankQuest Rank",
+  "description": "Rank server, rank tu tao bang ve, kho rank, ve.",
+  "authors": ["Jok"],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.rankquest.rank.RankQuestRank"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0"
+  }
+}
