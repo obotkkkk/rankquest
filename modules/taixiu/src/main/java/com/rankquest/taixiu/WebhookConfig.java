@@ -21,6 +21,8 @@ public final class WebhookConfig {
     public String username = "Tai Xiu";
     public boolean includePools = true;
     public boolean includeWinners = false;
+    /** Chi tiet tung nguoi dat cua (ai, ben nao, lai/lo bao nhieu) trong payload ket thuc. */
+    public boolean includeBetDetails = true;
     public List<String> events = new ArrayList<>(List.of("opened", "settled", "voided"));
     public boolean allowPrivateNetwork = false;
     public int timeoutSeconds = 10;
@@ -39,6 +41,7 @@ public final class WebhookConfig {
         copy.username = username;
         copy.includePools = includePools;
         copy.includeWinners = includeWinners;
+        copy.includeBetDetails = includeBetDetails;
         copy.events = events == null ? null : new ArrayList<>(events);
         copy.allowPrivateNetwork = allowPrivateNetwork;
         copy.timeoutSeconds = timeoutSeconds;

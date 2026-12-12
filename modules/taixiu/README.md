@@ -55,6 +55,15 @@ pruned according to `retentionDays`; excess PENDING rows are marked DEAD accordi
 same event again, so receivers must deduplicate by `eventId`. Sort by `session.id`, since
 retries mean event order is not guaranteed.
 
+The `settled` (and `voided`) payloads include a per-player list of the session when
+`includeBetDetails` is enabled (default `true`): `session.betCount`, `session.betsShown`
+and `session.bets`, an array of `{name, side, stake, result, payout, profit}` sorted by the
+absolute profit, capped at 50 rows so the payload stays under 16 KiB. `result` is `WIN`,
+`LOSE` or `REFUND`; `profit` is `payout - stake` for a win, `-stake` for a loss and `0` for
+a refund (tax is already inside `payout`). For `format: "discord"` the same data is sent as
+an `Đặt cược` field (`Mia: XỈU 100 → +90`), at most 10 lines plus a "+N người khác" tail.
+Set `"includeBetDetails": false` to keep only the totals and the top winners.
+
 For `format: "json"`, a non-empty `secret` signs the exact UTF-8 request body with
 HMAC-SHA256 using `UTF8(secret)` as the key. The sender includes
 `X-TaiXiu-Signature: sha256=<lowercase hex>`, `X-TaiXiu-Event-Id`, and
@@ -114,9 +123,10 @@ instead of waiting for settlement:
 ```
 
 The payload (json) contains `session.id`, `session.state`, `session.dice`, `session.total`,
-`session.outcome`, `openedAt`, `closesAt` and `lockAt`; with `exposeSeed = true` it also
-carries `seedHash`, never `seedRevealed`. Keep the event off unless the receiving endpoint
-is trusted:
+`session.outcome`, `openedAt`, `closesAt` and `lockAt` — only the result, no bets yet;
+with `exposeSeed = true` it also carries `seedHash`, never `seedRevealed`. The details of
+who bet on which side and their profit/loss follow with the `settled` event. Keep the
+event off unless the receiving endpoint is trusted:
 
 - **The payload reveals the outcome of a session that is still accepting bets.** If the
   event goes to a public channel (a Discord channel, a public HTTP endpoint), players can

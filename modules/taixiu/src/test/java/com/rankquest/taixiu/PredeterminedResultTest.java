@@ -108,6 +108,32 @@ class PredeterminedResultTest {
     }
 
     @Test
+    void webhookKetThucGhiAiDatBenNaoVaLaiLoBaoNhieu(@TempDir Path dir) throws Exception {
+        Rig rig = new Rig(dir, false, "settled");
+        try {
+            rig.advance();
+            rig.placeBets("Jok", "TAI", 100, "Mia", "XIU", 300);
+
+            JsonObject session = rig.payloadOf("session.settled").getAsJsonObject("session");
+            assertEquals(2, session.get("betCount").getAsInt());
+            var bets = session.getAsJsonArray("bets");
+            JsonObject mia = bets.get(0).getAsJsonObject();
+            JsonObject jok = bets.get(1).getAsJsonObject();
+            assertEquals("Mia", mia.get("name").getAsString());
+            assertEquals("XIU", mia.get("side").getAsString());
+            assertEquals(300, mia.get("stake").getAsLong());
+            assertEquals("WIN", mia.get("result").getAsString());
+            assertEquals(585, mia.get("payout").getAsLong());
+            assertEquals(285, mia.get("profit").getAsLong());
+            assertEquals("Jok", jok.get("name").getAsString());
+            assertEquals("LOSE", jok.get("result").getAsString());
+            assertEquals(-100, jok.get("profit").getAsLong());
+        } finally {
+            rig.close();
+        }
+    }
+
+    @Test
     void exposeSeedTrueThiPayloadCoHashNhungKhongCoSeed(@TempDir Path dir) throws Exception {
         Rig rig = new Rig(dir, true, "predetermined");
         try {
@@ -178,10 +204,43 @@ class PredeterminedResultTest {
                 repository.adjustBank(100, "BET", "test:" + session.id(), "Jok", clock.get());
                 return null;
             });
+            settle();
+        }
+
+        private void placeBets(String first, String firstSide, long firstStake,
+                              String second, String secondSide, long secondStake)
+                throws Exception {
+            TaiXiuRepository.SessionRecord session =
+                    db.sync(repository::latestSession).orElseThrow();
+            repository.inTransaction(() -> {
+                repository.insertBet(new TaiXiuRepository.BetDraft(
+                        session.id(), first, firstSide, firstStake, "ACTIVE", clock.get()));
+                repository.adjustBank(firstStake, "BET", "test:" + session.id(), first,
+                        clock.get());
+                repository.insertBet(new TaiXiuRepository.BetDraft(
+                        session.id(), second, secondSide, secondStake, "ACTIVE", clock.get()));
+                repository.adjustBank(secondStake, "BET", "test:" + session.id(), second,
+                        clock.get());
+                return null;
+            });
+            settle();
+        }
+
+        private void settle() throws Exception {
+            TaiXiuRepository.SessionRecord session =
+                    db.sync(repository::latestSession).orElseThrow();
             clock.set(session.lockAt());
             db.sync(engine::advance);
             clock.set(session.closesAt());
             db.sync(engine::advance);
+        }
+
+        private JsonObject payloadOf(String type) throws Exception {
+            String payload = db.sync(() -> repository.listOutbox(null, 100)).stream()
+                    .filter(row -> type.equals(row.type()))
+                    .map(TaiXiuRepository.OutboxRecord::payload)
+                    .findFirst().orElseThrow();
+            return JsonParser.parseString(payload).getAsJsonObject();
         }
 
         private int countPredetermined() throws Exception {
