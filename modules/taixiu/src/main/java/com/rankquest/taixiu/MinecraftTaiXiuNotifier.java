@@ -3,22 +3,19 @@ package com.rankquest.taixiu;
 import com.rankquest.permission.PermissionManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.BossEvent;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class MinecraftTaiXiuNotifier implements TaiXiuNotifier {
 
     private final Supplier<MinecraftServer> serverSupplier;
     private final PermissionManager permissions;
-    private ServerBossEvent bossbar;
-    private long bossbarSessionId = -1;
 
     public MinecraftTaiXiuNotifier(Supplier<MinecraftServer> serverSupplier,
                                    PermissionManager permissions) {
@@ -54,42 +51,6 @@ public final class MinecraftTaiXiuNotifier implements TaiXiuNotifier {
     }
 
     @Override
-    public void updateBossbar(long sessionId, long openedAt, long closesAt, long now,
-                              long taiStake, long xiuStake) {
-        execute(server -> {
-            if (bossbar == null || bossbarSessionId != sessionId) {
-                clearBossbar(server);
-                bossbar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.YELLOW,
-                        BossEvent.BossBarOverlay.PROGRESS);
-                bossbarSessionId = sessionId;
-            }
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                bossbar.addPlayer(player);
-            }
-            bossbar.setProgress(countdownProgress(openedAt, closesAt, now));
-            bossbar.setName(Component.literal("§6Tài: §f" + taiStake + " Point"
-                    + " §8| §cXỉu: §f" + xiuStake + " Point"
-                    + " §8| §7còn " + countdownSeconds(closesAt, now) + " giây"));
-            bossbar.setVisible(true);
-        });
-    }
-
-    static float countdownProgress(long openedAt, long closesAt, long now) {
-        long remaining = Math.max(0, closesAt - now);
-        if (remaining == 0) {
-            return 0.0f;
-        }
-        long duration = Math.max(1, closesAt - openedAt);
-        double progress = Math.min(1.0, (double) remaining / duration);
-        return (float) Math.max(0.01, progress);
-    }
-
-    static long countdownSeconds(long closesAt, long now) {
-        long remaining = Math.max(0, closesAt - now);
-        return remaining == 0 ? 0 : 1 + (remaining - 1) / 1_000;
-    }
-
-    @Override
     public void playSound(Sound sound) {
         execute(server -> {
             SoundSpec spec = soundSpec(sound);
@@ -109,25 +70,10 @@ public final class MinecraftTaiXiuNotifier implements TaiXiuNotifier {
         });
     }
 
-    @Override
-    public void clearBossbar() {
-        execute(this::clearBossbar);
-    }
-
-    private void execute(java.util.function.Consumer<MinecraftServer> action) {
+    private void execute(Consumer<MinecraftServer> action) {
         MinecraftServer server = serverSupplier.get();
         if (server != null) {
             server.execute(() -> action.accept(server));
-        }
-    }
-
-    private void clearBossbar(MinecraftServer server) {
-        if (bossbar != null) {
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                bossbar.removePlayer(player);
-            }
-            bossbar = null;
-            bossbarSessionId = -1;
         }
     }
 

@@ -22,6 +22,12 @@ public final class TaiXiuRepository {
 
     public record SessionDraft(String state, String seed, String seedHash,
                                long createdAt, long closesAt, long lockAt) {
+        @Override
+        public String toString() {
+            return "SessionDraft[state=" + state + ", seed=***, seedHash=***"
+                    + ", createdAt=" + createdAt + ", closesAt=" + closesAt
+                    + ", lockAt=" + lockAt + ']';
+        }
     }
 
     public record SessionRecord(long id, String state, String seed, String seedHash,
@@ -29,6 +35,18 @@ public final class TaiXiuRepository {
                                 Integer total, String result, boolean adminOverride,
                                 long createdAt, long closesAt, long lockAt,
                                 Long resultedAt, Long settledAt) {
+        /** Seed khong bao gio di ra log/exception/dump. */
+        @Override
+        public String toString() {
+            return "SessionRecord[id=" + id + ", state=" + state
+                    + ", seed=***, seedHash=***, seedRevealed=***"
+                    + ", dice=" + dice1 + "-" + dice2 + "-" + dice3
+                    + ", total=" + total + ", result=" + result
+                    + ", adminOverride=" + adminOverride
+                    + ", createdAt=" + createdAt + ", closesAt=" + closesAt
+                    + ", lockAt=" + lockAt + ", resultedAt=" + resultedAt
+                    + ", settledAt=" + settledAt + ']';
+        }
     }
 
     public record BetDraft(long sessionId, String playerName, String side,

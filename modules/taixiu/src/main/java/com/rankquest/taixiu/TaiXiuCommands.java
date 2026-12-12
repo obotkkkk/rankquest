@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
@@ -26,8 +27,7 @@ public final class TaiXiuCommands {
 
     public static void register() {
         CommandRegistry.addPlayer(Commands.literal("taixiu")
-                .executes(context -> reply(context.getSource(),
-                        "§eDùng /taixiu tai|xiu <số>, info, lichsu, verify, luatchoi."))
+                .executes(context -> reply(context.getSource(), helpText()))
                 .then(Commands.literal("tai")
                         .then(Commands.argument("amount", LongArgumentType.longArg(1))
                                 .executes(context -> placeBet(context.getSource(), "TAI",
@@ -50,6 +50,10 @@ public final class TaiXiuCommands {
 
         CommandRegistry.addRqGroup("taixiu", group -> group
                 .then(Commands.literal("reload").executes(context -> reload(context.getSource())))
+                .then(Commands.literal("verify")
+                        .then(Commands.argument("session", LongArgumentType.longArg(1))
+                                .executes(context -> adminVerify(context.getSource(),
+                                        LongArgumentType.getLong(context, "session")))))
                 .then(Commands.literal("state")
                         .then(Commands.literal("on").executes(context -> setState(context.getSource(), true)))
                         .then(Commands.literal("off").executes(context -> setState(context.getSource(), false))))
@@ -121,16 +125,12 @@ public final class TaiXiuCommands {
                     return;
                 }
                 List<TaiXiuRepository.BetRecord> bets = repository.listBets(session.id(), null);
-                long tai = sumSide(bets, "TAI");
-                long xiu = sumSide(bets, "XIU");
-                long remaining = Math.max(0, session.closesAt() - System.currentTimeMillis()) / 1_000;
-                var ownBet = player.isEmpty() ? null : repository.findBet(session.id(), player).orElse(null);
-                reply(source, TaiXiuMessages.PREFIX + "§ePhiên #" + session.id() + " §7"
-                        + session.state() + " §8| §7còn " + remaining + " giây");
-                reply(source, TaiXiuMessages.PREFIX + "§cTài: " + tai + " §8| §9Xỉu: " + xiu
-                        + " §8| §7cược của bạn: "
-                        + (ownBet == null ? "chưa cược" : ownBet.side() + " " + ownBet.amount()));
-                reply(source, TaiXiuMessages.PREFIX + "§7Seed hash: §f" + session.seedHash());
+                var ownBet = player.isEmpty() ? null
+                        : repository.findBet(session.id(), player).orElse(null);
+                for (String line : infoMessages(session, bets, ownBet,
+                        currentDisplay(), exposeSeed(), System.currentTimeMillis())) {
+                    reply(source, line);
+                }
             } catch (SQLException | ArithmeticException e) {
                 reply(source, TaiXiuMessages.PREFIX + "§cKhông đọc được thông tin phiên.");
             }
@@ -148,11 +148,7 @@ public final class TaiXiuCommands {
                     return;
                 }
                 for (TaiXiuRepository.SessionRecord session : sessions) {
-                    String result = session.result() == null ? "—"
-                            : session.result() + " " + session.total();
-                    reply(source, TaiXiuMessages.PREFIX + "§e#" + session.id() + " §7"
-                            + session.state() + " §8| §f" + result + " §8| §7hash "
-                            + session.seedHash());
+                    reply(source, historyLine(session, exposeSeed()));
                 }
             } catch (SQLException e) {
                 reply(source, TaiXiuMessages.PREFIX + "§cKhông đọc được lịch sử.");
@@ -162,23 +158,14 @@ public final class TaiXiuCommands {
     }
 
     private static int verify(CommandSourceStack source, long sessionId) {
+        if (!exposeSeed()) {
+            return reply(source, TaiXiuMessages.VERIFY_UNAVAILABLE);
+        }
         RankQuestAPI.database().async("taixiu.verify", () -> {
             try {
                 TaiXiuEngine.Verification verification = TaiXiuModule.engine().verify(sessionId);
-                String message = switch (verification.status()) {
-                    case MATCH -> TaiXiuMessages.VERIFY_MATCH;
-                    case MISMATCH -> TaiXiuMessages.VERIFY_MISMATCH;
-                    case ADMIN_OVERRIDE -> TaiXiuMessages.VERIFY_OVERRIDE;
-                    case NOT_SETTLED -> "§ePhiên chưa tất toán; seed chưa được công bố.";
-                    case NOT_FOUND -> "§cKhông tìm thấy phiên.";
-                };
-                reply(source, TaiXiuMessages.PREFIX + "Phiên #" + sessionId + ": " + message);
-                if (verification.session() != null
-                        && "SETTLED".equals(verification.session().state())
-                        && verification.session().seedRevealed() != null) {
-                    reply(source, TaiXiuMessages.PREFIX + "§7Seed: §f"
-                            + verification.session().seedRevealed() + " §8| §7Hash: §f"
-                            + verification.session().seedHash());
+                for (String line : playerVerifyMessages(sessionId, verification, true)) {
+                    reply(source, line);
                 }
             } catch (SQLException e) {
                 reply(source, TaiXiuMessages.PREFIX + "§cKhông thể xác minh phiên.");
@@ -187,13 +174,134 @@ public final class TaiXiuCommands {
         return 1;
     }
 
-    private static int rules(CommandSourceStack source) {
-        reply(source, TaiXiuMessages.PREFIX
-                + "§eTài 11–17, Xỉu 4–10; tổng 3/18 là SPECIAL và nhà cái ăn.");
-        reply(source, TaiXiuMessages.PREFIX
-                + "§7Provably fair chỉ chứng minh kết quả không bị sửa sau khi công bố seed_hash; "
-                + "không chứng minh người vận hành không thể xem seed trước.");
+    /** Lenh rieng cua admin: tinh lai tu seed trong DB, khong in seed/hash. */
+    private static int adminVerify(CommandSourceStack source, long sessionId) {
+        if (!requireAdmin(source, "verify")) {
+            return 0;
+        }
+        String actor = source.getTextName();
+        RankQuestAPI.database().async("taixiu.verify.admin", () -> {
+            try {
+                TaiXiuEngine.Verification verification = TaiXiuModule.engine().verify(sessionId);
+                audit(actor, "verify", "session:" + sessionId, verification.status().name());
+                reply(source, adminVerifyText(sessionId, verification));
+            } catch (SQLException e) {
+                audit(actor, "verify", "session:" + sessionId, "FAILED");
+                reply(source, TaiXiuMessages.PREFIX + "§cKhông thể kiểm phiên.");
+            }
+        });
         return 1;
+    }
+
+    private static int rules(CommandSourceStack source) {
+        for (String line : rulesMessages(exposeSeed())) {
+            reply(source, line);
+        }
+        return 1;
+    }
+
+    static String helpText() {
+        return "§eDùng /taixiu tai|xiu <số>, info, lichsu"
+                + (exposeSeed() ? ", verify" : "") + ", luatchoi.";
+    }
+
+    static List<String> infoMessages(TaiXiuRepository.SessionRecord session,
+                                     List<TaiXiuRepository.BetRecord> bets,
+                                     TaiXiuRepository.BetRecord ownBet,
+                                     DisplayState display, boolean exposeSeed, long now) {
+        long tai = sumSide(bets, "TAI");
+        long xiu = sumSide(bets, "XIU");
+        List<String> lines = new ArrayList<>();
+        lines.add(TaiXiuMessages.PREFIX + "§ePhiên #" + session.id() + " §7"
+                + session.state() + " §8| " + countdownText(session, display, now));
+        lines.add(TaiXiuMessages.PREFIX + "§cTài: " + tai + " §8| §9Xỉu: " + xiu
+                + " §8| §7cược của bạn: "
+                + (ownBet == null ? "chưa cược" : ownBet.side() + " " + ownBet.amount()));
+        if (exposeSeed) {
+            lines.add(TaiXiuMessages.PREFIX + "§7Seed hash: §f" + session.seedHash());
+        }
+        return lines;
+    }
+
+    static String historyLine(TaiXiuRepository.SessionRecord session, boolean exposeSeed) {
+        String result = session.result() == null ? "—"
+                : session.result() + " " + session.total();
+        String line = TaiXiuMessages.PREFIX + "§e#" + session.id() + " §7"
+                + session.state() + " §8| §f" + result;
+        if (exposeSeed) {
+            line = line + " §8| §7hash " + session.seedHash();
+        }
+        return line;
+    }
+
+    static List<String> rulesMessages(boolean exposeSeed) {
+        if (!exposeSeed) {
+            return List.of(TaiXiuMessages.PREFIX
+                    + "§eTài 11–17, Xỉu 4–10; tổng 3/18 là SPECIAL và nhà cái ăn.",
+                    TaiXiuMessages.RULES_HONEST);
+        }
+        return List.of(TaiXiuMessages.PREFIX
+                + "§eTài 11–17, Xỉu 4–10; tổng 3/18 là SPECIAL và nhà cái ăn.",
+                TaiXiuMessages.PREFIX
+                        + "§7Provably fair chỉ chứng minh kết quả không bị sửa sau khi "
+                        + "công bố seed_hash; không chứng minh người vận hành không thể xem "
+                        + "seed trước.");
+    }
+
+    static List<String> playerVerifyMessages(long sessionId,
+                                             TaiXiuEngine.Verification verification,
+                                             boolean exposeSeed) {
+        if (!exposeSeed) {
+            return List.of(TaiXiuMessages.VERIFY_UNAVAILABLE);
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add(TaiXiuMessages.PREFIX + "Phiên #" + sessionId + ": "
+                + conclusion(verification.status()));
+        TaiXiuRepository.SessionRecord session = verification.session();
+        if (session != null && "SETTLED".equals(session.state())
+                && session.seedRevealed() != null) {
+            lines.add(TaiXiuMessages.PREFIX + "§7Seed: §f" + session.seedRevealed()
+                    + " §8| §7Hash: §f" + session.seedHash());
+        }
+        return lines;
+    }
+
+    /** Ket luan cho admin: chi KHOP/KHONG KHOP/CAN THIEP + xuc xac, khong bao gio co seed. */
+    static String adminVerifyText(long sessionId, TaiXiuEngine.Verification verification) {
+        String head = TaiXiuMessages.PREFIX + "§ePhiên #" + sessionId + ": "
+                + conclusion(verification.status());
+        TaiXiuRepository.SessionRecord session = verification.session();
+        if (session == null || session.dice1() == null) {
+            return head;
+        }
+        return head + " §8| §7xúc xắc §f" + session.dice1() + " - " + session.dice2()
+                + " - " + session.dice3() + " §7(tổng " + session.total() + ")";
+    }
+
+    static String conclusion(TaiXiuEngine.VerifyStatus status) {
+        return switch (status) {
+            case MATCH -> TaiXiuMessages.VERIFY_MATCH;
+            case MISMATCH -> TaiXiuMessages.VERIFY_MISMATCH;
+            case ADMIN_OVERRIDE -> TaiXiuMessages.VERIFY_OVERRIDE;
+            case NOT_SETTLED -> "§ePhiên chưa tất toán; chưa kiểm được.";
+            case NOT_FOUND -> "§cKhông tìm thấy phiên.";
+        };
+    }
+
+    static boolean exposeSeed() {
+        try {
+            return TaiXiuModule.configStore().current().fairness.exposeSeed;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static DisplayState currentDisplay() {
+        try {
+            return TaiXiuModule.display().current();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static int reload(CommandSourceStack source) {
@@ -396,7 +504,9 @@ public final class TaiXiuCommands {
             LAST_WEBHOOK_TEST_AT.set(now);
             String eventId = UUID.randomUUID().toString();
             String payload = new WebhookPayloadBuilder(
-                    TaiXiuModule.webhookConfigStore()::current).testPayload(eventId, now);
+                    TaiXiuModule.webhookConfigStore()::current,
+                    () -> TaiXiuModule.configStore().current().fairness.exposeSeed)
+                    .testPayload(eventId, now);
             TaiXiuRepository.OutboxRecord testEvent = new TaiXiuRepository.OutboxRecord(
                     0, eventId, "test", null, payload, now, 0, now, "PENDING", null, null);
             try {
@@ -456,6 +566,23 @@ public final class TaiXiuCommands {
             server.execute(() -> source.sendSuccess(() -> Component.literal(message), false));
         }
         return 1;
+    }
+
+    /** Cung mot nguon su that voi bossbar: doc DisplayState da cong bo, khong tu tinh. */
+    static String countdownText(TaiXiuRepository.SessionRecord session, DisplayState display,
+                                long now) {
+        if (display == null || !display.active() || display.sessionId() != session.id()) {
+            return "§7còn " + CountdownRenderer.secondsRemaining(session.closesAt(), now) + " giây";
+        }
+        long seconds = CountdownRenderer.secondsRemaining(
+                CountdownRenderer.deadlineMs(display), now);
+        return switch (display.state()) {
+            case OPEN -> "§7còn §e" + seconds + "s§7 để đặt cược"
+                    + (display.acceptingBets() ? "" : " §8(tạm đóng)");
+            case LOCKED -> "§7đã khoá cược, kết quả sau §e" + seconds + "s";
+            case RESULTED -> "§7đang trả thưởng";
+            case NONE -> "§8—";
+        };
     }
 
     private static long sumSide(List<TaiXiuRepository.BetRecord> bets, String side) {

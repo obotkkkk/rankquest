@@ -75,12 +75,11 @@ class LegacyModuleSimulationTest {
         Files.createDirectories(copyDir);
         Path copy = copyDir.resolve("rankquest.db");
 
-        try (Connection sourceDb = DriverManager.getConnection(
-                "jdbc:sqlite:" + source.toAbsolutePath());
-             var st = sourceDb.createStatement()) {
-            st.execute("PRAGMA wal_checkpoint(FULL)");
-        }
         Files.copy(source, copy);
+        Path sourceWal = source.resolveSibling(source.getFileName() + "-wal");
+        if (Files.exists(sourceWal)) {
+            Files.copy(sourceWal, copy.resolveSibling(copy.getFileName() + "-wal"));
+        }
 
         String[] oldTables = {
                 "players", "points_balance", "transactions", "economy_history",

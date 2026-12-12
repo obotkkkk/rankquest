@@ -56,7 +56,7 @@ class WebhookMoneyIsolationTest {
             TaiXiuEngine engine = new TaiXiuEngine(repository,
                     (name, amount, reason, key, actor) ->
                             economy.addDirect(name, amount, reason, key, actor).ok(),
-                    () -> gameConfig, payloads, TaiXiuNotifier.NOOP,
+                    () -> gameConfig, payloads, TaiXiuNotifier.NOOP, new DisplayBus(),
                     clock::get, new FixedSecureRandom());
 
             assertEquals(TaiXiuEngine.AdvanceStatus.SETTLED, db.sync(engine::advance).status());

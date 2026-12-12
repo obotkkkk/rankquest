@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
@@ -20,9 +21,16 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
             .create();
 
     private final Supplier<WebhookConfig> configSupplier;
+    private final BooleanSupplier exposeSeed;
 
     public WebhookPayloadBuilder(Supplier<WebhookConfig> configSupplier) {
+        this(configSupplier, () -> false);
+    }
+
+    public WebhookPayloadBuilder(Supplier<WebhookConfig> configSupplier,
+                                 BooleanSupplier exposeSeed) {
         this.configSupplier = Objects.requireNonNull(configSupplier);
+        this.exposeSeed = Objects.requireNonNull(exposeSeed);
     }
 
     @Override
@@ -53,13 +61,18 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
     private static JsonObject jsonSession(String event,
                                           TaiXiuRepository.SessionRecord session,
                                           List<TaiXiuRepository.BetRecord> bets,
-                                          WebhookConfig config) {
+                                          WebhookConfig config,
+                                          boolean exposeSeed) {
         JsonObject value = new JsonObject();
         value.addProperty("id", session.id());
         value.addProperty("state", session.state());
-        value.addProperty("seedHash", session.seedHash());
+        if (exposeSeed) {
+            value.addProperty("seedHash", session.seedHash());
+        }
         if ("session.opened".equals(event)) {
-            value.add("seedRevealed", null);
+            if (exposeSeed) {
+                value.add("seedRevealed", null);
+            }
             value.addProperty("openedAt", session.createdAt());
             return value;
         }
@@ -78,7 +91,6 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
         value.add("dice", dice);
         value.addProperty("total", session.total());
         value.addProperty("outcome", session.result());
-        value.addProperty("seedRevealed", session.seedRevealed());
         value.addProperty("adminOverride", session.adminOverride());
         value.addProperty("openedAt", session.createdAt());
         value.addProperty("resultedAt", session.resultedAt());
@@ -118,7 +130,8 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
     private static JsonObject discordSession(String event,
                                              TaiXiuRepository.SessionRecord session,
                                              List<TaiXiuRepository.BetRecord> bets,
-                                             WebhookConfig config) {
+                                             WebhookConfig config,
+                                             boolean exposeSeed) {
         JsonObject root = new JsonObject();
         root.addProperty("username", truncate(config.username, 80));
         JsonObject allowedMentions = new JsonObject();
@@ -130,11 +143,15 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
         JsonArray fields = new JsonArray();
         if ("session.opened".equals(event)) {
             embed.addProperty("description", "Phiên mới đã mở.");
-            addField(fields, "Seed hash", code(session.seedHash()), false);
+            if (exposeSeed) {
+                addField(fields, "Seed hash", code(session.seedHash()), false);
+            }
         } else if ("session.voided".equals(event)) {
             embed.addProperty("description", "Phiên đã hủy.");
             addField(fields, "Trạng thái", "VOID", true);
-            addField(fields, "Seed hash", code(session.seedHash()), false);
+            if (exposeSeed) {
+                addField(fields, "Seed hash", code(session.seedHash()), false);
+            }
         } else if ("session.settled".equals(event) && "SETTLED".equals(session.state())
                 && session.seedRevealed() != null) {
             embed.addProperty("description", truncate(
@@ -142,8 +159,9 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
                             + session.dice1() + ", " + session.dice2() + ", " + session.dice3()
                             + " (tổng " + session.total() + ")",
                     4_096));
-            addField(fields, "Seed hash", code(session.seedHash()), false);
-            addField(fields, "Seed đã công bố", code(session.seedRevealed()), false);
+            if (exposeSeed) {
+                addField(fields, "Seed hash", code(session.seedHash()), false);
+            }
             if (session.adminOverride()) {
                 addField(fields, "Ghi chú", "CAN THIỆP ADMIN", false);
             }
@@ -202,6 +220,7 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
             case "session.opened" -> "opened";
             case "session.settled" -> "settled";
             case "session.voided" -> "voided";
+            case "session.predetermined" -> "predetermined";
             default -> "";
         };
     }
@@ -251,6 +270,68 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
         return payload;
     }
 
+    /**
+     * Ket qua chot luc mo phien. Chi gui cho endpoint tin cay: payload nay tiet lo ket qua
+     * truoc khi dong cuoc.
+     */
+    @Override
+    public String predeterminedPayload(String eventId, TaiXiuRepository.SessionRecord session,
+                                       ProvablyFair.Dice dice, long sentAt) {
+        WebhookConfig config = validConfig();
+        if (!config.enabled || !config.events.contains("predetermined")) {
+            throw new IllegalStateException("Webhook event is not enabled");
+        }
+        boolean expose = exposeSeed.getAsBoolean();
+        if ("discord".equals(config.format)) {
+            JsonObject root = new JsonObject();
+            root.addProperty("username", truncate(config.username, 80));
+            JsonObject allowedMentions = new JsonObject();
+            allowedMentions.add("parse", new JsonArray());
+            root.add("allowed_mentions", allowedMentions);
+            JsonObject embed = new JsonObject();
+            embed.addProperty("title", truncate("Phiên #" + session.id(), 256));
+            embed.addProperty("description", truncate("Kết quả chốt khi mở phiên: "
+                    + outcomeVietnamese(dice.outcome().name()) + " — " + dice.first() + ", "
+                    + dice.second() + ", " + dice.third() + " (tổng " + dice.total() + ")",
+                    4_096));
+            JsonArray fields = new JsonArray();
+            addField(fields, "Đóng cược", "sau khi hết giờ đặt cược", true);
+            if (expose) {
+                addField(fields, "Seed hash", code(session.seedHash()), false);
+            }
+            embed.add("fields", fields);
+            embed.addProperty("color", 0xE0A526);
+            JsonArray embeds = new JsonArray();
+            embeds.add(embed);
+            root.add("embeds", embeds);
+            return checkedSize(GSON.toJson(root));
+        }
+
+        JsonObject value = new JsonObject();
+        value.addProperty("id", session.id());
+        value.addProperty("state", session.state());
+        JsonArray diceArray = new JsonArray();
+        diceArray.add(dice.first());
+        diceArray.add(dice.second());
+        diceArray.add(dice.third());
+        value.add("dice", diceArray);
+        value.addProperty("total", dice.total());
+        value.addProperty("outcome", dice.outcome().name());
+        value.addProperty("openedAt", session.createdAt());
+        value.addProperty("closesAt", session.closesAt());
+        value.addProperty("lockAt", session.lockAt());
+        if (expose) {
+            value.addProperty("seedHash", session.seedHash());
+        }
+        JsonObject root = new JsonObject();
+        root.addProperty("schema", 1);
+        root.addProperty("event", "session.predetermined");
+        root.addProperty("eventId", eventId);
+        root.addProperty("sentAt", sentAt);
+        root.add("session", value);
+        return checkedSize(GSON.toJson(root));
+    }
+
     @Override
     public String payload(String event, String eventId, TaiXiuRepository.SessionRecord session,
                           List<TaiXiuRepository.BetRecord> bets, long sentAt) {
@@ -258,15 +339,16 @@ public final class WebhookPayloadBuilder implements TaiXiuEventPublisher {
         if (!config.enabled || !config.events.contains(eventKey(event))) {
             throw new IllegalStateException("Webhook event is not enabled");
         }
+        boolean expose = exposeSeed.getAsBoolean();
         if ("discord".equals(config.format)) {
-            return checkedSize(GSON.toJson(discordSession(event, session, bets, config)));
+            return checkedSize(GSON.toJson(discordSession(event, session, bets, config, expose)));
         }
         JsonObject root = new JsonObject();
         root.addProperty("schema", 1);
         root.addProperty("event", event);
         root.addProperty("eventId", eventId);
         root.addProperty("sentAt", sentAt);
-        root.add("session", jsonSession(event, session, bets, config));
+        root.add("session", jsonSession(event, session, bets, config, expose));
         return checkedSize(GSON.toJson(root));
     }
 }

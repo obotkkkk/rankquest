@@ -16,6 +16,12 @@ public final class TaiXiuMessages {
     public static final String VERIFY_MATCH = "§aKHỚP";
     public static final String VERIFY_MISMATCH = "§cKHÔNG KHỚP";
     public static final String VERIFY_OVERRIDE = "§cADMIN CAN THIỆP";
+    public static final String VERIFY_UNAVAILABLE = PREFIX + "§cLệnh này hiện không khả dụng.";
+    public static final String VERIFY_NOT_SETTLED = PREFIX + "§ePhiên chưa tất toán; chưa kiểm được.";
+    public static final String VERIFY_NOT_FOUND = PREFIX + "§cKhông tìm thấy phiên.";
+    public static final String RULES_HONEST = PREFIX
+            + "§7Kết quả mỗi phiên được tạo bằng seed ngẫu nhiên lưu trên máy chủ và "
+            + "quản trị viên có thể kiểm tra lại; người chơi không tự kiểm chứng được.";
 
     private TaiXiuMessages() {
     }

@@ -11,7 +11,8 @@ import java.util.Set;
 
 public final class WebhookConfig {
 
-    private static final Set<String> ALLOWED_EVENTS = Set.of("opened", "settled", "voided");
+    private static final Set<String> ALLOWED_EVENTS = Set.of("opened", "settled", "voided",
+            "predetermined");
 
     public boolean enabled = false;
     public String url = "";

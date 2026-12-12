@@ -4,28 +4,39 @@ The module stores game configuration in `config/rankquest/taixiu/config.json` an
 
 Webhook delivery is outgoing only and at-least-once. A receiver should deduplicate retries using the stable `eventId`. Delivery order is not guaranteed when retries occur.
 When enabled, the default events include `opened`, `settled`, and `voided`: the open event
-is queued as the session starts (with its commitment hash), and the result event is queued
-after settlement with the dice and revealed seed. Existing configs using the previous
-default event list are upgraded to include `opened`.
+is queued as the session starts, and the result event is queued after settlement with the
+dice. The optional event `predetermined` (off by default, see below) sends the result as
+soon as the session opens. With `fairness.exposeSeed = false` (the default) no seed field of any kind is put in
+the payload; with `exposeSeed = true` the previous payloads are restored (`seedHash` on
+open, `seedRevealed` after settlement). Payloads already queued in the outbox keep the
+form they had when they were written, so flipping the flag later does not rewrite history.
+Existing configs using the previous default event list are upgraded to include `opened`.
 
 ## Commands
 
 Players use `/taixiu tai <amount>`, `/taixiu xiu <amount>`, `/taixiu info`,
-`/taixiu lichsu [count]`, `/taixiu verify <session>`, and `/taixiu luatchoi`.
+`/taixiu lichsu [count]`, and `/taixiu luatchoi`. `/taixiu verify <session>` only exists
+while `fairness.exposeSeed = true`; with the default `false` it answers that the command is
+not available.
 Admin commands are under `/rq taixiu`: `reload`, `state on|off`, `settime <seconds>`,
 `setresult <die1> <die2> <die3>` (applies to the current session), `void`, `bank`,
-and `webhook status|test|retry`. Admin access is checked through RankQuest permissions.
+`verify <session>`, and `webhook status|test|retry`. Admin access is checked through
+RankQuest permissions and every admin command is audited, including denied attempts.
 `settime` affects only the next session; edit `config.json` for a persistent duration.
-The settlement broadcast reveals the seed after payout settlement. Players can also use
-`/taixiu verify <session>` to check the commitment and see the revealed seed.
+`/rq taixiu verify` recomputes the dice from the seed stored in the database and prints only
+the conclusion (`KHỚP` / `KHÔNG KHỚP` / `ADMIN CAN THIỆP`) plus the dice; it never prints
+the seed or the hash, in chat or in the log. Unsettled sessions are refused.
 
 The default session length remains 60 seconds. A new session opens 15 seconds after the
 previous session is settled; set `session.nextSessionDelaySeconds` in `config.json` to
 change that interval (0 opens the next session immediately). The scheduled open time is
 stored in the module database, so the delay survives a server restart. The bossbar shows
-the current Tài and Xỉu Point totals and the remaining session time. Sounds play when a
-session opens, betting locks, a result is announced, a session is voided, and a player's
-bet is accepted.
+the Tài and Xỉu Point totals plus a countdown to the betting lock (`Còn Xs để đặt cược`),
+then the lock window (`Đã khoá cược · kết quả sau Ys`) and `Đang trả thưởng` while payouts
+run. It is drawn from a single immutable display snapshot on the server thread, so the
+countdown is monotonic within a phase and is not affected by wall-clock jumps. Sounds play
+when a session opens, betting locks, a result is announced, a session is voided, and a
+player's bet is accepted.
 
 Webhook settings are never accepted as command arguments. Edit `webhook.json`, then run
 `/rq taixiu reload`. Status output masks the URL to its host. The sender rejects private,
@@ -56,7 +67,74 @@ Session history and auto-incrementing session numbers live in the same persisten
 `config/rankquest/rankquest.db` file and are retained across server restarts; deleting or
 replacing that database will also remove the history.
 
-## Verify a settled result
+## Fairness and seed exposure
+
+`config/rankquest/taixiu/config.json` accepts an optional block:
+
+```json
+"fairness": { "exposeSeed": false }
+```
+
+`exposeSeed = false` is the default and also applies when the block is missing, so old
+configs keep working. In this mode the seed hash and the seed never reach a player: no
+open announcement hash, no lock or result message, no bossbar text, no `/taixiu info`,
+`/taixiu lichsu` or `/taixiu luatchoi` output, no `/taixiu verify` command, no webhook
+field, and no log/audit/exception/`toString()` output (`SessionRecord` and `SessionDraft`
+mask seed fields as `***`). The seed is still generated and stored in the database, the
+dice are still derived from it, and an administrator can re-check any settled session.
+The honest statement shown to players is: **"Kết quả mỗi phiên được tạo bằng seed ngẫu
+nhiên lưu trên máy chủ và quản trị viên có thể kiểm tra lại; người chơi không tự kiểm
+chứng được."**
+
+Consequences of the default mode:
+
+- A player cannot prove that a result was not tampered with; there is no public commitment
+  to check against.
+- Anyone with database access, and any use of `/rq taixiu setresult`, can influence a
+  result. `setresult` is recorded with the `admin_override` flag and audited, but a
+  database-level edit is only visible to whoever can read the database.
+- The seed lives in `rankquest.db`, so the database file and every backup of it must stay
+  access-controlled.
+- Turning `exposeSeed = true` later cannot retroactively prove that sessions played while
+  the seed was hidden were untouched. Treat those sessions as unaudited.
+
+`exposeSeed = true` restores the old behaviour: the commitment hash is announced when a
+session opens, the seed is printed by `/taixiu verify` after settlement, and webhook
+payloads carry `seedHash` / `seedRevealed`.
+
+## Result fixed at session open (`predetermined` event)
+
+The dice of a session are derived from the seed that is created with the session, so the
+result is already fixed the moment a session opens. Add `predetermined` to
+`webhook.json`'s `events` list to push that result immediately as `session.predetermined`
+instead of waiting for settlement:
+
+```json
+{ "events": ["opened", "settled", "voided", "predetermined"] }
+```
+
+The payload (json) contains `session.id`, `session.state`, `session.dice`, `session.total`,
+`session.outcome`, `openedAt`, `closesAt` and `lockAt`; with `exposeSeed = true` it also
+carries `seedHash`, never `seedRevealed`. Keep the event off unless the receiving endpoint
+is trusted:
+
+- **The payload reveals the outcome of a session that is still accepting bets.** If the
+  event goes to a public channel (a Discord channel, a public HTTP endpoint), players can
+  read the result before the betting window closes.
+- `/rq taixiu setresult` still overrides the result, and the settled event then differs
+  from the predetermined one (`adminOverride = true`).
+- A voided session still leaves a predetermined event behind; treat `session.voided` as the
+  cancellation signal.
+- The determined dice are kept for the running session, so changing
+  `rules.disableSpecial` mid-session no longer changes the final result of that session.
+
+With `exposeSeed = false` the predetermined payload never contains a seed or a hash, so it
+cannot be used to check the result independently.
+
+## Verify a settled result (internal, developer documentation)
+
+The section below is for developers and administrators; it is not shown in game when the
+seed is hidden.
 
 The fairness stream uses HMAC-SHA256 with `UTF8(seedHex)` as its key; do not hex-decode the seed first. The seed commitment is lowercase hex of `SHA-256(UTF8(seedHex))`. For session `id`, block 0 uses the UTF-8 message `taixiu:<id>` and block `n >= 1` uses `taixiu:<id>:<n>`. Concatenate blocks in order and continue consuming bytes across block boundaries. Reject bytes greater than or equal to 252; each remaining byte maps to a die with `(byte % 6) + 1`. If `disableSpecial` is enabled, discard all three dice and continue from the same byte stream whenever the total is 3 or 18.
 
@@ -82,4 +160,4 @@ session 230:
   disableSpecial=true  -> (2, 1, 4), using the first six accepted bytes
 ```
 
-Verification proves that a result was not changed after its commitment was published. It does not prove that an operator with database access could not see the seed before publishing the result.
+Verification proves that a result was not changed after its commitment was published. It does not prove that an operator with database access could not see the seed before publishing the result. With `fairness.exposeSeed = false` there is no published commitment at all, so even that narrower claim does not apply.
