@@ -12,6 +12,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -23,6 +25,7 @@ public final class WebhookConfigStore {
             .disableHtmlEscaping()
             .create();
     private static final String OWNER_ONLY = "rw-------";
+    private static final List<String> PREVIOUS_DEFAULT_EVENTS = List.of("settled", "voided");
 
     private final Path configFile;
     private final Consumer<String> warningLogger;
@@ -58,8 +61,12 @@ public final class WebhookConfigStore {
             if (parsed == null) {
                 throw new IllegalArgumentException("Webhook config rong");
             }
+            boolean migrated = migrateDefaultEvents(parsed);
             String validationError = parsed.validate();
             current = parsed;
+            if (migrated) {
+                writeCurrent();
+            }
             if (validationError != null) {
                 warningLogger.accept(validationError);
             }
@@ -99,6 +106,23 @@ public final class WebhookConfigStore {
             restrictPermissions();
         } catch (IOException e) {
             errorLogger.accept("khong ghi duoc webhook.json mac dinh");
+        }
+    }
+
+    private boolean migrateDefaultEvents(WebhookConfig config) {
+        if (PREVIOUS_DEFAULT_EVENTS.equals(config.events)) {
+            config.events = new ArrayList<>(new WebhookConfig().events);
+            return true;
+        }
+        return false;
+    }
+
+    private void writeCurrent() {
+        try {
+            Files.writeString(configFile, GSON.toJson(current), StandardCharsets.UTF_8);
+            restrictPermissions();
+        } catch (IOException e) {
+            errorLogger.accept("khong cap nhat duoc webhook.json sau khi nang cap");
         }
     }
 

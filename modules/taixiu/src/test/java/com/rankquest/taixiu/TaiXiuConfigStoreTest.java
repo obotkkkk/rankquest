@@ -23,6 +23,7 @@ class TaiXiuConfigStoreTest {
         assertTrue(config.enabled);
         assertEquals("Asia/Ho_Chi_Minh", config.timezone);
         assertEquals(60, config.session.durationSeconds);
+        assertEquals(15, config.session.nextSessionDelaySeconds);
         assertEquals(5, config.session.lockBeforeEndSeconds);
         assertEquals(100, config.bet.min);
         assertEquals(1_000_000, config.bet.max);
@@ -60,6 +61,7 @@ class TaiXiuConfigStoreTest {
         Files.writeString(file, "{\"bet\":{\"min\":300,\"max\":6000}}", StandardCharsets.UTF_8);
         assertEquals(300, store.reload().bet.min);
         assertEquals(60, store.current().session.durationSeconds);
+        assertEquals(15, store.current().session.nextSessionDelaySeconds);
     }
 
     @Test

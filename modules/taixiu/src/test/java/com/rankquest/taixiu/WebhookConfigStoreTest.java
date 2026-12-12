@@ -28,7 +28,7 @@ class WebhookConfigStoreTest {
         assertEquals("", config.url);
         assertEquals("", config.secret);
         assertEquals("discord", config.format);
-        assertEquals(java.util.List.of("settled", "voided"), config.events);
+        assertEquals(java.util.List.of("opened", "settled", "voided"), config.events);
         assertTrue(config.includePools);
         assertFalse(config.includeWinners);
         assertEquals(10, config.timeoutSeconds);
@@ -38,6 +38,26 @@ class WebhookConfigStoreTest {
         } catch (UnsupportedOperationException ignored) {
             // The test filesystem does not support POSIX permissions.
         }
+    }
+
+    @Test
+    void migrateDefaultEventsAddsSessionOpenedToExistingConfig(@TempDir Path dir)
+            throws Exception {
+        Path configDir = dir.resolve("rankquest/taixiu");
+        Files.createDirectories(configDir);
+        Path file = configDir.resolve("webhook.json");
+        Files.writeString(file, """
+                {
+                  "enabled": true,
+                  "url": "https://hooks.example.test/webhook",
+                  "events": ["settled", "voided"]
+                }
+                """, StandardCharsets.UTF_8);
+        WebhookConfigStore store = new WebhookConfigStore(configDir);
+
+        assertEquals(java.util.List.of("opened", "settled", "voided"),
+                store.load().events);
+        assertTrue(Files.readString(file).contains("\"opened\""));
     }
 
     @Test

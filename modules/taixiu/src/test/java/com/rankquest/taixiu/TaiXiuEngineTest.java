@@ -123,6 +123,60 @@ class TaiXiuEngineTest {
     }
 
     @Test
+    void settlementRevealsSeedAndWaitsBeforeOpeningNextSession(@TempDir java.nio.file.Path dir)
+            throws Exception {
+        DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
+        db.init();
+        try {
+            TaiXiuRepository repository = readyRepository(db);
+            long openedAt = 2_500_000L;
+            seedOpenSession(repository, 1, openedAt, 100, "Jok", "TAI");
+            TaiXiuConfig config = shortConfig(true);
+            config.session.nextSessionDelaySeconds = 15;
+            AtomicLong clock = new AtomicLong(openedAt + 1_000L);
+            TestNotifier notifier = new TestNotifier();
+            TaiXiuEngine engine = engine(repository, db, config, clock, notifier,
+                    TaiXiuEventPublisher.DISABLED, new FixedSecureRandom());
+
+            assertEquals(TaiXiuEngine.AdvanceStatus.IDLE, db.sync(engine::advance).status());
+            assertEquals(100, notifier.bossbarUpdates.getLast().taiStake());
+            assertEquals(0, notifier.bossbarUpdates.getLast().xiuStake());
+            assertEquals(openedAt + 1_000L, notifier.bossbarUpdates.getLast().now());
+            assertFalse(notifier.messages.stream().anyMatch(message -> message.contains(SEED)));
+
+            clock.set(openedAt + 10_000L);
+            assertEquals(TaiXiuEngine.AdvanceStatus.SETTLED, db.sync(engine::advance).status());
+            assertTrue(notifier.messages.stream().anyMatch(message ->
+                    message.contains("đã tất toán") && message.contains(SEED)));
+            var verification = db.sync(() -> engine.verify(1));
+            assertEquals(TaiXiuEngine.VerifyStatus.MATCH, verification.status());
+            assertEquals(SEED, verification.session().seedRevealed());
+            assertTrue(notifier.sounds.contains(TaiXiuNotifier.Sound.BETTING_LOCKED));
+            assertTrue(notifier.sounds.contains(TaiXiuNotifier.Sound.RESULT));
+            assertEquals(Long.toString(openedAt + 25_000L),
+                    db.sync(() -> repository.setting("next_session_open_at").orElseThrow()));
+
+            TaiXiuEngine restartedEngine = engine(repository, db, config, clock, notifier,
+                    TaiXiuEventPublisher.DISABLED, new FixedSecureRandom());
+            assertEquals(TaiXiuEngine.AdvanceStatus.WAITING_FOR_SESSION,
+                    db.sync(restartedEngine::advance).status());
+            clock.addAndGet(14_999L);
+            assertEquals(TaiXiuEngine.AdvanceStatus.WAITING_FOR_SESSION,
+                    db.sync(restartedEngine::advance).status());
+            clock.incrementAndGet();
+            assertEquals(TaiXiuEngine.AdvanceStatus.OPENED,
+                    db.sync(restartedEngine::advance).status());
+            var next = db.sync(repository::latestSession).orElseThrow();
+            assertEquals(2, next.id());
+            assertEquals(openedAt + 25_000L, next.createdAt());
+            assertTrue(db.sync(() -> repository.setting("next_session_open_at").isEmpty()));
+            assertTrue(notifier.sounds.contains(TaiXiuNotifier.Sound.SESSION_OPENED));
+        } finally {
+            db.close();
+        }
+    }
+
+    @Test
     void recoveryActivatesOnlyWhenMatchingCoreDebitExists(@TempDir java.nio.file.Path dir)
             throws Exception {
         DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
@@ -244,11 +298,13 @@ class TaiXiuEngineTest {
             seedOpenSession(repository, 1, now, 250, "Jok", "TAI");
             db.sync(() -> economy.addDirect("Jok", -250, "taixiu.bet",
                     "taixiu:bet:1:jok", "taixiu"));
+            TestNotifier notifier = new TestNotifier();
             TaiXiuEngine engine = engine(repository, db, shortConfig(false),
-                    new AtomicLong(now), new TestNotifier(),
+                    new AtomicLong(now), notifier,
                     TaiXiuEventPublisher.DISABLED, new FixedSecureRandom());
 
             assertEquals(TaiXiuEngine.AdvanceStatus.VOIDED, db.sync(engine::voidCurrent).status());
+            assertTrue(notifier.sounds.contains(TaiXiuNotifier.Sound.SESSION_VOIDED));
             assertEquals(1_000, economy.balanceSync("Jok"));
             assertEquals(10_000, db.sync(repository::bankBalance));
             assertEquals("REFUNDED", db.sync(() ->
@@ -279,6 +335,7 @@ class TaiXiuEngineTest {
         config.session.lockBeforeEndSeconds = 1;
         config.session.autoStart = autoStart;
         config.session.emptyNoticeMinutes = 10;
+        config.session.nextSessionDelaySeconds = 0;
         return config;
     }
 
@@ -312,6 +369,8 @@ class TaiXiuEngineTest {
 
     private static final class TestNotifier implements TaiXiuNotifier {
         private final List<String> messages = new ArrayList<>();
+        private final List<BossbarUpdate> bossbarUpdates = new ArrayList<>();
+        private final List<TaiXiuNotifier.Sound> sounds = new ArrayList<>();
 
         @Override
         public void broadcast(String message) {
@@ -328,12 +387,29 @@ class TaiXiuEngineTest {
         }
 
         @Override
-        public void updateBossbar(long sessionId, long openedAt, long closesAt) {
+        public void updateBossbar(long sessionId, long openedAt, long closesAt, long now,
+                                  long taiStake, long xiuStake) {
+            bossbarUpdates.add(new BossbarUpdate(
+                    sessionId, openedAt, closesAt, now, taiStake, xiuStake));
+        }
+
+        @Override
+        public void playSound(TaiXiuNotifier.Sound sound) {
+            sounds.add(sound);
+        }
+
+        @Override
+        public void playSoundTo(String playerName, TaiXiuNotifier.Sound sound) {
+            sounds.add(sound);
         }
 
         @Override
         public void clearBossbar() {
         }
+    }
+
+    private record BossbarUpdate(long sessionId, long openedAt, long closesAt, long now,
+                                 long taiStake, long xiuStake) {
     }
 
     private static final class TestEvents implements TaiXiuEventPublisher {

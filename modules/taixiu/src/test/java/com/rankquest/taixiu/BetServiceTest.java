@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,6 +33,10 @@ class BetServiceTest {
             assertEquals(10_100, fixture.db.sync(fixture.repository::bankBalance));
             assertEquals("ACTIVE", fixture.db.sync(() ->
                     fixture.repository.findBet(1, "Jok").orElseThrow().status()));
+            assertEquals(100, fixture.notifier.bossbarUpdates.getLast().taiStake());
+            assertEquals(0, fixture.notifier.bossbarUpdates.getLast().xiuStake());
+            assertEquals(fixture.clock.get(), fixture.notifier.bossbarUpdates.getLast().now());
+            assertEquals(TaiXiuNotifier.Sound.BET_ACCEPTED, fixture.notifier.sounds.getLast());
 
             assertEquals(BetService.Status.COOLDOWN,
                     fixture.db.sync(() -> service.bet("Jok", "XIU", 100)).status());
@@ -161,6 +167,7 @@ class BetServiceTest {
         private final EconomyManager economy;
         private final TaiXiuConfig config = new TaiXiuConfig();
         private final AtomicLong clock = new AtomicLong(1_000_000);
+        private final TestNotifier notifier = new TestNotifier();
 
         private Fixture(Path dir, long initialBank) throws Exception {
             db = new DatabaseManager(dir.resolve("rankquest"));
@@ -195,7 +202,7 @@ class BetServiceTest {
                     (name, amount, reason, key, actor) ->
                             economy.addDirect(name, amount, reason, key, actor).ok(),
                     () -> config, name -> !"Bot".equalsIgnoreCase(name),
-                    TaiXiuNotifier.NOOP, clock::get, (name, detail) -> {
+                    notifier, clock::get, (name, detail) -> {
                     });
         }
 
@@ -203,5 +210,40 @@ class BetServiceTest {
         public void close() {
             db.close();
         }
+    }
+
+    private static final class TestNotifier implements TaiXiuNotifier {
+        private final List<BossbarUpdate> bossbarUpdates = new ArrayList<>();
+        private final List<Sound> sounds = new ArrayList<>();
+
+        @Override
+        public void broadcast(String message) {
+        }
+
+        @Override
+        public void send(String playerName, String message) {
+        }
+
+        @Override
+        public void adminAlert(String message) {
+        }
+
+        @Override
+        public void updateBossbar(long sessionId, long openedAt, long closesAt, long now,
+                                  long taiStake, long xiuStake) {
+            bossbarUpdates.add(new BossbarUpdate(now, taiStake, xiuStake));
+        }
+
+        @Override
+        public void playSoundTo(String playerName, Sound sound) {
+            sounds.add(sound);
+        }
+
+        @Override
+        public void clearBossbar() {
+        }
+    }
+
+    private record BossbarUpdate(long now, long taiStake, long xiuStake) {
     }
 }

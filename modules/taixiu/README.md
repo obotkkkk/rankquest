@@ -3,6 +3,10 @@
 The module stores game configuration in `config/rankquest/taixiu/config.json` and webhook configuration in `config/rankquest/taixiu/webhook.json`. The webhook is disabled by default. Never commit `webhook.json`; its URL and signing secret are credentials.
 
 Webhook delivery is outgoing only and at-least-once. A receiver should deduplicate retries using the stable `eventId`. Delivery order is not guaranteed when retries occur.
+When enabled, the default events include `opened`, `settled`, and `voided`: the open event
+is queued as the session starts (with its commitment hash), and the result event is queued
+after settlement with the dice and revealed seed. Existing configs using the previous
+default event list are upgraded to include `opened`.
 
 ## Commands
 
@@ -12,6 +16,16 @@ Admin commands are under `/rq taixiu`: `reload`, `state on|off`, `settime <secon
 `setresult <die1> <die2> <die3>` (applies to the current session), `void`, `bank`,
 and `webhook status|test|retry`. Admin access is checked through RankQuest permissions.
 `settime` affects only the next session; edit `config.json` for a persistent duration.
+The settlement broadcast reveals the seed after payout settlement. Players can also use
+`/taixiu verify <session>` to check the commitment and see the revealed seed.
+
+The default session length remains 60 seconds. A new session opens 15 seconds after the
+previous session is settled; set `session.nextSessionDelaySeconds` in `config.json` to
+change that interval (0 opens the next session immediately). The scheduled open time is
+stored in the module database, so the delay survives a server restart. The bossbar shows
+the current Tài and Xỉu Point totals and the remaining session time. Sounds play when a
+session opens, betting locks, a result is announced, a session is voided, and a player's
+bet is accepted.
 
 Webhook settings are never accepted as command arguments. Edit `webhook.json`, then run
 `/rq taixiu reload`. Status output masks the URL to its host. The sender rejects private,
@@ -38,6 +52,9 @@ HMAC-SHA256 using `UTF8(secret)` as the key. The sender includes
 ## Persistence
 
 The module registers additive migrations through the core `module_schema` registry; it does not change SQLite `user_version`. Its JDBC repository stores sessions, bets, the house-bank ledger, persistent settings, and webhook outbox rows. Repository SQL runs on the core DB thread. Bank-ledger and outbox writes require `DatabaseManager.inTransaction` so their related rows commit or roll back together. Recovery of a `PENDING` bet reads only the core `transactions` table and returns `FOUND`, `NOT_FOUND`, or `ERROR` distinctly.
+Session history and auto-incrementing session numbers live in the same persistent
+`config/rankquest/rankquest.db` file and are retained across server restarts; deleting or
+replacing that database will also remove the history.
 
 ## Verify a settled result
 

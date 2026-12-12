@@ -20,7 +20,7 @@ public final class WebhookConfig {
     public String username = "Tai Xiu";
     public boolean includePools = true;
     public boolean includeWinners = false;
-    public List<String> events = new ArrayList<>(List.of("settled", "voided"));
+    public List<String> events = new ArrayList<>(List.of("opened", "settled", "voided"));
     public boolean allowPrivateNetwork = false;
     public int timeoutSeconds = 10;
     public int maxAttempts = 8;
