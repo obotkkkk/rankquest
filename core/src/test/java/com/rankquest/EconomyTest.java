@@ -2,6 +2,9 @@ package com.rankquest;
 
 import com.rankquest.db.DatabaseManager;
 import com.rankquest.economy.EconomyManager;
+import com.rankquest.api.RankQuestAPI;
+import com.rankquest.config.ConfigManager;
+import com.rankquest.permission.PermissionManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -11,6 +14,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -116,5 +120,108 @@ class EconomyTest {
         assertEquals(250, eco2.balanceSync("Jok"), "so du phai con sau restart");
         assertTrue(db2.version() >= 2, "schema phai >= v2");
         db2.close();
+    }
+
+    @Test
+    void replayTraVeSoDuHienTai(@TempDir Path dir) {
+        DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
+        db.init();
+        EconomyManager eco = new EconomyManager(db);
+
+        assertTrue(eco.addSync("Jok", 100, "test", "stable-key", "test").ok());
+        assertTrue(eco.setSync("Jok", 450, "test.set", null, "test").ok());
+        EconomyManager.Result replay = eco.addSync("Jok", 100, "test", "stable-key", "test");
+        assertTrue(replay.ok());
+        assertEquals(450, replay.balance());
+        assertEquals(450, eco.balanceSync("Jok"));
+        db.close();
+    }
+
+    @Test
+    void tranVaMinDuocChan(@TempDir Path dir) {
+        DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
+        db.init();
+        EconomyManager eco = new EconomyManager(db);
+
+        eco.setSync("Jok", Integer.MAX_VALUE, "test", null, "test");
+        EconomyManager.Result overflow = eco.addSync("Jok", 1, "test", null, "test");
+        assertFalse(overflow.ok());
+        assertTrue(overflow.error().contains("vượt quá"));
+
+        eco.setSync("Jok", 50, "test", null, "test");
+        EconomyManager.Result min = eco.subtractSync("Jok", Integer.MIN_VALUE, "test", null, "test");
+        assertFalse(min.ok());
+        assertEquals(50, eco.balanceSync("Jok"));
+        db.close();
+    }
+
+    @Test
+    void asyncDbChuaSanSangCallbackMotLan(@TempDir Path dir) throws Exception {
+        DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
+        db.init();
+        db.close();
+        EconomyManager eco = new EconomyManager(db);
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<EconomyManager.Result> result = new AtomicReference<>();
+
+        eco.addAsync("Jok", 10, "test", null, "test", value -> {
+            result.set(value);
+            latch.countDown();
+        });
+
+        assertTrue(latch.await(2, TimeUnit.SECONDS));
+        assertFalse(result.get().ok());
+        assertEquals("DB chưa sẵn sàng", result.get().error());
+    }
+
+    @Test
+    void strictIdempotencyChanKeyKhacNguoi(@TempDir Path dir) {
+        Path configDir = dir.resolve("rankquest");
+        ConfigManager config = new ConfigManager(configDir);
+        config.load();
+        config.raw().economy.strictIdempotency = true;
+        PermissionManager permissions = new PermissionManager(config);
+        DatabaseManager db = new DatabaseManager(configDir);
+        db.init();
+        EconomyManager eco = new EconomyManager(db);
+        RankQuestAPI.init(config, permissions, db, eco);
+
+        assertTrue(eco.addSync("A", 100, "test", "shared-key", "test").ok());
+        EconomyManager.Result conflict = eco.addSync("B", 100, "test", "shared-key", "test");
+        assertFalse(conflict.ok());
+        assertTrue(conflict.error().contains("Idempotency"));
+        db.close();
+    }
+
+    @Test
+    void transferChanNguoiNhanTran(@TempDir Path dir) {
+        DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
+        db.init();
+        EconomyManager eco = new EconomyManager(db);
+
+        eco.setSync("A", 100, "test", null, "test");
+        eco.setSync("B", Integer.MAX_VALUE, "test", null, "test");
+        EconomyManager.Result result = eco.transferSync("A", "B", 1, "test", "test");
+
+        assertFalse(result.ok());
+        assertEquals(100, eco.balanceSync("A"));
+        assertEquals(Integer.MAX_VALUE, eco.balanceSync("B"));
+        db.close();
+    }
+
+    @Test
+    void findTransactionDocIdempotency(@TempDir Path dir) {
+        DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
+        db.init();
+        EconomyManager eco = new EconomyManager(db);
+
+        eco.addSync("Jok", 123, "test.lookup", "lookup-key", "test");
+        java.util.Optional<EconomyManager.TxInfo> tx = eco.findTransaction("lookup-key");
+        assertTrue(tx.isPresent());
+        assertEquals("jok", tx.get().player());
+        assertEquals(123, tx.get().amount());
+        assertEquals(123, tx.get().balanceAfter());
+        assertTrue(tx.get().createdAt() > 0);
+        db.close();
     }
 }

@@ -1,6 +1,7 @@
 package com.rankquest.db;
 
 
+import com.rankquest.api.RankQuestAPI;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +16,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * SQLite storage. Mot connection, moi thao tac ghi duoc serialize tren mot thread rieng
@@ -256,6 +262,15 @@ public final class DatabaseManager {
                         PRIMARY KEY (player_name, day)
                     )
                     """
+            },
+            // v9: bang dang ky migration cua cac module phu
+            new String[]{
+                    """
+                    CREATE TABLE IF NOT EXISTS module_schema (
+                        module_id TEXT PRIMARY KEY,
+                        version INTEGER NOT NULL
+                    )
+                    """
             }
     );
 
@@ -266,6 +281,12 @@ public final class DatabaseManager {
     private Connection connection;
     private volatile boolean ready = false;
     private final AtomicLong queued = new AtomicLong();
+    private static final ConcurrentHashMap<String, Long> DENIED_AUDIT_LAST =
+            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Long> SYNC_WARN_LAST =
+            new ConcurrentHashMap<>();
+    private final Map<String, List<String[]>> pendingModuleMigrations = new LinkedHashMap<>();
+    private final Map<String, List<String[]>> moduleMigrations = new LinkedHashMap<>();
 
     public DatabaseManager(Path configDir) {
         this.dbFile = configDir.resolve("rankquest.db");
@@ -302,6 +323,7 @@ public final class DatabaseManager {
             }
             migrate();
             ready = true;
+            flushPendingModuleMigrations();
             LOGGER.info("[RankQuest] SQLite san sang: {} (schema v{})", dbFile, version());
         } catch (SQLException e) {
             LOGGER.error("[RankQuest] khong mo duoc SQLite: {}", e.toString());
@@ -312,6 +334,9 @@ public final class DatabaseManager {
     private void migrate() throws SQLException {
         int current = version();
         for (int v = current; v < MIGRATIONS.size(); v++) {
+            if (v == current) {
+                backupBeforeMigration(current, MIGRATIONS.size());
+            }
             String[] statements = MIGRATIONS.get(v);
             boolean oldAutoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
@@ -328,6 +353,37 @@ public final class DatabaseManager {
             } finally {
                 connection.setAutoCommit(oldAutoCommit);
             }
+        }
+    }
+
+    private void backupBeforeMigration(int oldVersion, int targetVersion) {
+        if (oldVersion >= targetVersion) {
+            return;
+        }
+        try {
+            try (Statement st = connection.createStatement()) {
+                st.execute("PRAGMA wal_checkpoint(FULL)");
+            }
+            Path backup = dbFile.resolveSibling(
+                    dbFile.getFileName() + ".bak-v" + oldVersion + "-" + System.currentTimeMillis());
+            if (Files.exists(dbFile)) {
+                Files.copy(dbFile, backup);
+                LOGGER.info("[RankQuest] da backup DB truoc migration: {}", backup);
+            }
+            List<Path> backups;
+            try (var stream = Files.list(dbFile.getParent())) {
+                backups = stream
+                        .filter(path -> path.getFileName().toString().startsWith(
+                                dbFile.getFileName() + ".bak-v"))
+                        .sorted((a, b) -> b.getFileName().toString().compareTo(
+                                a.getFileName().toString()))
+                        .toList();
+            }
+            for (int i = 3; i < backups.size(); i++) {
+                Files.deleteIfExists(backups.get(i));
+            }
+        } catch (IOException | SQLException e) {
+            LOGGER.warn("[RankQuest] khong backup duoc DB truoc migration: {}", e.toString());
         }
     }
 
@@ -372,7 +428,7 @@ public final class DatabaseManager {
         });
     }
 
-    /** Chay dong bo tren thread DB (dung cho shutdown/flush). */
+    /** Chay dong bo tren thread DB (dung cho shutdown/flush). Nen dung *Async neu co callback. */
     /** Dang chay tren thread DB? (goi lai sync() tu day se deadlock -> phai chay truc tiep). */
     public boolean onDbThread() {
         return Thread.currentThread() == dbThread;
@@ -382,12 +438,158 @@ public final class DatabaseManager {
         if (!ready || executor == null) {
             throw new IllegalStateException("DB chua san sang");
         }
+        var server = RankQuestAPI.server();
+        if (server != null && server.isSameThread()) {
+            long now = System.currentTimeMillis();
+            String functionName = findServerThreadCaller();
+            Long last = SYNC_WARN_LAST.get(functionName);
+            if (last == null || now - last >= 60_000L) {
+                boolean shouldWarn = last == null
+                        ? SYNC_WARN_LAST.putIfAbsent(functionName, now) == null
+                        : SYNC_WARN_LAST.replace(functionName, last, now);
+                if (shouldWarn) {
+                    LOGGER.warn("[RankQuest] db.sync() duoc goi tren server thread tai {} - nen dung ham *Async",
+                            functionName);
+                }
+            }
+        }
         if (onDbThread()) {
             // Goi long nhau tu chinh thread DB (vd. perksFor() trong luc accept quest):
             // chay truc tiep, khong xep hang lai -> khong con TimeoutException.
             return callable.call();
         }
         return executor.submit(callable).get(15, TimeUnit.SECONDS);
+    }
+
+    private static String findServerThreadCaller() {
+        for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
+            String className = frame.getClassName();
+            if (className.startsWith("com.rankquest.")
+                    && !className.equals(DatabaseManager.class.getName())) {
+                return className + "#" + frame.getMethodName();
+            }
+        }
+        return "unknown-server-thread-call";
+    }
+
+    /** Chay mot transaction tren thread DB, khong quan ly tren server thread. */
+    public <T> T inTransaction(Callable<T> callable) throws Exception {
+        if (callable == null) {
+            throw new IllegalArgumentException("Callable khong duoc rong");
+        }
+        if (!ready || executor == null) {
+            throw new IllegalStateException("DB chua san sang");
+        }
+        if (onDbThread()) {
+            return inTransactionOnDbThread(callable);
+        }
+        try {
+            return sync(() -> inTransactionOnDbThread(callable));
+        } catch (Exception e) {
+            Throwable cause = e instanceof ExecutionException && e.getCause() != null
+                    ? e.getCause()
+                    : e;
+            if (cause instanceof Exception checked) {
+                throw checked;
+            }
+            if (cause instanceof Error error) {
+                throw error;
+            }
+            throw e;
+        }
+    }
+
+    private <T> T inTransactionOnDbThread(Callable<T> callable) throws Exception {
+        boolean oldAutoCommit = connection.getAutoCommit();
+        connection.setAutoCommit(false);
+        try {
+            T value = callable.call();
+            connection.commit();
+            return value;
+        } catch (Throwable t) {
+            try {
+                connection.rollback();
+            } catch (SQLException rollbackError) {
+                LOGGER.warn("[RankQuest] rollback that bai: {}", rollbackError.toString());
+            }
+            if (t instanceof Exception checked) {
+                throw checked;
+            }
+            if (t instanceof Error error) {
+                throw error;
+            }
+            throw new Exception(t);
+        } finally {
+            try {
+                connection.setAutoCommit(oldAutoCommit);
+            } catch (SQLException e) {
+                LOGGER.warn("[RankQuest] khong khoi phuc autoCommit={}: {}",
+                        oldAutoCommit, e.toString());
+            }
+        }
+    }
+
+    /**
+     * Dang ky migration additive cho module.
+     * Moi String[] la mot migration va moi index bat dau tu 1.
+     */
+    public synchronized void registerModuleMigrations(String moduleId, List<String[]> migrations) {
+        if (moduleId == null || moduleId.isBlank()) {
+            throw new IllegalArgumentException("moduleId khong duoc rong");
+        }
+        if (migrations == null) {
+            throw new IllegalArgumentException("Danh sach migration khong duoc rong");
+        }
+        moduleMigrations.put(moduleId, List.copyOf(migrations));
+        if (!ready) {
+            pendingModuleMigrations.put(moduleId, List.copyOf(migrations));
+            return;
+        }
+        async("module-migration:" + moduleId,
+                () -> applyModuleMigrations(moduleId, List.copyOf(migrations)));
+    }
+
+    private synchronized void flushPendingModuleMigrations() {
+        for (Map.Entry<String, List<String[]>> entry : pendingModuleMigrations.entrySet()) {
+            moduleMigrations.put(entry.getKey(), entry.getValue());
+            async("module-migration:" + entry.getKey(),
+                    () -> applyModuleMigrations(entry.getKey(), entry.getValue()));
+        }
+        pendingModuleMigrations.clear();
+    }
+
+    private void applyModuleMigrations(String moduleId, List<String[]> migrations) {
+        try {
+            int current = sync(() -> {
+                try (PreparedStatement ps = connection.prepareStatement(
+                        "SELECT version FROM module_schema WHERE module_id=?")) {
+                    ps.setString(1, moduleId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        return rs.next() ? rs.getInt(1) : 0;
+                    }
+                }
+            });
+            for (int i = current; i < migrations.size(); i++) {
+                final int migrationIndex = i;
+                inTransaction(() -> {
+                    try (Statement st = connection.createStatement()) {
+                        for (String sql : migrations.get(migrationIndex)) {
+                            st.execute(sql);
+                        }
+                        try (PreparedStatement ps = connection.prepareStatement(
+                                "INSERT INTO module_schema(module_id,version) VALUES (?,?) "
+                                        + "ON CONFLICT(module_id) DO UPDATE SET version=excluded.version")) {
+                            ps.setString(1, moduleId);
+                            ps.setInt(2, migrationIndex + 1);
+                            ps.executeUpdate();
+                        }
+                    }
+                    return null;
+                });
+            }
+        } catch (Exception e) {
+            LOGGER.error("[RankQuest] migration module '{}' loi: {}", moduleId, e.toString());
+        }
     }
 
     public Connection connection() {
@@ -400,6 +602,17 @@ public final class DatabaseManager {
 
     /** Ghi audit log (dung cho moi thao tac quan tri). */
     public void audit(String actor, String action, String target, String detail, String result) {
+        if ("DENIED".equals(result)) {
+            long now = System.currentTimeMillis();
+            String key = String.valueOf(actor).toLowerCase() + "|" + String.valueOf(action).toLowerCase();
+            Long last = DENIED_AUDIT_LAST.putIfAbsent(key, now);
+            if (last != null && now - last < 10_000L) {
+                return;
+            }
+            if (last != null) {
+                DENIED_AUDIT_LAST.put(key, now);
+            }
+        }
         async("audit", () -> {
             String sql = "INSERT INTO admin_audit_logs(actor, action, target, detail, result, created_at) "
                     + "VALUES (?, ?, ?, ?, ?, ?)";

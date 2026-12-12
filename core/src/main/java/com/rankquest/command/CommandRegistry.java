@@ -3,13 +3,13 @@ package com.rankquest.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.lang.ref.WeakReference;
 
 /**
  * Cho phep nhieu mod cung gop lenh vao mot root ma khong dang ky trung.
@@ -24,13 +24,18 @@ public final class CommandRegistry {
     private static final List<LiteralArgumentBuilder<CommandSourceStack>> PLAYER = new ArrayList<>();
     private static final Map<String, List<Consumer<LiteralArgumentBuilder<CommandSourceStack>>>> RQ_GROUPS =
             new LinkedHashMap<>();
-    private static boolean installed = false;
+    private static WeakReference<CommandDispatcher<CommandSourceStack>> LAST_DISPATCHER =
+            new WeakReference<>(null);
 
     private CommandRegistry() {
     }
 
     public static void addPlayer(LiteralArgumentBuilder<CommandSourceStack> node) {
-        PLAYER.add(node);
+        String literal = node.getLiteral();
+        boolean exists = PLAYER.stream().anyMatch(existing -> literal.equals(existing.getLiteral()));
+        if (!exists) {
+            PLAYER.add(node);
+        }
     }
 
     public static void addRqGroup(String name, Consumer<LiteralArgumentBuilder<CommandSourceStack>> filler) {
@@ -38,18 +43,21 @@ public final class CommandRegistry {
     }
 
     public static synchronized void install(CommandDispatcher<CommandSourceStack> dispatcher) {
-        if (installed) {
+        CommandDispatcher<CommandSourceStack> last = LAST_DISPATCHER.get();
+        if (dispatcher == last) {
             return;
         }
-        installed = true;
+        LAST_DISPATCHER = new WeakReference<>(dispatcher);
 
         for (LiteralArgumentBuilder<CommandSourceStack> node : PLAYER) {
             dispatcher.register(node);
         }
 
-        LiteralArgumentBuilder<CommandSourceStack> rq = Commands.literal("rq");
+        LiteralArgumentBuilder<CommandSourceStack> rq =
+                LiteralArgumentBuilder.literal("rq");
         RQ_GROUPS.forEach((name, fillers) -> {
-            LiteralArgumentBuilder<CommandSourceStack> group = Commands.literal(name);
+            LiteralArgumentBuilder<CommandSourceStack> group =
+                    LiteralArgumentBuilder.literal(name);
             for (Consumer<LiteralArgumentBuilder<CommandSourceStack>> filler : fillers) {
                 filler.accept(group);
             }

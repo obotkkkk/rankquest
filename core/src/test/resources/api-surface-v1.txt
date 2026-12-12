@@ -1,0 +1,125 @@
+CLASS com.rankquest.api.Perks
+CLASS com.rankquest.api.RankQuestAPI
+CLASS com.rankquest.api.RankQuestAPI$TopRankHook
+CLASS com.rankquest.command.CommandRegistry
+CLASS com.rankquest.command.CoreCommands
+CLASS com.rankquest.config.ConfigManager
+CLASS com.rankquest.config.ConfigManager$AdminSection
+CLASS com.rankquest.config.ConfigManager$BotSection
+CLASS com.rankquest.config.ConfigManager$Config
+CLASS com.rankquest.db.DatabaseManager
+CLASS com.rankquest.economy.EconomyManager
+CLASS com.rankquest.economy.EconomyManager$Result
+CLASS com.rankquest.permission.PermissionManager
+CLASS com.rankquest.util.Message
+CLASS com.rankquest.util.NameKey
+CLASS com.rankquest.util.Suggest
+com.rankquest.api.Perks#NONE:com.rankquest.api.Perks
+com.rankquest.api.Perks#cancelPerDay():int
+com.rankquest.api.Perks#component:cancelPerDay:int
+com.rankquest.api.Perks#component:questSlots:int
+com.rankquest.api.Perks#component:rewardBonusPct:int
+com.rankquest.api.Perks#ctor(int,int,int)
+com.rankquest.api.Perks#equals(java.lang.Object):boolean
+com.rankquest.api.Perks#hashCode():int
+com.rankquest.api.Perks#plus(com.rankquest.api.Perks):com.rankquest.api.Perks
+com.rankquest.api.Perks#questSlots():int
+com.rankquest.api.Perks#rewardBonusPct():int
+com.rankquest.api.Perks#toString():java.lang.String
+com.rankquest.api.RankQuestAPI#abilities(java.lang.String):java.util.List
+com.rankquest.api.RankQuestAPI#config():com.rankquest.config.ConfigManager
+com.rankquest.api.RankQuestAPI#database():com.rankquest.db.DatabaseManager
+com.rankquest.api.RankQuestAPI#economy():com.rankquest.economy.EconomyManager
+com.rankquest.api.RankQuestAPI#grantTopRank(java.lang.String,java.lang.String,java.lang.String,java.lang.String,com.rankquest.api.Perks):java.lang.String
+com.rankquest.api.RankQuestAPI#hasTopRankHook():boolean
+com.rankquest.api.RankQuestAPI#init(com.rankquest.config.ConfigManager,com.rankquest.permission.PermissionManager,com.rankquest.db.DatabaseManager,com.rankquest.economy.EconomyManager):void
+com.rankquest.api.RankQuestAPI#isReady():boolean
+com.rankquest.api.RankQuestAPI#perks(java.lang.String):com.rankquest.api.Perks
+com.rankquest.api.RankQuestAPI#permissions():com.rankquest.permission.PermissionManager
+com.rankquest.api.RankQuestAPI#rankLine(java.lang.String):java.lang.String
+com.rankquest.api.RankQuestAPI#revokeTopRank(java.lang.String,java.lang.String):java.lang.String
+com.rankquest.api.RankQuestAPI#server():net.minecraft.server.MinecraftServer
+com.rankquest.api.RankQuestAPI#setAbilityProvider(java.util.function.Function):void
+com.rankquest.api.RankQuestAPI#setPerkProvider(java.util.function.Function):void
+com.rankquest.api.RankQuestAPI#setRankLineProvider(java.util.function.Function):void
+com.rankquest.api.RankQuestAPI#setServer(net.minecraft.server.MinecraftServer):void
+com.rankquest.api.RankQuestAPI#setTopRankHook(com.rankquest.api.RankQuestAPI$TopRankHook):void
+com.rankquest.api.RankQuestAPI$TopRankHook#grant(java.lang.String,java.lang.String,java.lang.String,java.lang.String,com.rankquest.api.Perks):java.lang.String
+com.rankquest.api.RankQuestAPI$TopRankHook#revoke(java.lang.String,java.lang.String):java.lang.String
+com.rankquest.command.CommandRegistry#addPlayer(com.mojang.brigadier.builder.LiteralArgumentBuilder):void
+com.rankquest.command.CommandRegistry#addRqGroup(java.lang.String,java.util.function.Consumer):void
+com.rankquest.command.CommandRegistry#install(com.mojang.brigadier.CommandDispatcher):void
+com.rankquest.command.CoreCommands#ctor()
+com.rankquest.command.CoreCommands#register(com.mojang.brigadier.CommandDispatcher):void
+com.rankquest.config.ConfigManager#adminCount():int
+com.rankquest.config.ConfigManager#botCount():int
+com.rankquest.config.ConfigManager#ctor(java.nio.file.Path)
+com.rankquest.config.ConfigManager#file():java.nio.file.Path
+com.rankquest.config.ConfigManager#isAdminName(java.lang.String):boolean
+com.rankquest.config.ConfigManager#isBotName(java.lang.String):boolean
+com.rankquest.config.ConfigManager#load():void
+com.rankquest.config.ConfigManager#raw():com.rankquest.config.ConfigManager$Config
+com.rankquest.config.ConfigManager#reload():void
+com.rankquest.config.ConfigManager#save():void
+com.rankquest.config.ConfigManager$AdminSection#ctor()
+com.rankquest.config.ConfigManager$AdminSection#ten_admin:java.util.List
+com.rankquest.config.ConfigManager$BotSection#ctor()
+com.rankquest.config.ConfigManager$BotSection#ds_bot:java.util.List
+com.rankquest.config.ConfigManager$Config#admin:com.rankquest.config.ConfigManager$AdminSection
+com.rankquest.config.ConfigManager$Config#bot:com.rankquest.config.ConfigManager$BotSection
+com.rankquest.config.ConfigManager$Config#ctor()
+com.rankquest.db.DatabaseManager#async(java.lang.String,java.lang.Runnable):void
+com.rankquest.db.DatabaseManager#audit(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String):void
+com.rankquest.db.DatabaseManager#close():void
+com.rankquest.db.DatabaseManager#connection():java.sql.Connection
+com.rankquest.db.DatabaseManager#ctor(java.nio.file.Path)
+com.rankquest.db.DatabaseManager#file():java.nio.file.Path
+com.rankquest.db.DatabaseManager#init():void
+com.rankquest.db.DatabaseManager#isReady():boolean
+com.rankquest.db.DatabaseManager#onDbThread():boolean
+com.rankquest.db.DatabaseManager#pendingTasks():long
+com.rankquest.db.DatabaseManager#sync(java.util.concurrent.Callable):java.lang.Object
+com.rankquest.db.DatabaseManager#version():int
+com.rankquest.economy.EconomyManager#addAsync(java.lang.String,int,java.lang.String,java.lang.String,java.lang.String,java.util.function.Consumer):void
+com.rankquest.economy.EconomyManager#addDirect(java.lang.String,int,java.lang.String,java.lang.String,java.lang.String):com.rankquest.economy.EconomyManager$Result
+com.rankquest.economy.EconomyManager#addSync(java.lang.String,int,java.lang.String,java.lang.String,java.lang.String):com.rankquest.economy.EconomyManager$Result
+com.rankquest.economy.EconomyManager#applySync(java.lang.String,int,java.lang.String,java.lang.String,java.lang.String):com.rankquest.economy.EconomyManager$Result
+com.rankquest.economy.EconomyManager#balanceAsync(java.lang.String,java.util.function.Consumer):void
+com.rankquest.economy.EconomyManager#balanceSync(java.lang.String):int
+com.rankquest.economy.EconomyManager#balanceSyncOnDbThread(java.lang.String):int
+com.rankquest.economy.EconomyManager#ctor(com.rankquest.db.DatabaseManager)
+com.rankquest.economy.EconomyManager#hasPlayed(java.lang.String):boolean
+com.rankquest.economy.EconomyManager#historySync(java.lang.String,int):java.util.List
+com.rankquest.economy.EconomyManager#setAsync(java.lang.String,int,java.lang.String,java.lang.String,java.lang.String,java.util.function.Consumer):void
+com.rankquest.economy.EconomyManager#setSync(java.lang.String,int,java.lang.String,java.lang.String,java.lang.String):com.rankquest.economy.EconomyManager$Result
+com.rankquest.economy.EconomyManager#subtractAsync(java.lang.String,int,java.lang.String,java.lang.String,java.lang.String,java.util.function.Consumer):void
+com.rankquest.economy.EconomyManager#subtractSync(java.lang.String,int,java.lang.String,java.lang.String,java.lang.String):com.rankquest.economy.EconomyManager$Result
+com.rankquest.economy.EconomyManager#subtractUpToDirect(java.lang.String,int,java.lang.String,java.lang.String,java.lang.String):com.rankquest.economy.EconomyManager$Result
+com.rankquest.economy.EconomyManager#transferAsync(java.lang.String,java.lang.String,int,java.lang.String,java.lang.String,java.util.function.Consumer):void
+com.rankquest.economy.EconomyManager#transferSync(java.lang.String,java.lang.String,int,java.lang.String,java.lang.String):com.rankquest.economy.EconomyManager$Result
+com.rankquest.economy.EconomyManager$Result#balance():int
+com.rankquest.economy.EconomyManager$Result#component:balance:int
+com.rankquest.economy.EconomyManager$Result#component:error:java.lang.String
+com.rankquest.economy.EconomyManager$Result#component:ok:boolean
+com.rankquest.economy.EconomyManager$Result#ctor(boolean,int,java.lang.String)
+com.rankquest.economy.EconomyManager$Result#equals(java.lang.Object):boolean
+com.rankquest.economy.EconomyManager$Result#error():java.lang.String
+com.rankquest.economy.EconomyManager$Result#fail(int,java.lang.String):com.rankquest.economy.EconomyManager$Result
+com.rankquest.economy.EconomyManager$Result#hashCode():int
+com.rankquest.economy.EconomyManager$Result#ok():boolean
+com.rankquest.economy.EconomyManager$Result#ok(int):com.rankquest.economy.EconomyManager$Result
+com.rankquest.economy.EconomyManager$Result#toString():java.lang.String
+com.rankquest.permission.PermissionManager#canParticipate(java.lang.String):boolean
+com.rankquest.permission.PermissionManager#ctor(com.rankquest.config.ConfigManager)
+com.rankquest.permission.PermissionManager#isAdmin(java.lang.String):boolean
+com.rankquest.permission.PermissionManager#isAdminOrConsole(java.lang.String,boolean):boolean
+com.rankquest.permission.PermissionManager#isBot(java.lang.String):boolean
+com.rankquest.util.Message#chat(net.minecraft.commands.CommandSourceStack,java.lang.String):void
+com.rankquest.util.Message#line(net.minecraft.commands.CommandSourceStack,java.lang.String):void
+com.rankquest.util.Message#noPermission(net.minecraft.commands.CommandSourceStack):int
+com.rankquest.util.Message#soon(net.minecraft.commands.CommandSourceStack,java.lang.String,java.lang.String):int
+com.rankquest.util.NameKey#isValid(java.lang.String):boolean
+com.rankquest.util.NameKey#of(java.lang.String):java.lang.String
+com.rankquest.util.NameKey#same(java.lang.String,java.lang.String):boolean
+com.rankquest.util.Suggest#players():com.mojang.brigadier.suggestion.SuggestionProvider
+com.rankquest.util.Suggest#playersOr(java.util.List):com.mojang.brigadier.suggestion.SuggestionProvider

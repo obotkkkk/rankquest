@@ -12,6 +12,8 @@ import net.minecraft.server.MinecraftServer;
  */
 public final class RankQuestAPI {
 
+    public static final int API_VERSION = 2;
+
     /** Module rank dang ky: cap / thu rank TOP cho nguoi choi. */
     public interface TopRankHook {
         String grant(String playerName, String rankId, String display, String prefix, Perks perks);
@@ -52,6 +54,13 @@ public final class RankQuestAPI {
     private static java.util.function.Function<String, String> rankLineProvider;
 
     private RankQuestAPI() {
+    }
+
+    public static void requireApi(int min) {
+        if (API_VERSION < min) {
+            throw new IllegalStateException(
+                    "RankQuest core API qua cu: can toi thieu " + min + ", hien tai " + API_VERSION);
+        }
     }
 
     public static void init(ConfigManager cfg, PermissionManager perm, DatabaseManager db,

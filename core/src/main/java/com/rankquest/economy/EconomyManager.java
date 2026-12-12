@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -23,6 +24,8 @@ import java.util.function.Supplier;
  * - Server thread khong query DB: cac ham *Async chay tren thread DB roi quay ve server thread.
  */
 public final class EconomyManager {
+
+    public record TxInfo(String player, int amount, int balanceAfter, long createdAt) {}
 
     /** Ket qua mot lan doi so du. */
     public record Result(boolean ok, int balance, String error) {
@@ -61,6 +64,10 @@ public final class EconomyManager {
     /** Doc so du bat dong bo, callback chay tren server thread. */
     public void balanceAsync(String playerName, Consumer<Integer> callback) {
         String key = NameKey.of(playerName);
+        if (!db.isReady()) {
+            onServerThread(() -> callback.accept(0));
+            return;
+        }
         db.async("economy.balance", () -> {
             int balance = balanceDirect(key);
             onServerThread(() -> callback.accept(balance));
@@ -87,7 +94,8 @@ public final class EconomyManager {
     }
 
     public Result subtractSync(String playerName, int amount, String reason, String idemKey, String actor) {
-        return serialized(() -> applyDirect(playerName, -Math.abs(amount), reason, idemKey, actor));
+        final int safeAmount = amount == Integer.MIN_VALUE ? Integer.MAX_VALUE : Math.abs(amount);
+        return serialized(() -> applyDirect(playerName, -safeAmount, reason, idemKey, actor));
     }
 
     /** amount duong = cong, am = tru. */
@@ -126,7 +134,7 @@ public final class EconomyManager {
         }
 
         Connection conn = db.connection();
-        boolean oldAutoCommit;
+        boolean oldAutoCommit = true;
         try {
             oldAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
@@ -140,7 +148,18 @@ public final class EconomyManager {
 
             int toBalance = readBalance(conn, to);
             int fromAfter = fromBalance - amount;
-            int toAfter = toBalance + amount;
+            long toAfterLong;
+            try {
+                toAfterLong = Math.addExact((long) toBalance, (long) amount);
+            } catch (ArithmeticException e) {
+                rollbackAndRestore(conn, oldAutoCommit);
+                return Result.fail(fromBalance, "Số dư Point vượt quá giới hạn");
+            }
+            if (toAfterLong > Integer.MAX_VALUE) {
+                rollbackAndRestore(conn, oldAutoCommit);
+                return Result.fail(fromBalance, "Số dư Point vượt quá giới hạn");
+            }
+            int toAfter = (int) toAfterLong;
             long now = System.currentTimeMillis() / 1000L;
 
             touchPlayer(conn, from, now);
@@ -153,15 +172,10 @@ public final class EconomyManager {
             insertHistory(conn, to, amount, toAfter, reason, actor, now);
 
             conn.commit();
-            conn.setAutoCommit(oldAutoCommit);
+            restoreAutoCommitAfterCommit(conn, oldAutoCommit);
             return Result.ok(fromAfter);
         } catch (SQLException e) {
-            try {
-                conn.rollback();
-                conn.setAutoCommit(true);
-            } catch (SQLException ignored) {
-                // bo qua
-            }
+            rollbackAndRestore(conn, oldAutoCommit);
             LOGGER.error("[RankQuest] loi chuyen Point {} -> {}: {}", from, to, e.toString());
             return Result.fail(readBalanceSafe(from), "Lỗi cơ sở dữ liệu, giao dịch đã huỷ");
         }
@@ -248,6 +262,34 @@ public final class EconomyManager {
         return writeLocked(key, value, true, reason, idemKey, actor);
     }
 
+    /** Chi doc tren thread DB. */
+    public Optional<TxInfo> findTransaction(String idemKey) {
+        if (idemKey == null || idemKey.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            return db.sync(() -> findTransactionDirect(idemKey));
+        } catch (Exception e) {
+            LOGGER.warn("[RankQuest] khong doc duoc transaction idempotency '{}': {}", idemKey, e.toString());
+            return Optional.empty();
+        }
+    }
+
+    private Optional<TxInfo> findTransactionDirect(String idemKey) throws SQLException {
+        try (PreparedStatement ps = db.connection().prepareStatement(
+                "SELECT player_name, amount, balance_after, created_at "
+                        + "FROM transactions WHERE idempotency_key=?")) {
+            ps.setString(1, idemKey);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new TxInfo(rs.getString(1), rs.getInt(2),
+                        rs.getInt(3), rs.getLong(4)));
+            }
+        }
+    }
+
     private int readBalanceSafe(String key) {
         try {
             return readBalance(db.connection(), key);
@@ -263,25 +305,47 @@ public final class EconomyManager {
     private Result writeLocked(String key, int value, boolean absolute, String reason,
                                String idemKey, String actor) {
         Connection conn = db.connection();
-        boolean oldAutoCommit;
+        boolean oldAutoCommit = true;
         try {
             oldAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
 
             if (idemKey != null && !idemKey.isBlank()) {
-                Integer existing = findBalanceByIdemKey(conn, idemKey);
+                TxInfo existing = findTransactionByIdemKey(conn, idemKey);
                 if (existing != null) {
                     conn.rollback();
-                    conn.setAutoCommit(oldAutoCommit);
-                    return Result.ok(existing);
+                    restoreAutoCommitAfterRollback(conn, oldAutoCommit);
+                    boolean conflict = !existing.player().equals(key)
+                            || (absolute ? existing.balanceAfter() != value : existing.amount() != value);
+                    if (conflict) {
+                        String message = "Idempotency key da thuoc giao dich khac";
+                        if (RankQuestAPI.isReady() && RankQuestAPI.config().strictIdempotency()) {
+                            return Result.fail(readBalanceSafe(key), message);
+                        }
+                        LOGGER.warn("[RankQuest] {}: key={}, player={}, amount/amountExpected={}",
+                                message, idemKey, existing.player(), existing.amount());
+                        return Result.ok(readBalance(conn, key));
+                    }
+                    return Result.ok(readBalance(conn, key));
                 }
             }
 
             int current = readBalance(conn, key);
-            int after = absolute ? value : current + value;
+            long afterLong = absolute ? value : (long) current + (long) value;
+            if (afterLong < 0) {
+                conn.rollback();
+                restoreAutoCommitAfterRollback(conn, oldAutoCommit);
+                return Result.fail(current, "Số dư không đủ (hiện có " + current + " Point)");
+            }
+            if (afterLong > Integer.MAX_VALUE) {
+                conn.rollback();
+                restoreAutoCommitAfterRollback(conn, oldAutoCommit);
+                return Result.fail(current, "Số dư Point vượt quá giới hạn");
+            }
+            int after = (int) afterLong;
             if (after < 0) {
                 conn.rollback();
-                conn.setAutoCommit(oldAutoCommit);
+                restoreAutoCommitAfterRollback(conn, oldAutoCommit);
                 return Result.fail(current, "Số dư không đủ (hiện có " + current + " Point)");
             }
 
@@ -293,15 +357,10 @@ public final class EconomyManager {
             insertHistory(conn, key, delta, after, reason, actor, now);
 
             conn.commit();
-            conn.setAutoCommit(oldAutoCommit);
+            restoreAutoCommitAfterCommit(conn, oldAutoCommit);
             return Result.ok(after);
         } catch (SQLException e) {
-            try {
-                conn.rollback();
-                conn.setAutoCommit(true);
-            } catch (SQLException ignored) {
-                // bo qua
-            }
+            rollbackAndRestore(conn, oldAutoCommit);
             LOGGER.error("[RankQuest] loi giao dich Point ({}): {}", key, e.toString());
             return Result.fail(readBalanceSafe(key), "Lỗi cơ sở dữ liệu, giao dịch đã huỷ");
         }
@@ -309,12 +368,15 @@ public final class EconomyManager {
 
     // ---------------- SQL ----------------
 
-    private static Integer findBalanceByIdemKey(Connection conn, String idemKey) throws SQLException {
+    private static TxInfo findTransactionByIdemKey(Connection conn, String idemKey) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT balance_after FROM transactions WHERE idempotency_key = ?")) {
+                "SELECT player_name, amount, balance_after, created_at "
+                        + "FROM transactions WHERE idempotency_key = ?")) {
             ps.setString(1, idemKey);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : null;
+                return rs.next()
+                        ? new TxInfo(rs.getString(1), rs.getInt(2), rs.getInt(3), rs.getLong(4))
+                        : null;
             }
         }
     }
@@ -327,6 +389,33 @@ public final class EconomyManager {
                 return rs.next() ? rs.getInt(1) : 0;
             }
         }
+    }
+
+    private static void restoreAutoCommitAfterCommit(Connection conn, boolean oldAutoCommit) {
+        try {
+            conn.setAutoCommit(oldAutoCommit);
+        } catch (SQLException e) {
+            LOGGER.warn("[RankQuest] da commit giao dich nhung khong khoi phuc autoCommit={}: {}",
+                    oldAutoCommit, e.toString());
+        }
+    }
+
+    private static void restoreAutoCommitAfterRollback(Connection conn, boolean oldAutoCommit) {
+        try {
+            conn.setAutoCommit(oldAutoCommit);
+        } catch (SQLException e) {
+            LOGGER.warn("[RankQuest] da rollback giao dich nhung khong khoi phuc autoCommit={}: {}",
+                    oldAutoCommit, e.toString());
+        }
+    }
+
+    private static void rollbackAndRestore(Connection conn, boolean oldAutoCommit) {
+        try {
+            conn.rollback();
+        } catch (SQLException ignored) {
+            // du lieu da duoc xu ly; autoCommit van can khoi phuc
+        }
+        restoreAutoCommitAfterRollback(conn, oldAutoCommit);
     }
 
     private static void touchPlayer(Connection conn, String key, long now) throws SQLException {
@@ -395,7 +484,8 @@ public final class EconomyManager {
 
     public void subtractAsync(String playerName, int amount, String reason, String idemKey, String actor,
                               Consumer<Result> callback) {
-        runAsync("economy.subtract", () -> applyDirect(playerName, -Math.abs(amount), reason, idemKey, actor),
+        int safeAmount = amount == Integer.MIN_VALUE ? Integer.MAX_VALUE : Math.abs(amount);
+        runAsync("economy.subtract", () -> applyDirect(playerName, -safeAmount, reason, idemKey, actor),
                 callback);
     }
 
@@ -405,6 +495,10 @@ public final class EconomyManager {
     }
 
     private void runAsync(String task, Supplier<Result> work, Consumer<Result> callback) {
+        if (!db.isReady()) {
+            onServerThread(() -> callback.accept(Result.fail(0, "DB chưa sẵn sàng")));
+            return;
+        }
         db.async(task, () -> {
             Result result = work.get();
             onServerThread(() -> callback.accept(result));
