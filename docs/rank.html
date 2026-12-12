@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cấp bậc &amp; vé — Wiki người chơi RankQuest</title>
+<meta name="description" content="Mua, dùng và quản lý cấp bậc bằng Point; kho cấp bậc, vé và rank tự tạo trong RankQuest.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a href="quest.html">Nhiệm vụ</a>
+    <a class="active" href="rank.html">Cấp bậc</a>
+    <a href="top.html">Xếp hạng</a>
+    <a href="truyna.html">Truy Nã</a>
+    <a href="cosmetic.html">Trang trí</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Cấp bậc và vé</h1>
+  <p class="lead">Cấp bậc cho bạn tiền tố tên, quyền lợi và hiệu ứng trong game. Bạn mua bằng Point,
+    sở hữu vĩnh viễn và đổi qua lại bất cứ lúc nào.</p>
+
+  <h2>Mua và dùng cấp bậc</h2>
+  <pre><code>/rank list            xem danh sách cấp bậc và giá
+/rank buy vip1        mua cấp bậc có id vip1
+/rank use vip1        chuyển sang dùng cấp bậc đã sở hữu
+/rank                 mở bảng cấp bậc (GUI)</code></pre>
+  <ul class="tight">
+    <li><strong>Mua</strong> tốn Point đúng như giá hiện trong danh sách; không đủ thì server báo còn thiếu bao nhiêu.</li>
+    <li><strong>Dùng</strong> để đổi giữa các cấp bậc bạn đã mua — không mất thêm Point.</li>
+    <li>Tiền tố tên, quyền lợi và hiệu ứng đổi ngay khi bạn dùng cấp bậc mới.</li>
+  </ul>
+
+  <h2>Kho cấp bậc</h2>
+  <p>Mọi cấp bậc bạn đã mua nằm trong kho, kể cả khi không dùng:</p>
+  <pre><code>/rank storage          xem kho
+/khorank               cách gọi tắt của /rank storage
+/khorank 2             xem trang 2</code></pre>
+
+  <h2>Vé và cấp bậc tự tạo</h2>
+  <p><strong>Vé</strong> dùng để tạo cấp bậc riêng với tên bạn tự chọn (có giới hạn độ dài, không được
+    trùng tên đã có).</p>
+  <pre><code>/ticket               xem số vé của bạn
+/rank create JokPro   tạo cấp bậc tên "JokPro" (tốn 1 vé)</code></pre>
+  <div class="note">
+    Tạo cấp bậc riêng là tính năng trang trí: nó đổi tiền tố tên của bạn, không đổi quyền lợi hệ thống.
+    Vé không mua bằng Point mà có từ phần thưởng của server.
+  </div>
+
+  <h2>Cửa hàng VIP</h2>
+  <pre><code>/shopvip              mở cửa hàng
+/shopvip list         xem danh sách món đang bán</code></pre>
+  <p class="muted">Cửa hàng đang dần được mở rộng; nếu một mục báo “chưa có”, nghĩa là server chưa bật mục đó.</p>
+
+  <h2>Lệnh</h2>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Việc nó làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/rank</code></td><td>Mở bảng cấp bậc.</td></tr>
+    <tr><td><code>/rank list [trang]</code></td><td>Danh sách cấp bậc kèm giá.</td></tr>
+    <tr><td><code>/rank buy &lt;id&gt;</code></td><td>Mua cấp bậc bằng Point.</td></tr>
+    <tr><td><code>/rank use &lt;id&gt;</code></td><td>Dùng một cấp bậc đã sở hữu.</td></tr>
+    <tr><td><code>/rank storage</code> · <code>/khorank [trang]</code></td><td>Xem kho cấp bậc của bạn.</td></tr>
+    <tr><td><code>/rank create &lt;tên&gt;</code></td><td>Tạo cấp bậc riêng (tốn 1 vé).</td></tr>
+    <tr><td><code>/ticket</code></td><td>Xem số vé còn lại.</td></tr>
+    <tr><td><code>/shopvip</code> · <code>/shopvip list</code></td><td>Mở cửa hàng VIP.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Mẹo</h2>
+  <ul class="tight">
+    <li>Đọc kỹ quyền lợi từng cấp bậc trước khi mua — giá cao chưa chắc hợp lối chơi của bạn.</li>
+    <li>Kiếm Point từ <a href="quest.html">nhiệm vụ</a> và <a href="taixiu.html">Tài Xỉu</a> trước khi mua.</li>
+    <li>Cấp bậc đang dùng hiện trong <code>/me</code>.</li>
+  </ul>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>

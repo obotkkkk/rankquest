@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truy Nã — Wiki người chơi RankQuest</title>
+<meta name="description" content="Cách hoạt động của Truy Nã trong RankQuest: mục tiêu, tiền thưởng, thời hạn và cách nhận thưởng khi hạ gục.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a href="quest.html">Nhiệm vụ</a>
+    <a href="rank.html">Cấp bậc</a>
+    <a href="top.html">Xếp hạng</a>
+    <a class="active" href="truyna.html">Truy Nã</a>
+    <a href="cosmetic.html">Trang trí</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Truy Nã</h1>
+  <p class="lead">Server chọn một mục tiêu và treo thưởng Point. Ai hạ gục mục tiêu đó sẽ nhận toàn bộ
+    tiền thưởng. Mục tiêu đổi theo phiên, có thời hạn rõ ràng.</p>
+
+  <h2>Cách hoạt động</h2>
+  <ol>
+    <li>Một người chơi được chọn làm mục tiêu, kèm số Point treo thưởng và thời hạn.</li>
+    <li>Thông tin được thông báo trong chat; ai cũng có thể xem lại bằng <code>/truyna status</code>.</li>
+    <li>Trong thời hạn, nếu mục tiêu bị hạ gục, người hạ gục nhận tiền thưởng và thông báo được gửi cho cả server.</li>
+    <li>Hết thời hạn mà không ai hạ được thì phiên truy nã kết thúc và mục tiêu mới sẽ được đưa ra.</li>
+  </ol>
+
+  <div class="note">
+    Bạn có thể là mục tiêu mà không biết trước. Khi đang bị truy nã, hãy để ý thông báo trong chat —
+    người khác có thể đang tìm bạn.
+  </div>
+
+  <h2>Xem phiên truy nã hiện tại</h2>
+  <pre><code>/truyna          mở bảng truy nã
+/truyna status   xem mục tiêu, tiền thưởng, thời gian còn lại</code></pre>
+  <p><code>/truyna status</code> hiển thị một trong ba trạng thái:</p>
+  <table>
+    <thead>
+    <tr><th>Trạng thái</th><th>Nghĩa là</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>Đang truy nã</td><td>Có mục tiêu, kèm tiền thưởng và thời gian còn lại.</td></tr>
+    <tr><td>Đã bị hạ</td><td>Mục tiêu vừa bị hạ gục, hiện ai nhận thưởng và khi nào có mục tiêu mới.</td></tr>
+    <tr><td>Chưa có mục tiêu</td><td>Phiên trống, chờ mục tiêu kế tiếp.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Nhận thưởng</h2>
+  <ul class="tight">
+    <li>Chỉ người <strong>hạ gục trực tiếp</strong> mục tiêu trong thời hạn mới nhận thưởng.</li>
+    <li>Không nhận thưởng nếu bạn tự hạ chính mình hoặc mục tiêu đã hết hạn.</li>
+    <li>Tiền thưởng cộng thẳng vào Point, xem lại bằng <code>/balance</code>.</li>
+  </ul>
+
+  <h2>Lệnh</h2>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Việc nó làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/truyna</code></td><td>Mở bảng truy nã.</td></tr>
+    <tr><td><code>/truyna status</code></td><td>Xem mục tiêu, tiền thưởng và thời gian còn lại.</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Ai được chọn làm mục tiêu, thưởng bao nhiêu và kéo dài bao lâu là do máy chủ quyết định,
+    không phải người chơi tự đặt.</p>
+
+  <h2>Mẹo</h2>
+  <ul class="tight">
+    <li>Theo dõi chat để biết mục tiêu mới; <code>/truyna status</code> tiện hơn khi bạn vừa vào server.</li>
+    <li>Đi săn mục tiêu cũng tăng số mạng hạ gục, có lợi cho <a href="top.html">bảng xếp hạng</a>.</li>
+    <li>Đừng dồn hết đồ quý khi đang bị truy nã — bạn đang là mục tiêu của cả server.</li>
+  </ul>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>

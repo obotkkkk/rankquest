@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bảng xếp hạng — Wiki người chơi RankQuest</title>
+<meta name="description" content="Các bảng xếp hạng trong RankQuest: Point, hạ gục, khai thác, chăn nuôi, thu hoạch, câu cá.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a href="quest.html">Nhiệm vụ</a>
+    <a href="rank.html">Cấp bậc</a>
+    <a class="active" href="top.html">Xếp hạng</a>
+    <a href="truyna.html">Truy Nã</a>
+    <a href="cosmetic.html">Trang trí</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Bảng xếp hạng</h1>
+  <p class="lead">Ai giàu nhất, ai đào nhiều nhất, ai hạ gục nhiều nhất — mỗi bảng lấy top 3 và cập nhật
+    liên tục theo hoạt động thật của người chơi.</p>
+
+  <h2>Các bảng</h2>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Xếp theo</th><th>Đơn vị</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/top point</code></td><td>Số Point đang có</td><td>Point</td></tr>
+    <tr><td><code>/top kill</code></td><td>Số mạng hạ gục</td><td>mạng</td></tr>
+    <tr><td><code>/top dao</code></td><td>Số khối đã đào</td><td>khối</td></tr>
+    <tr><td><code>/top breed</code></td><td>Số lần chăn nuôi / sinh sản</td><td>con</td></tr>
+    <tr><td><code>/top farm</code></td><td>Số nông sản thu hoạch</td><td>nông sản</td></tr>
+    <tr><td><code>/top fish</code></td><td>Số lần câu cá</td><td>lần</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Mở bảng xếp hạng đầy đủ</h2>
+  <p>Gõ <code>/top</code> (không tham số) để mở bảng xếp hạng dạng giao diện, xem được nhiều người hơn
+    và chuyển qua lại giữa các bảng.</p>
+
+  <h2>Lệnh</h2>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Việc nó làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/top</code></td><td>Mở bảng xếp hạng dạng giao diện.</td></tr>
+    <tr><td><code>/top point</code></td><td>Top 3 người nhiều Point nhất.</td></tr>
+    <tr><td><code>/top kill</code></td><td>Top 3 người hạ gục nhiều nhất.</td></tr>
+    <tr><td><code>/top dao</code></td><td>Top 3 người đào nhiều khối nhất.</td></tr>
+    <tr><td><code>/top breed</code></td><td>Top 3 người chăn nuôi nhiều nhất.</td></tr>
+    <tr><td><code>/top farm</code></td><td>Top 3 người thu hoạch nhiều nhất.</td></tr>
+    <tr><td><code>/top fish</code></td><td>Top 3 người câu cá nhiều nhất.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    Thống kê chỉ tính hoạt động <strong>trong game trên server này</strong>. Chơi ở server khác hoặc
+    chế độ single-player không được tính.
+  </div>
+
+  <h2>Lên bảng nhanh</h2>
+  <ul class="tight">
+    <li><code>/top point</code> — nhận <a href="quest.html">nhiệm vụ</a> đều tay và chơi <a href="taixiu.html">Tài Xỉu</a> có kế hoạch.</li>
+    <li><code>/top kill</code> — đi săn quái, hoặc nhận <a href="truyna.html">truy nã</a> để vừa có mạng vừa có Point.</li>
+    <li><code>/top dao</code> / <code>/top farm</code> / <code>/top breed</code> — chọn một nghề và làm thật đều, bảng này không cần Point.</li>
+  </ul>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>
