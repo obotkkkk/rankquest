@@ -91,6 +91,9 @@ public final class ConfigManager {
         if (config.admin == null) {
             config.admin = new AdminSection();
         }
+        if (config.economy == null) {
+            config.economy = new EconomySection();
+        }
         config.bot.ds_bot = cleanList(config.bot.ds_bot);
         config.admin.ten_admin = cleanList(config.admin.ten_admin);
     }
@@ -149,6 +152,10 @@ public final class ConfigManager {
         return config;
     }
 
+    public synchronized boolean strictIdempotency() {
+        return config != null && config.economy != null && config.economy.strictIdempotency;
+    }
+
     public Path file() {
         return configFile;
     }
@@ -158,6 +165,7 @@ public final class ConfigManager {
     public static final class Config {
         public BotSection bot = new BotSection();
         public AdminSection admin = new AdminSection();
+        public EconomySection economy = new EconomySection();
     }
 
     public static final class BotSection {
@@ -166,5 +174,9 @@ public final class ConfigManager {
 
     public static final class AdminSection {
         public List<String> ten_admin = new ArrayList<>();
+    }
+
+    public static final class EconomySection {
+        public boolean strictIdempotency = false;
     }
 }

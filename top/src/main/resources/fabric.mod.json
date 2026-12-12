@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-top",
+  "version": "${version}",
+  "name": "RankQuest Top",
+  "description": "Bang xep hang Point/Kill/Dao, cap nhat 1 gio/lan, thuong Point + rank moi ngay.",
+  "authors": [
+    "Jok"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.rankquest.top.TopModule"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0"
+  },
+  "mixins": [
+    "rankquest-top.mixins.json"
+  ]
+}

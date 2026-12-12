@@ -82,4 +82,17 @@ class ConfigAndPermissionTest {
         assertFalse(perm.canParticipate("Bot1"), "bot khong duoc tham gia quest/TOP");
         assertTrue(perm.canParticipate("player1"));
     }
+
+    @Test
+    void economyStrictIdempotencyMacDinhTat(@TempDir Path dir) throws IOException {
+        Path configDir = dir.resolve("rankquest");
+        Files.createDirectories(configDir);
+        Files.writeString(configDir.resolve("config.json"),
+                "{\"bot\":{\"ds_bot\":[]},\"admin\":{\"ten_admin\":[]}}",
+                StandardCharsets.UTF_8);
+
+        ConfigManager cfg = new ConfigManager(configDir);
+        cfg.load();
+        assertFalse(cfg.strictIdempotency());
+    }
 }

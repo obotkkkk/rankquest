@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-quest",
+  "version": "${version}",
+  "name": "RankQuest Quest",
+  "description": "Nhiem vu ngay 36/ngay, nhiem vu tuan, chong trung quest.",
+  "authors": ["Jok"],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.rankquest.quest.RankQuestQuest"]
+  },
+  "mixins": [
+    "rankquest-quest.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0"
+  }
+}

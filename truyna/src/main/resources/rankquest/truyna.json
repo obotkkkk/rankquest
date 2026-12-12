@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "min_reward": 10000,
+  "max_reward": 20000,
+  "reset_mode": "interval",
+  "reset_hour": 0,
+  "reset_minute": 0,
+  "timezone": "",
+  "exclude_admins": true,
+  "avoid_repeat_previous": true,
+  "only_online": false,
+  "messages": {
+    "prefix": "§8[§cTruy Nã§8] §r",
+    "announce": "§c§l⚔ TRUY NÃ §r§f{target} §7đang bị truy nã toàn server với mức thưởng §e{reward} Point§7!",
+    "hint": "§7Gõ §e/truyna §7để xem chi tiết. Phiên này kết thúc sau §e{time}§7.",
+    "join_info": "§7Hiện tại §c{target} §7đang bị truy nã với mức thưởng §e{reward} Point§7. Gõ §e/truyna §7để xem chi tiết.",
+    "target_warning": "§c§l⚠ BẠN ĐANG BỊ TRUY NÃ TOÀN SERVER! §r§7Mức thưởng trên đầu bạn là §e{reward} Point§7. Hãy cẩn thận!",
+    "claimed_broadcast": "§a§l✔ TRUY NÃ THÀNH CÔNG §r§f{killer} §7đã hạ gục §c{victim} §7và nhận thưởng §e{reward} Point§7!",
+    "claimed_killer": "§aBạn đã hạ gục mục tiêu truy nã §f{victim} §avà nhận §e{reward} Point§7!",
+    "expired": "§7Phiên truy nã của §c{target} §7đã kết thúc vì không ai săn được. Đang chờ mục tiêu mới...",
+    "no_target": "§7Hiện chưa có ai bị truy nã. Vui lòng chờ phiên tiếp theo!",
+    "no_candidates": "§cKhông có người chơi hợp lệ nào để bốc thăm truy nã (đã loại bot/admin).",
+    "gui_title": "§c§l✦ TRUY NÃ ✦",
+    "gui_active_name": "§c§l☠ Truy Nã: §f{target}",
+    "gui_waiting_name": "§e§lĐANG CHỜ PHIÊN MỚI"
+  }
+}

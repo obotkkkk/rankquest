@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.rankquest.top.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AnimalBreedMixin",
+    "FishingHookMixin",
+    "BlockPlaceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

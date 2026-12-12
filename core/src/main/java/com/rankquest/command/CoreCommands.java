@@ -20,8 +20,14 @@ import net.minecraft.network.chat.Component;
  */
 public final class CoreCommands {
 
+    private static boolean coreNodesRegistered = false;
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("huongdan").executes(ctx -> guide(ctx.getSource())));
+        if (coreNodesRegistered) {
+            return;
+        }
+        coreNodesRegistered = true;
 
         CommandRegistry.addPlayer(Commands.literal("balance").executes(ctx -> showBalance(ctx.getSource())));
         CommandRegistry.addPlayer(Commands.literal("point").executes(ctx -> showBalance(ctx.getSource())));
