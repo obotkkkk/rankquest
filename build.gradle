@@ -1,0 +1,73 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+allprojects {
+    group = 'com.rankquest'
+    version = rootProject.file('version.txt').text.trim()
+}
+
+subprojects {
+    apply plugin: 'net.fabricmc.fabric-loom-remap'
+
+    repositories {
+        mavenCentral()
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+
+        if (project.name != 'rankquest-core') {
+            implementation project(':rankquest-core')
+        }
+
+        testImplementation platform('org.junit:junit-bom:5.11.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        testImplementation 'com.google.code.gson:gson:2.11.0'
+        testImplementation 'org.slf4j:slf4j-simple:2.0.16'
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        it.options.release = 21
+        it.options.encoding = 'UTF-8'
+    }
+
+    java {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    test {
+        useJUnitPlatform()
+        testLogging { events = ['passed', 'failed', 'skipped'] }
+    }
+
+    processResources {
+        inputs.property 'version', project.version
+        filesMatching('fabric.mod.json') {
+            expand 'version': project.version
+        }
+    }
+}
+
+// Dev server test: nap TAT CA module vao runServer de test ca he thong
+// (loom/core's runServer chi load core; fabric.addMods nap them cac jar da build)
+project(':rankquest-core') {
+    afterEvaluate {
+        loom {
+            runs {
+                server {
+                    def jars = rootProject.subprojects.findAll { it.name != 'rankquest-core' }
+                            .collect { p ->
+                                new File(p.projectDir, "build/libs/${p.name}-${rootProject.version}.jar").absolutePath
+                            }
+                    property 'fabric.addMods', jars.join(':')
+                }
+            }
+        }
+    }
+}

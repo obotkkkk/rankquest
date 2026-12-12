@@ -1,0 +1,9 @@
+base {
+    archivesName = 'rankquest-core'
+}
+
+dependencies {
+    // SQLite dong goi kem core (nested jar) - chi core can, cac module khac dung qua API
+    implementation "org.xerial:sqlite-jdbc:3.54.1.0"
+    include "org.xerial:sqlite-jdbc:3.54.1.0"
+}

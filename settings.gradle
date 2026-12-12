@@ -1,0 +1,36 @@
+pluginManagement {
+    repositories {
+        maven { name = 'Fabric'; url = "https://maven.fabricmc.net/" }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'rankquest'
+
+// ---------------------------------------------------------------------------
+// core la module bat buoc, luon co trong repo SDK.
+// ---------------------------------------------------------------------------
+include 'core'
+project(':core').name = 'rankquest-core'
+
+// ---------------------------------------------------------------------------
+// Cac module tinh nang chi duoc include khi thu muc cua no ton tai tren may.
+// Nho vay repo GitHub chi co core van build sach (khong loi "project not found"),
+// va khi ban clone them module moi (quest, rank, top, cosmetic, truyna...)
+// thi chi can tao thu muc la Gradle tu nhan.
+// ---------------------------------------------------------------------------
+def optionalModules = [
+        'quest'   : 'rankquest-quest',
+        'rank'    : 'rankquest-rank',
+        'cosmetic': 'rankquest-cosmetic',
+        'top'     : 'rankquest-top',
+        'truyna'  : 'rankquest-truyna',
+]
+
+optionalModules.each { dir, artifact ->
+    if (file(dir).isDirectory()) {
+        include dir
+        project(":$dir").name = artifact
+    }
+}

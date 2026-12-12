@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-core",
+  "version": "${version}",
+  "name": "RankQuest Core",
+  "description": "RankQuest core: cau hinh, phan quyen, SQLite, kinh te Point, API cho cac module.",
+  "authors": ["Jok"],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.rankquest.RankQuestMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
