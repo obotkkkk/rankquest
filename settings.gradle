@@ -24,6 +24,7 @@ def optionalModules = [
         'top'     : 'rankquest-top',
         'truyna'  : 'rankquest-truyna',
         'taixiu'  : 'rankquest-taixiu',
+        'thachdau': 'rankquest-thachdau',
 ]
 
 optionalModules.each { dir, artifact ->

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.5.0
+
+- Them module moi `rankquest-thachdau` (`/thachdau`): thach dau PvP 1v1 cuoc Point.
+  - Lenh nguoi choi: `/thachdau <player> <point>`, `chapnhan`, `tuchoi`, `huy`, `info`;
+    admin: `/rq thachdau bat|tat|huy <player>|trangthai|reload` (audit ca DENIED).
+  - Loi moi chi trong RAM, het han theo config; nut [Chap nhan] chi co ClickEvent khi
+    nguoi nhan du Point, lenh luon kiem tra lai moi dieu kien.
+  - Tien: pool = 2*amount, fee = (pool*feePercent+50)/100 lam tron, prize = pool - fee;
+    hoa/huy/khoi dong lai khong thu phi. Moi buoc dung khoa idempotency
+    `thachdau:stake|refund|prize:<id>:<NameKey>` + tra cuu tri-state trong `transactions`.
+  - Ket thuc exactly-once bang `UPDATE ... WHERE state='ACTIVE'`; khoi phuc sau crash
+    khong bao gio tru them tien (STAKING -> hoan + CANCELLED, ACTIVE -> DRAW hoan tien,
+    FINISHED thieu thuong -> tra not), thu lai moi tick khi thanh toan loi.
+  - Thua khi: bi doi thu giet, chet do nguyen nhan khac (ke ca nguoi thu ba), thoat game,
+    no totem (Mixin `LivingEntity.checkTotemDeathProtection`, require = 0). Hoa khi het gio,
+    hai nguoi cung thua trong mot tick, doi creative/spectator, admin huy, server restart.
+  - Thanh dem nguoc rieng cho hai nguoi (neo nanoTime, chi gui goi khi so giay doi),
+    am thanh phat rieng tung nguoi qua registry id (id sai chi tat rieng am do).
+  - Migration rieng `thachdau_duels` + `thachdau_settings`; module o trang thai DONG neu
+    migration/khoi phuc loi (log + audit + bao admin).
+- Khong doi mot dong nao trong `core/`, `taixiu/` va cac module cu; chi them module moi,
+  include trong `settings.gradle` va tang `version.txt`.
+
 ## 1.4.0
 
 - Webhook ket thuc phien gui chi tiet dat cuoc: `session.bets` gom `name`, `side`, `stake`,

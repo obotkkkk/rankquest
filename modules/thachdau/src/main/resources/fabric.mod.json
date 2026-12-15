@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-thachdau",
+  "version": "${version}",
+  "name": "RankQuest Thách Đấu",
+  "description": "Thach dau PvP 1v1 cuoc Point cua RankQuest (lenh /thachdau).",
+  "authors": ["Jok"],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.rankquest.thachdau.mc.ThachDauModule"]
+  },
+  "mixins": ["rankquest-thachdau.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.1.0"
+  }
+}
