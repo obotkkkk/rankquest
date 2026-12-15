@@ -191,6 +191,17 @@ public final class QuestManager {
         }
     }
 
+    /** Đổi vòng theo task DB, không block server thread. */
+    public void ensureRotationAsync() {
+        db.async("quest.ensureRotation", () -> {
+            try {
+                ensureRotationLocked();
+            } catch (Exception e) {
+                LOGGER.error("[RankQuest] khong tao duoc nhiem vu ngay: {}", e.toString());
+            }
+        });
+    }
+
     private Void ensureRotationLocked() throws SQLException {
         String day = today();
         int expected = questsPerDay(templates);

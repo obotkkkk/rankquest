@@ -37,7 +37,11 @@ public final class ShopModule implements ModInitializer {
     public void onInitialize() {
         java.nio.file.Path configDir = RankQuestAPI.config().file().getParent();
         SELL_CONFIG = new SellConfig(configDir);
+        REGISTRY.register(new RankShopCategory());
         REGISTRY.register(VIP);
+        REGISTRY.register(new AuctionShopCategory());
+        REGISTRY.register(new BountyShopCategory());
+        REGISTRY.register(new ComingSoonShopCategory());
         AUCTION_CLOCK=new AuctionClock(0L);
         AUCTION_ENGINE=new AuctionEngine(AUCTION_CLOCK);
         AUCTION=new AuctionRepository(RankQuestAPI.database(),AUCTION_ENGINE);
@@ -48,7 +52,6 @@ public final class ShopModule implements ModInitializer {
                 AUCTION_CLOCK.setPersistedSeconds(persisted);
             } catch(Exception ignored) {}
         });
-        // Auction/Bounty still registered only by direct commands, not occupied hub slots.
         BOUNTY_CLOCK = new BountyClock(0L);
         BOUNTY_ENGINE = new BountyEngine(BOUNTY_CLOCK);
         BOUNTY = new BountyRepository(RankQuestAPI.database(), BOUNTY_ENGINE);

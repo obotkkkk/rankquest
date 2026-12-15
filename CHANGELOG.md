@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.2
+
+- `/shop` đổi thành rương đôi 6 ô:
+  - ô 11: Shop Rank;
+  - ô 13: Shop VIP;
+  - ô 15: Auction House;
+  - ô 20: Kill Bounty;
+  - ô 22: Shop vật phẩm thường;
+  - ô 24: Sắp ra mắt.
+- Không xóa dữ liệu/database cũ khi nâng cấp; các migration vẫn additive.
+- Quest rotation dùng task DB bất đồng bộ thay vì `db.sync` trên server thread.
+- Shutdown Thách đấu flush trực tiếp trước DB đóng để không bỏ task DB.
+
 ## 1.7.1
 
 - `/shop` giờ có Shop VIP ở ô 11, Shop vật phẩm thường ở ô 13.

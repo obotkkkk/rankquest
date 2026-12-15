@@ -111,7 +111,18 @@ public final class ThachDauModule implements ModInitializer {
             if (bars != null) {
                 bars.hideAll();
             }
-            RankQuestAPI.database().async("thachdau.shutdown", engine::shutdownNow);
+            DatabaseManager db = RankQuestAPI.database();
+            if (!db.isReady()) {
+                return;
+            }
+            try {
+                db.sync(() -> {
+                    engine.shutdownNow();
+                    return null;
+                });
+            } catch (Exception e) {
+                LOGGER.warn("[RankQuest] thach dau khong chay duoc shutdown ngay: {}", e.toString());
+            }
         });
 
         ServerTickEvents.END_SERVER_TICK.register(ThachDauModule::onTick);

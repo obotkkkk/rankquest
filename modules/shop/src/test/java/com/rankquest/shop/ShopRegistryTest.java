@@ -37,16 +37,22 @@ class ShopRegistryTest {
     }
 
     @Test
-    void registryLimitsHubToThreeAndMapsAllSlots() {
+    void registryLimitsHubToSixAndMapsAllSlots() {
         ShopRegistry registry = new ShopRegistry();
         registry.register(category("one", "Một"));
         registry.register(category("two", "Hai"));
         registry.register(category("three", "Ba"));
+        registry.register(category("four", "Bốn"));
+        registry.register(category("five", "Năm"));
+        registry.register(category("six", "Sáu"));
         assertNotNull(registry.atSlot(11));
         assertEquals("two", registry.atSlot(13).id());
         assertEquals("three", registry.atSlot(15).id());
+        assertEquals("four", registry.atSlot(20).id());
+        assertEquals("five", registry.atSlot(22).id());
+        assertEquals("six", registry.atSlot(24).id());
         assertThrows(IllegalStateException.class,
-                () -> registry.register(category("four", "Bốn")));
+                () -> registry.register(category("seven", "Bảy")));
         assertNull(registry.atSlot(12));
     }
 

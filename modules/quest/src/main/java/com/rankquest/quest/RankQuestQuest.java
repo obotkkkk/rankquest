@@ -46,7 +46,7 @@ public final class RankQuestQuest implements ModInitializer {
 
         // manager chi tao khi core da san sang (SERVER_STARTED chay sau moi entrypoint)
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            manager().ensureRotation();
+            manager().ensureRotationAsync();
             manager().pruneHistory();
         });
 

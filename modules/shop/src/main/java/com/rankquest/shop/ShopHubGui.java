@@ -19,13 +19,13 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 public final class ShopHubGui {
-    private static final int[] SHOP_SLOTS = {11, 13, 15};
+    private static final int[] SHOP_SLOTS = {11, 13, 15, 20, 22, 24};
 
     private ShopHubGui() {
     }
 
     public static void open(ServerPlayer player) {
-        SimpleContainer inv = new SimpleContainer(27);
+        SimpleContainer inv = new SimpleContainer(54);
         Map<Integer, Consumer<ServerPlayer>> actions = new HashMap<>();
 
         for (int i = 0; i < SHOP_SLOTS.length; i++) {
@@ -46,8 +46,10 @@ public final class ShopHubGui {
             }
         }
 
-        inv.setItem(26, item(Items.BARRIER, "§cĐóng", "§7Thoát cửa hàng"));
-        actions.put(26, ServerPlayer::closeContainer);
+        inv.setItem(49, item(Items.BOOK, "§6CỬA HÀNG RANKQUEST",
+                "§7Chọn 1 trong các cửa hàng"));
+        inv.setItem(53, item(Items.BARRIER, "§cĐóng", "§7Thoát cửa hàng"));
+        actions.put(53, ServerPlayer::closeContainer);
         player.openMenu(new SimpleMenuProvider(
                 (syncId, playerInventory, p) -> new HubMenu(syncId, playerInventory, inv, actions),
                 Component.literal("§6§l✦ CỬA HÀNG RANKQUEST ✦")));
@@ -98,7 +100,7 @@ public final class ShopHubGui {
 
         HubMenu(int syncId, net.minecraft.world.entity.player.Inventory playerInventory,
                 net.minecraft.world.Container container, Map<Integer, Consumer<ServerPlayer>> actions) {
-            super(MenuType.GENERIC_9x3, syncId, playerInventory, container, 3);
+            super(MenuType.GENERIC_9x6, syncId, playerInventory, container, 6);
             this.actions = actions;
         }
 

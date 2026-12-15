@@ -712,7 +712,6 @@ public final class DatabaseManager {
     }
 
     public void close() {
-        ready = false;
         if (executor != null) {
             executor.shutdown();
             try {
@@ -725,6 +724,7 @@ public final class DatabaseManager {
             }
             executor = null;
         }
+        ready = false;
         if (connection != null) {
             try {
                 connection.close();

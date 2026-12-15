@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class ShopRegistry {
-    public static final int HUB_SIZE = 3;
+    public static final int HUB_SIZE = 6;
 
     private final Map<String, ShopCategory> shops = new LinkedHashMap<>();
 
@@ -15,7 +15,7 @@ public final class ShopRegistry {
             throw new IllegalArgumentException("Danh mục cửa hàng không được null.");
         }
         if (shops.size() >= HUB_SIZE) {
-            throw new IllegalStateException("Hub cửa hàng chỉ hỗ trợ tối đa 3 shop.");
+            throw new IllegalStateException("Hub cửa hàng chỉ hỗ trợ tối đa 6 shop.");
         }
         String id = category.id();
         if (id == null || id.isBlank()) {
@@ -41,6 +41,9 @@ public final class ShopRegistry {
             case 11 -> 0;
             case 13 -> 1;
             case 15 -> 2;
+            case 20 -> 3;
+            case 22 -> 4;
+            case 24 -> 5;
             default -> -1;
         };
         if (index < 0) {
