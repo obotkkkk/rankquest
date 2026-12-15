@@ -2,25 +2,36 @@ package com.rankquest.shop;
 
 import com.rankquest.api.RankQuestAPI;
 import com.rankquest.util.PointAmount;
+import com.rankquest.util.NameKey;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class AuctionCommands {
     private AuctionCommands() {}
+    private static final Set<String> CLAIM_LOCK = ConcurrentHashMap.newKeySet();
 
     public static void claim(ServerPlayer player) {
+        String key = NameKey.of(player.getName().getString());
+        if (!CLAIM_LOCK.add(key)) {
+            player.sendSystemMessage(Component.literal("§eĐang xử lý kho Auction, vui lòng chờ."));
+            return;
+        }
         RankQuestAPI.database().async("auction.claim", () -> {
             try {
                 List<AuctionRepository.InboxItem> inbox =
                         ShopModule.auctionRepository().pendingInbox(player.getName().getString());
+                ShopModule.auctionRepository().reserveInbox(player.getName().getString());
                 RankQuestAPI.server().execute(() -> claimToEnderChest(player, inbox));
             } catch (Exception e) {
                 RankQuestAPI.server().execute(() ->
                         player.sendSystemMessage(Component.literal("§cKhông thể đọc kho Ender Chest Auction")));
+                CLAIM_LOCK.remove(key);
             }
         });
     }
@@ -54,12 +65,24 @@ public final class AuctionCommands {
                     for(String listingId:ids) {
                         ShopModule.auctionRepository().claimListing(player.getName().getString(),listingId,System.currentTimeMillis());
                     }
+                    ShopModule.auctionRepository().restoreClaiming(player.getName().getString());
+                } catch(Exception ignored) {
+                    try {
+                        ShopModule.auctionRepository().restoreClaiming(player.getName().getString());
+                    } catch(Exception ignoredAgain) {}
+                } finally {
+                    CLAIM_LOCK.remove(NameKey.of(player.getName().getString()));
                 }
-                catch(Exception ignored) {}
             });
             player.sendSystemMessage(Component.literal("§aĐã nhận §e"+n+"§a vật phẩm vào Ender Chest."));
         } else {
             player.sendSystemMessage(Component.literal("§eKho Ender Chest Auction trống hoặc không còn ô trống."));
+            RankQuestAPI.database().async("auction.claim.restore", () -> {
+                try {
+                    ShopModule.auctionRepository().restoreClaiming(player.getName().getString());
+                } catch (Exception ignored) {}
+                CLAIM_LOCK.remove(NameKey.of(player.getName().getString()));
+            });
         }
     }
 
@@ -83,7 +106,15 @@ public final class AuctionCommands {
                 player.sendSystemMessage(Component.literal(op.message()));
                 if(op.kind()==AuctionRepository.ResultKind.OK) {
                     ItemStack current=player.getMainHandItem();
-                    if(!current.isEmpty()) current.shrink(amount);
+                    if(!current.isEmpty()
+                            && current.getItem() == listingStack.getItem()
+                            && current.getComponents().equals(listingStack.copyWithCount(current.getCount()).getComponents())
+                            && current.getCount() >= amount) {
+                        current.shrink(amount);
+                    } else {
+                        player.sendSystemMessage(Component.literal(
+                                "§eHãy giữ vật phẩm đang rao bán trên tay; giao dịch Auction đã lưu."));
+                    }
                 }
             });
         });

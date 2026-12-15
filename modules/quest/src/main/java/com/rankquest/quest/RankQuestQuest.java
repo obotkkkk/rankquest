@@ -83,7 +83,7 @@ public final class RankQuestQuest implements ModInitializer {
                 return;
             }
             tickCounter = 0;
-            manager().ensureRotation();
+            manager().ensureRotationAsync();
             for (var player : server.getPlayerList().getPlayers()) {
                 manager().expireFor(player.getName().getString());
             }

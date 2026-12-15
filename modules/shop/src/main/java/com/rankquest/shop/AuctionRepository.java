@@ -261,7 +261,7 @@ public final class AuctionRepository {
         requireDbThread();
         try (PreparedStatement ps=db.connection().prepareStatement(
                 "UPDATE auction_inbox SET status='claimed',claimed_at=? "
-                        + "WHERE owner_name=? AND listing_id=? AND status='pending'")) {
+                        + "WHERE owner_name=? AND listing_id=? AND status IN ('pending','claiming')")) {
             ps.setLong(1,wallNow); ps.setString(2,NameKey.of(owner)); ps.setString(3,listingId);
             return ps.executeUpdate();
         }
@@ -270,6 +270,26 @@ public final class AuctionRepository {
     public int claimListingSync(String owner, String listingId, long wallNow) {
         try { return db.sync(() -> claimListing(owner, listingId, wallNow)); }
         catch(Exception e) { return 0; }
+    }
+
+    public int reserveInbox(String owner) throws SQLException {
+        requireDbThread();
+        try (PreparedStatement ps=db.connection().prepareStatement(
+                "UPDATE auction_inbox SET status='claiming' "
+                        + "WHERE owner_name=? AND status='pending'")) {
+            ps.setString(1, NameKey.of(owner));
+            return ps.executeUpdate();
+        }
+    }
+
+    public int restoreClaiming(String owner) throws SQLException {
+        requireDbThread();
+        try (PreparedStatement ps=db.connection().prepareStatement(
+                "UPDATE auction_inbox SET status='pending' "
+                        + "WHERE owner_name=? AND status='claiming'")) {
+            ps.setString(1, NameKey.of(owner));
+            return ps.executeUpdate();
+        }
     }
 
     public void expireDirect(long uptime, long wallNow) throws SQLException {

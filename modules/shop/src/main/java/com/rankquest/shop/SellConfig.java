@@ -88,6 +88,8 @@ public final class SellConfig {
             priceObject = object.getAsJsonObject("items");
         } else if (object.has("prices") && object.get("prices").isJsonObject()) {
             priceObject = object.getAsJsonObject("prices");
+        } else if (object.has("buy") && object.get("buy").isJsonObject()) {
+            priceObject = new JsonObject();
         } else {
             priceObject = object;
         }

@@ -90,4 +90,15 @@ class SellTest {
 
         assertEquals(List.of("minecraft:diamond"), config.categories().get("Khoáng sản"));
     }
+
+    @Test
+    void normalShopCategoryDoesNotExposeUnpricedBuyItem() {
+        SellConfig config = config("{\"items\":{\"minecraft:diamond\":\"12.50\"},"
+                + "\"buy\":{\"minecraft:dirt\":\"0.10\"},"
+                + "\"categories\":{\"Nông sản\":[\"minecraft:dirt\"]}}");
+
+        assertEquals(new BigDecimal("0.10"),
+                config.buyPriceFor("minecraft:dirt"));
+        assertEquals(List.of("minecraft:dirt"), config.categories().get("Nông sản"));
+    }
 }

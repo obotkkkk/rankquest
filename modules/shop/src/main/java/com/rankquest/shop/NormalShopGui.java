@@ -46,13 +46,15 @@ public final class NormalShopGui {
         java.util.List<String> categoryNames = new ArrayList<>(categories.keySet());
         java.util.List<String> ids = new ArrayList<>();
         for (String id : categories.getOrDefault(categoryName, java.util.List.of())) {
-            if (buyPrices.containsKey(id)) {
+            if (buyPrices.containsKey(id) && itemFromId(id) != Items.BARRIER) {
                 ids.add(id);
             }
         }
         if (ids.isEmpty()) {
             for (Map.Entry<String, BigDecimal> entry : buyPrices.entrySet()) {
-                ids.add(entry.getKey());
+                if (itemFromId(entry.getKey()) != Items.BARRIER) {
+                    ids.add(entry.getKey());
+                }
             }
         }
         int pages = Math.max(1, (ids.size() + PER_PAGE - 1) / PER_PAGE);
@@ -78,7 +80,7 @@ public final class NormalShopGui {
             )));
             int slot = SLOTS[i];
             inv.setItem(slot, stack);
-            actions.put(slot, sp -> openConfirm(sp, id, price, p));
+            actions.put(slot, sp -> openConfirm(sp, id, price, p, categoryName));
         }
 
         inv.setItem(45, item(Items.ARROW, "§e« Trang trước", "§7Trang " + Math.max(1, p - 1) + "/" + pages));
@@ -117,7 +119,8 @@ public final class NormalShopGui {
         openMenu(player, inv, actions, "§2§lSHOP VẬT PHẨM §8- §7mua bằng Point");
     }
 
-    private static void openConfirm(ServerPlayer player, String id, BigDecimal price, int backPage) {
+    private static void openConfirm(ServerPlayer player, String id, BigDecimal price, int backPage,
+                                    String categoryName) {
         SimpleContainer inv = new SimpleContainer(27);
         Map<Integer, Consumer<ServerPlayer>> actions = new HashMap<>();
         Item item = itemFromId(id);
@@ -137,15 +140,16 @@ public final class NormalShopGui {
         inv.setItem(16, item(Items.RED_CONCRETE, "§c✘ Hủy", "§7Quay lại cửa hàng"));
         inv.setItem(26, item(Items.ARROW, "§e« Quay lại", "§7Trang " + backPage));
 
-        actions.put(10, sp -> buy(sp, id, price, 1, backPage));
-        actions.put(12, sp -> buy(sp, id, price, 16, backPage));
-        actions.put(14, sp -> buy(sp, id, price, 64, backPage));
-        actions.put(16, sp -> open(sp, backPage));
-        actions.put(26, sp -> open(sp, backPage));
+        actions.put(10, sp -> buy(sp, id, price, 1, backPage, categoryName));
+        actions.put(12, sp -> buy(sp, id, price, 16, backPage, categoryName));
+        actions.put(14, sp -> buy(sp, id, price, 64, backPage, categoryName));
+        actions.put(16, sp -> openCategory(sp, categoryName, backPage));
+        actions.put(26, sp -> openCategory(sp, categoryName, backPage));
         openMenu(player, inv, actions, "§e§lXÁC NHẬN MUA");
     }
 
-    private static void buy(ServerPlayer player, String id, BigDecimal unitPrice, int amount, int backPage) {
+    private static void buy(ServerPlayer player, String id, BigDecimal unitPrice, int amount, int backPage,
+                            String categoryName) {
         String lockKey = player.getName().getString().toLowerCase(java.util.Locale.ROOT)
                 + ":" + id + ":" + amount;
         if (!PURCHASE_LOCKS.add(lockKey)) {
@@ -163,7 +167,7 @@ public final class NormalShopGui {
                 RankQuestAPI.server().execute(() -> {
                     if (!result.ok()) {
                         player.sendSystemMessage(Component.literal("§cKhông mua được: " + result.error()));
-                        openConfirm(player, id, unitPrice, backPage);
+                        openConfirm(player, id, unitPrice, backPage, categoryName);
                         return;
                     }
                     ItemStack stack = new ItemStack(itemFromId(id)).copyWithCount(amount);
@@ -174,7 +178,7 @@ public final class NormalShopGui {
                         player.sendSystemMessage(Component.literal("§aĐã mua §e" + amount + " §f" + itemName(id)
                                 + "§a với §e" + PointAmount.format(total) + " Point"));
                     }
-                    open(player, backPage);
+                    openCategory(player, categoryName, backPage);
                 });
             } finally {
                 PURCHASE_LOCKS.remove(lockKey);
