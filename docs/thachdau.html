@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thách đấu — Wiki người chơi RankQuest</title>
+<meta name="description" content="Cách thách đấu PvP 1v1 cược Point trong RankQuest: gửi lời mời, nhận lời, luật thắng thua, cách tính tiền thưởng.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a class="active" href="thachdau.html">Thách đấu</a>
+    <a href="quest.html">Nhiệm vụ</a>
+    <a href="rank.html">Cấp bậc</a>
+    <a href="top.html">Xếp hạng</a>
+    <a href="truyna.html">Truy Nã</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Thách đấu 1v1</h1>
+  <p class="lead">Bạn thách một người chơi khác đấu tay đôi. Cả hai đặt cùng một số Point; ai thắng
+    thì nhận phần thưởng sau khi trừ phí hệ thống. Thua thì mất đúng số Point đã cược.</p>
+
+  <h2>Cách thách đấu</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>1. Gửi lời mời</h3>
+      <p class="muted">Gõ <code>/thachdau &lt;người chơi&gt; &lt;số Point&gt;</code>. Người kia nhận tin nhắn
+        kèm hai nút bấm.</p>
+    </div>
+    <div class="card">
+      <h3>2. Đối phương trả lời</h3>
+      <p class="muted">Bấm <strong>[Chấp nhận]</strong> hoặc <strong>[Từ chối]</strong>. Lời mời tự hết hạn
+        sau một lúc, hết hạn thì không mất gì.</p>
+    </div>
+    <div class="card">
+      <h3>3. Vào trận</h3>
+      <p class="muted">Cả hai bị trừ Point cược, trận bắt đầu và có thanh đếm ngược riêng cho hai người.</p>
+    </div>
+  </div>
+
+  <h2>Lệnh</h2>
+  <table>
+    <thead><tr><th>Lệnh</th><th>Việc</th></tr></thead>
+    <tbody>
+      <tr><td><code>/thachdau &lt;người chơi&gt; &lt;point&gt;</code></td><td>Gửi lời mời thách đấu.</td></tr>
+      <tr><td><code>/thachdau chapnhan</code></td><td>Nhận lời mời đang chờ gửi tới bạn.</td></tr>
+      <tr><td><code>/thachdau tuchoi</code></td><td>Từ chối lời mời đang chờ.</td></tr>
+      <tr><td><code>/thachdau huy</code></td><td>Rút lời mời bạn đã gửi.</td></tr>
+      <tr><td><code>/thachdau info</code></td><td>Xem trận hoặc lời mời hiện tại của bạn.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Điều kiện để thách</h2>
+  <ul class="tight">
+    <li>Cả hai đang online, đang ở chế độ <strong>Sinh tồn</strong> hoặc <strong>Phiêu lưu</strong>.</li>
+    <li>Server đang bật PvP.</li>
+    <li>Không ai đang trong trận khác và không ai đang có lời mời chờ khác.</li>
+    <li>Bạn đang có đủ số Point muốn cược.</li>
+    <li>Số Point trong khoảng cho phép của server, và bạn chờ một chút giữa hai lần gửi lời mời.</li>
+  </ul>
+  <p class="muted">Nếu bạn không đủ Point, nút <strong>[Chấp nhận]</strong> sẽ bị mờ và không bấm được —
+    lúc đó hãy kiếm thêm Point rồi nhờ người kia thách lại.</p>
+
+  <h2>Ai thắng, ai thua?</h2>
+  <table>
+    <thead><tr><th>Tình huống</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Bạn giết được đối thủ</td><td>Bạn thắng, nhận thưởng.</td></tr>
+      <tr><td>Bạn chết vì mob, ngã, chết cháy… hoặc bị người thứ ba giết</td><td>Bạn thua. Người thứ ba không liên quan tới tiền cược.</td></tr>
+      <tr><td>Bạn thoát game giữa trận</td><td>Bạn thua.</td></tr>
+      <tr><td>Bạn nổ Totem of Undying trong trận</td><td>Bạn thua (server có thể tắt luật này).</td></tr>
+      <tr><td>Hết thời gian trận</td><td>Hoà: cả hai được hoàn lại đúng số Point đã cược.</td></tr>
+      <tr><td>Cả hai cùng chết trong cùng một khoảnh khắc</td><td>Hoà, hoàn tiền cả hai.</td></tr>
+      <tr><td>Một người đổi sang chế độ Sáng tạo / Khán giả giữa trận</td><td>Hoà, hoàn tiền cả hai.</td></tr>
+      <tr><td>Server khởi động lại khi trận đang diễn ra</td><td>Hoà, hoàn tiền cả hai — không ai bị coi là thua.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Tiền thưởng tính thế nào?</h2>
+  <p>Ví dụ bạn cược <strong>1 000 Point</strong> và server thu phí <strong>5%</strong>:</p>
+  <ul class="tight">
+    <li>Tổng cược của hai người: <strong>2 000 Point</strong>.</li>
+    <li>Phí hệ thống: 5% của 2 000 = <strong>100 Point</strong> (khoản này bị huỷ, không ai nhận).</li>
+    <li>Người thắng nhận: <strong>1 900 Point</strong> — tức lãi 900 Point so với lúc đầu.</li>
+    <li>Người thua mất đúng <strong>1 000 Point</strong> đã cược.</li>
+  </ul>
+  <div class="note">
+    Trận <strong>hoà</strong> (hết giờ, cùng chết, đổi chế độ chơi, admin huỷ, server restart) thì
+    <strong>không thu phí</strong>: mỗi người được hoàn đủ số Point đã cược. Lời mời bị từ chối, hết hạn
+    hoặc bạn tự rút cũng không mất Point nào.
+  </div>
+
+  <h3>Lưu ý khi chơi</h3>
+  <ul class="tight">
+    <li>Đừng mang theo đồ quý nếu không muốn mất — chết trong trận vẫn rơi đồ như bình thường.</li>
+    <li>Trận có giới hạn thời gian; hết giờ là hoà, không ai thắng.</li>
+    <li>Nếu thấy trận “treo” (không có kết quả), báo admin để kiểm tra — hệ thống tự hoàn tiền khi phát hiện trận dở.</li>
+    <li>Đọc thêm <a href="core.html">Point và lệnh cơ bản</a> nếu bạn chưa quen cách kiếm Point.</li>
+  </ul>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>
