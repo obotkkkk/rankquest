@@ -82,4 +82,12 @@ class SellTest {
         assertEquals(0, new BigDecimal("0.20").compareTo(config.buyPriceFor("minecraft:cobblestone")));
         assertEquals(2, config.buyPrices().size());
     }
+
+    @Test
+    void normalShopCategoriesContainConfiguredItems() {
+        SellConfig config = config("{\"buy\":{\"minecraft:diamond\":\"50.00\"},"
+                + "\"categories\":{\"Khoáng sản\":[\"minecraft:diamond\"]}}");
+
+        assertEquals(List.of("minecraft:diamond"), config.categories().get("Khoáng sản"));
+    }
 }

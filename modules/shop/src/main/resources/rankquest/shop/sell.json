@@ -23,5 +23,23 @@
     "minecraft:emerald": "40.00",
     "minecraft:wheat": "0.50",
     "minecraft:netherite_ingot": "500.00"
+  },
+  "categories": {
+    "Khối xây dựng": [
+      "minecraft:cobblestone",
+      "minecraft:oak_log"
+    ],
+    "Khoáng sản": [
+      "minecraft:coal",
+      "minecraft:copper_ingot",
+      "minecraft:iron_ingot",
+      "minecraft:gold_ingot",
+      "minecraft:diamond",
+      "minecraft:emerald",
+      "minecraft:netherite_ingot"
+    ],
+    "Nông phẩm": [
+      "minecraft:wheat"
+    ]
   }
 }

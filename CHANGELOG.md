@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.3
+
+- Viết lại Shop vật phẩm theo phong cách category GUI.
+- Thêm mua theo số lượng 1, 16 và 64 bằng Point thập phân.
+- Cập nhật Shop Hub 54-slot với viền kính màu riêng cho từng shop.
+- Cải thiện Auction House border và nút quay lại `/shop`.
+
 ## 1.7.2
 
 - `/shop` đổi thành rương đôi 6 ô:

@@ -35,8 +35,26 @@ public final class NormalShopGui {
     }
 
     public static void open(ServerPlayer player, int page) {
-        Map<String, BigDecimal> items = ShopModule.sellConfig().buyPrices();
-        List<String> ids = new ArrayList<>(items.keySet());
+        Map<String, java.util.List<String>> categories = ShopModule.sellConfig().categories();
+        String first = categories.isEmpty() ? "" : categories.keySet().iterator().next();
+        openCategory(player, first, page);
+    }
+
+    private static void openCategory(ServerPlayer player, String categoryName, int page) {
+        Map<String, BigDecimal> buyPrices = ShopModule.sellConfig().buyPrices();
+        Map<String, java.util.List<String>> categories = ShopModule.sellConfig().categories();
+        java.util.List<String> categoryNames = new ArrayList<>(categories.keySet());
+        java.util.List<String> ids = new ArrayList<>();
+        for (String id : categories.getOrDefault(categoryName, java.util.List.of())) {
+            if (buyPrices.containsKey(id)) {
+                ids.add(id);
+            }
+        }
+        if (ids.isEmpty()) {
+            for (Map.Entry<String, BigDecimal> entry : buyPrices.entrySet()) {
+                ids.add(entry.getKey());
+            }
+        }
         int pages = Math.max(1, (ids.size() + PER_PAGE - 1) / PER_PAGE);
         int p = Math.min(Math.max(1, page), pages);
 
@@ -72,8 +90,26 @@ public final class NormalShopGui {
         inv.setItem(50, item(Items.CHEST, "§b/sellgui", "§7Bán vật phẩm"));
         inv.setItem(51, item(Items.BARRIER, "§cĐóng", "§7Thoát cửa hàng"));
 
-        actions.put(45, sp -> open(sp, Math.max(1, p - 1)));
-        actions.put(53, sp -> open(sp, Math.min(pages, p + 1)));
+        int tabIndex = 0;
+        for (String name : categoryNames) {
+            int tabSlot = switch (tabIndex++) {
+                case 0 -> 9;
+                case 1 -> 18;
+                case 2 -> 27;
+                case 3 -> 36;
+                default -> -1;
+            };
+            if (tabSlot < 0) {
+                continue;
+            }
+            inv.setItem(tabSlot, item(name.equals(categoryName) ? Items.LIME_STAINED_GLASS_PANE
+                    : Items.BLUE_STAINED_GLASS_PANE, "§b§l" + name,
+                    name.equals(categoryName) ? "§aĐang xem" : "§7Click để xem"));
+            actions.put(tabSlot, sp -> openCategory(sp, name, 1));
+        }
+
+        actions.put(45, sp -> openCategory(sp, categoryName, Math.max(1, p - 1)));
+        actions.put(53, sp -> openCategory(sp, categoryName, Math.min(pages, p + 1)));
         actions.put(48, ShopHubGui::open);
         actions.put(50, SellGui::open);
         actions.put(51, ServerPlayer::closeContainer);
@@ -88,47 +124,55 @@ public final class NormalShopGui {
         ItemStack preview = new ItemStack(item);
         preview.set(DataComponents.CUSTOM_NAME, Component.literal("§f§l" + itemName(id)));
         preview.set(DataComponents.LORE, new ItemLore(List.of(
-                Component.literal("§7Giá: §e" + PointAmount.format(price) + " Point"),
-                Component.literal("§7Số lượng: §f1")
+                Component.literal("§7Giá mỗi item: §e" + PointAmount.format(price) + " Point"),
+                Component.literal("§7Chọn số lượng bên dưới")
         )));
         inv.setItem(13, preview);
-        inv.setItem(11, item(Items.LIME_CONCRETE, "§a✔ Mua 1",
-                "§7Trừ §e" + PointAmount.format(price) + " Point"));
-        inv.setItem(15, item(Items.RED_CONCRETE, "§c✘ Hủy", "§7Quay lại cửa hàng"));
+        inv.setItem(10, item(Items.LIME_CONCRETE, "§a✔ Mua 1",
+                "§7Tổng: §e" + PointAmount.format(price) + " Point"));
+        inv.setItem(12, item(Items.LIME_CONCRETE, "§a✔ Mua 16",
+                "§7Tổng: §e" + PointAmount.format(price.multiply(BigDecimal.valueOf(16))) + " Point"));
+        inv.setItem(14, item(Items.LIME_CONCRETE, "§a✔ Mua 64",
+                "§7Tổng: §e" + PointAmount.format(price.multiply(BigDecimal.valueOf(64))) + " Point"));
+        inv.setItem(16, item(Items.RED_CONCRETE, "§c✘ Hủy", "§7Quay lại cửa hàng"));
         inv.setItem(26, item(Items.ARROW, "§e« Quay lại", "§7Trang " + backPage));
 
-        actions.put(11, sp -> buy(sp, id, price, backPage));
-        actions.put(15, sp -> open(sp, backPage));
+        actions.put(10, sp -> buy(sp, id, price, 1, backPage));
+        actions.put(12, sp -> buy(sp, id, price, 16, backPage));
+        actions.put(14, sp -> buy(sp, id, price, 64, backPage));
+        actions.put(16, sp -> open(sp, backPage));
         actions.put(26, sp -> open(sp, backPage));
         openMenu(player, inv, actions, "§e§lXÁC NHẬN MUA");
     }
 
-    private static void buy(ServerPlayer player, String id, BigDecimal price, int backPage) {
-        String lockKey = player.getName().getString().toLowerCase(java.util.Locale.ROOT) + ":" + id;
+    private static void buy(ServerPlayer player, String id, BigDecimal unitPrice, int amount, int backPage) {
+        String lockKey = player.getName().getString().toLowerCase(java.util.Locale.ROOT)
+                + ":" + id + ":" + amount;
         if (!PURCHASE_LOCKS.add(lockKey)) {
             player.sendSystemMessage(Component.literal("§eGiao dịch đang được xử lý, vui lòng chờ."));
             return;
         }
+        BigDecimal total = unitPrice.multiply(BigDecimal.valueOf(amount));
         String idem = "shop.buy:" + player.getName().getString().toLowerCase(java.util.Locale.ROOT)
-                + ":" + id + ":" + System.nanoTime();
+                + ":" + id + ":" + amount + ":" + System.nanoTime();
         RankQuestAPI.database().async("shop.buy." + id, () -> {
             try {
                 var result = RankQuestAPI.economy().subtractDecimalSync(
-                        player.getName().getString(), price, "shop.buy.normal", idem,
+                        player.getName().getString(), total, "shop.buy.normal", idem,
                         player.getName().getString());
                 RankQuestAPI.server().execute(() -> {
                     if (!result.ok()) {
                         player.sendSystemMessage(Component.literal("§cKhông mua được: " + result.error()));
-                        openConfirm(player, id, price, backPage);
+                        openConfirm(player, id, unitPrice, backPage);
                         return;
                     }
-                    ItemStack stack = new ItemStack(itemFromId(id));
+                    ItemStack stack = new ItemStack(itemFromId(id)).copyWithCount(amount);
                     if (!player.getInventory().add(stack)) {
-                        player.drop(stack, false);
+                        player.drop(stack.copy(), false);
                         player.sendSystemMessage(Component.literal("§eTúi đầy, vật phẩm đã rơi xuống đất."));
                     } else {
-                        player.sendSystemMessage(Component.literal("§aĐã mua §f" + itemName(id)
-                                + "§a với §e" + PointAmount.format(price) + " Point"));
+                        player.sendSystemMessage(Component.literal("§aĐã mua §e" + amount + " §f" + itemName(id)
+                                + "§a với §e" + PointAmount.format(total) + " Point"));
                     }
                     open(player, backPage);
                 });

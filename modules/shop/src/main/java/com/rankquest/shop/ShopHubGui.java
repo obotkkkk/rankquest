@@ -27,14 +27,12 @@ public final class ShopHubGui {
     public static void open(ServerPlayer player) {
         SimpleContainer inv = new SimpleContainer(54);
         Map<Integer, Consumer<ServerPlayer>> actions = new HashMap<>();
+        fillColoredBorder(inv);
 
         for (int i = 0; i < SHOP_SLOTS.length; i++) {
             int slot = SHOP_SLOTS[i];
             ShopCategory category = ShopModule.registry().atSlot(slot);
-            if (i == 0 && category == null) {
-                inv.setItem(slot, futureItem());
-                actions.put(slot, sp -> sp.sendSystemMessage(Component.literal("§eShop này chưa có gì. §7Sắp ra mắt!")));
-            } else if (category == null) {
+            if (category == null) {
                 inv.setItem(slot, futureItem());
                 actions.put(slot, sp -> sp.sendSystemMessage(Component.literal("§eShop này chưa có gì. §7Sắp ra mắt!")));
             } else if (!category.available()) {
@@ -56,7 +54,15 @@ public final class ShopHubGui {
     }
 
     private static ItemStack availableItem(ShopCategory category) {
-        return item(iconFor(category.icon()), "§a§l" + category.title(), lore(category.lore()));
+        String color = switch (category.id()) {
+            case "rank" -> "§b";
+            case "vip-rank" -> "§d";
+            case "auction-house" -> "§6";
+            case "kill-bounty" -> "§c";
+            case "normal-shop" -> "§a";
+            default -> "§e";
+        };
+        return item(iconFor(category.icon()), color + "§l" + category.title(), lore(category.lore()));
     }
 
     private static ItemStack unavailableItem(ShopCategory category) {
@@ -75,7 +81,41 @@ public final class ShopHubGui {
         if ("DIAMOND".equals(icon)) {
             return Items.DIAMOND;
         }
+        if ("EMERALD".equals(icon)) {
+            return Items.EMERALD;
+        }
+        if ("CHEST".equals(icon)) {
+            return Items.CHEST;
+        }
         return Items.CHEST;
+    }
+
+    private static void fillColoredBorder(SimpleContainer inv) {
+        ItemStack cyan = item(Items.CYAN_STAINED_GLASS_PANE, " ");
+        ItemStack purple = item(Items.PURPLE_STAINED_GLASS_PANE, " ");
+        ItemStack orange = item(Items.ORANGE_STAINED_GLASS_PANE, " ");
+        ItemStack red = item(Items.RED_STAINED_GLASS_PANE, " ");
+        ItemStack green = item(Items.GREEN_STAINED_GLASS_PANE, " ");
+        ItemStack gray = item(Items.GRAY_STAINED_GLASS_PANE, " ");
+
+        for (int slot = 0; slot < 54; slot++) {
+            boolean border = slot < 9 || slot >= 45 || slot % 9 == 0 || slot % 9 == 8;
+            if (!border) {
+                continue;
+            }
+            ItemStack pane = switch (slot) {
+                case 11, 12, 13, 14, 15, 20, 22, 24 -> slot == 11 || slot == 12 || slot == 13
+                        || slot == 14 || slot == 15 ? cyan : gray;
+                default -> switch ((slot / 9) % 6) {
+                    case 0 -> purple;
+                    case 1 -> orange;
+                    case 2 -> red;
+                    case 3 -> green;
+                    default -> gray;
+                };
+            };
+            inv.setItem(slot, pane);
+        }
     }
 
     private static String[] lore(List<String> lore) {

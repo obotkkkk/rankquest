@@ -78,11 +78,13 @@ public final class AuctionGui {
         inv.setItem(53,item(Items.ARROW,"§eTrang sau »","§7Trang "+Math.min(pages,p+1)+"/"+pages));
         inv.setItem(49,item(Items.BOOK,"§6Trang §e"+p+"§7/§e"+pages,"§7Tổng §f"+listings.size()+" vật phẩm"));
         inv.setItem(48,item(Items.CHEST,"§bKho Ender Chest","§7Dùng /ah claim"));
-        inv.setItem(50,item(Items.BARRIER,"§cĐóng","§7Thoát Auction House"));
+        inv.setItem(50,item(Items.ARROW,"§e« Cửa hàng","§7Quay lại /shop"));
+        inv.setItem(51,item(Items.BARRIER,"§cĐóng","§7Thoát Auction House"));
         actions.put(45,sp->open(sp,Math.max(1,p-1)));
         actions.put(53,sp->open(sp,Math.min(pages,p+1)));
         actions.put(48,sp->AuctionCommands.claim(sp));
-        actions.put(50,ServerPlayer::closeContainer);
+        actions.put(50,ShopHubGui::open);
+        actions.put(51,ServerPlayer::closeContainer);
         openMenu(player,inv,actions,"§6§lAUCTION HOUSE §8- §7"+listings.size()+" vật phẩm");
     }
 
@@ -114,8 +116,8 @@ public final class AuctionGui {
     }
 
     private static void fillBorder(SimpleContainer inv) {
-        ItemStack dark=item(Items.GRAY_STAINED_GLASS_PANE," ");
-        ItemStack light=item(Items.BLACK_STAINED_GLASS_PANE," ");
+        ItemStack dark=item(Items.YELLOW_STAINED_GLASS_PANE," ");
+        ItemStack light=item(Items.ORANGE_STAINED_GLASS_PANE," ");
         for(int slot=0;slot<54;slot++) {
             if(slot<9||slot>=45||slot%9==0||slot%9==8) inv.setItem(slot,slot%2==0?dark:light);
         }
