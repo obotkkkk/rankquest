@@ -65,7 +65,7 @@ public final class NormalShopGui {
         int from = (p - 1) * PER_PAGE;
         for (int i = 0; i < PER_PAGE && from + i < ids.size(); i++) {
             String id = ids.get(from + i);
-            BigDecimal price = items.get(id);
+            BigDecimal price = buyPrices.get(id);
             Item item = itemFromId(id);
             ItemStack stack = new ItemStack(item);
             stack.set(DataComponents.CUSTOM_NAME,
