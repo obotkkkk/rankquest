@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cửa hàng, bán item, đấu giá &amp; Kill Bounty — Wiki RankQuest</title>
+<meta name="description" content="Hướng dẫn /shop, /sell, /sellgui, Auction House /ah và treo thưởng Kill Bounty trong RankQuest.">
+<meta property="og:title" content="Cửa hàng, đấu giá &amp; truy sát — Wiki RankQuest">
+<meta property="og:description" content="Bán item, rao vật phẩm 7 ngày, mua bằng Point, treo bounty và nhận thưởng Kill Bounty.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://obotkkkk.github.io/rankquest/shop.html">
+<meta name="theme-color" content="#0f1115">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a href="thachdau.html">Thách đấu</a>
+    <a href="quest.html">Nhiệm vụ</a>
+    <a href="rank.html">Cấp bậc</a>
+    <a href="top.html">Xếp hạng</a>
+    <a href="truyna.html">Truy Nã</a>
+    <a class="active" href="shop.html">Cửa hàng</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Cửa hàng, bán item &amp; Kill Bounty</h1>
+  <p class="lead">Mở <code>/shop</code> để xem Shop VIP, Auction House và Kill Bounty.
+    Các giao dịch Point đều lưu trên server, dùng số thập phân chính xác và chống xử lý trùng.</p>
+
+  <h2>3 ô trong Shop Hub</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>1. Shop VIP</h3>
+      <p class="muted">Mua vé tạo cấp bậc riêng. Sau khi mua, vé xuất hiện trong kho/túi và
+        có thể chuột phải để nhập tên rank.</p>
+      <p><code>/shopvip</code></p>
+    </div>
+    <div class="card">
+      <h3>2. Auction House</h3>
+      <p class="muted">Rao bán một hoặc nhiều item cùng loại theo tổng giá Point. Người mua trả
+        tiền một lần; người bán nhận số tiền sau thuế.</p>
+      <p><code>/ah</code></p>
+    </div>
+    <div class="card">
+      <h3>3. Kill Bounty</h3>
+      <p class="muted">Treo thưởng để người chơi khác săn mục tiêu. Chỉ người hạ gục hợp lệ đầu
+        tiên mới nhận thưởng.</p>
+      <p><code>/bounty</code></p>
+    </div>
+  </div>
+
+  <h2>Rao bán item trong Auction House</h2>
+  <p>Giá nhập bằng Point có thể dùng dấu phẩy thập phân, ví dụ <code>23324,234422</code>.
+    Giá <code>[point]</code> trong lệnh là tổng giá của toàn bộ lô, không phải giá mỗi item.</p>
+  <pre><code>/ah sell &lt;point&gt; &lt;amount&gt;
+/ah sell 5000 16
+/ah</code></pre>
+  <ul class="tight">
+    <li>Cầm stack/item cần bán trên tay.</li>
+    <li><code>amount</code> không được lớn hơn số item đang cầm.</li>
+    <li>Một listing có thể chứa nhiều item cùng type/NBT.</li>
+    <li>Tối đa 5 listing đang hoạt động cho một người chơi.</li>
+    <li>Listing tồn tại tối đa 604800 giây uptime server. Thời gian không trôi khi server tắt.</li>
+    <li>Người bán không thể mua listing của chính mình.</li>
+    <li>Bản listing bị khóa trong lúc mua/hủy để tránh click trùng.</li>
+  </ul>
+
+  <h3>Mua, thuế và nhận vật phẩm</h3>
+  <table>
+    <thead>
+    <tr><th>Thao tác</th><th>Kết quả</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>Người mua có đủ Point</td><td>Listing chuyển sang SOLD; vật phẩm/số lượng được chuyển an toàn.</td></tr>
+    <tr><td>Thuế bán</td><td>5% tổng giá được cộng vào quỹ server dùng chung.</td></tr>
+    <tr><td>Người bán</td><td>Nhận tiền ngay: tổng giá trừ 5% thuế.</td></tr>
+    <tr><td>Không đủ Point</td><td>Không trừ Point và không thay đổi listing.</td></tr>
+    <tr><td>Listing hết hạn/hủy</td><td>Item được chuyển vào kho Ender Chest Auction của người bán.</td></tr>
+    </tbody>
+  </table>
+  <pre><code>/ah claim              nhận item hết hạn hoặc đã hủy
+/ah cancel &lt;listingId&gt;  hủy listing của chính bạn
+/ah                     xem listing và kho nhận item</code></pre>
+
+  <div class="note">
+    Mở <code>/ah</code> rồi click biểu tượng rương Ender Chest để mở/nhận vật phẩm đang chờ.
+    Nếu Ender Chest không đủ ô trống, phần còn lại vẫn được giữ trong kho AH để nhận lần sau.
+  </div>
+
+  <h2>Bán item thường trong Shop</h2>
+  <p>Cửa hàng thường có danh sách giá theo item registry id trong cấu hình server.
+    Chỉ item có giá mới được bán.</p>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Cách dùng</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/sell</code></td><td>Bán toàn bộ stack đang cầm trên tay chính.</td></tr>
+    <tr><td><code>/sellgui</code></td><td>Mở GUI để đặt item vào rồi xác nhận bán.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Quy tắc /sell</h3>
+  <ul class="tight">
+    <li>Item có giá cấu hình thì cộng đúng số Point thập phân và bỏ item khỏi tay/kho.</li>
+    <li>Item không có giá thì giữ nguyên trong tay/kho và báo không thể bán.</li>
+    <li>Nếu giao dịch Point thất bại, item không bị lấy mất.</li>
+    <li>Trong <code>/sellgui</code>, item không hợp lệ được trả lại; item hợp lệ mới được tính bán.</li>
+  </ul>
+
+  <h3>Bán Shulker Box</h3>
+  <p>Trong Shulker Box, chỉ item có giá mới được lấy ra và cộng Point.
+    Item không có giá được giữ nguyên trong Shulker.</p>
+  <ul class="tight">
+    <li>Shulker không được ghi lại vào túi nếu dữ liệu bên trong chưa được cập nhật thành công.</li>
+    <li>Chỉ ghi item ra/hư trong kho sau khi giao dịch Point đã hoàn tất.</li>
+    <li>Không mất item nếu inventory đầy hoặc transaction bị từ chối.</li>
+  </ul>
+
+  <h2>Kill Bounty / Treo thưởng truy sát</h2>
+  <p>Kill Bounty cho người chơi treo Point lên đầu mục tiêu. Người tạo ký quỹ Point trước;
+    Point không thể bị người khác lấy bằng giao dịch thông thường.</p>
+  <pre><code>/bounty &lt;player&gt; &lt;point&gt;
+/ah kill &lt;player&gt; &lt;point&gt;
+/bounty
+/bounty accept &lt;bountyId&gt;
+/bounty cancel &lt;bountyId&gt;</code></pre>
+
+  <h3>Tạo bounty</h3>
+  <ol>
+    <li>Chọn người chơi làm mục tiêu.</li>
+    <li>Nhập số Point thưởng.</li>
+    <li>Server trừ tiền ký quỹ ngay khỏi số dư người tạo.</li>
+    <li>Bounty hiển thị trong GUI và danh sách active trong 43200 giây uptime.</li>
+  </ol>
+  <div class="note warn">
+    Không thể treo bounty cho chính mình. Người tạo cũng không được nhận quest hoặc nhận thưởng
+    từ bounty do mình tạo.
+  </div>
+
+  <h3>Nhận nhiệm vụ bounty</h3>
+  <ul class="tight">
+    <li>Mở <code>/bounty</code>, chọn bounty đang active và nhận nhiệm vụ.</li>
+    <li>Người nhận không được là người tạo hoặc chính mục tiêu.</li>
+    <li>Bounty chỉ có một người hạ gục hợp lệ đầu tiên nhận toàn bộ phần thưởng.</li>
+    <li>GUI không hiển thị tên người treo bounty trong lobby/quest lore.</li>
+  </ul>
+
+  <h3>Hoàn thành, huỷ và hết hạn</h3>
+  <table>
+    <thead>
+    <tr><th>Tình huống</th><th>Điểm thưởng</th><th>Thuế</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>Người hạ gục hợp lệ</td><td>Nhận 94% nếu dùng mức thuế mặc định 6%</td><td>6% cộng quỹ server</td></tr>
+    <tr><td>Người tạo huỷ</td><td>Hoàn 100% số Point escrow</td><td>Không thu thuế</td></tr>
+    <tr><td>Đến 43200 giây uptime</td><td>Hoàn 100% số Point escrow</td><td>Không thu thuế</td></tr>
+    <tr><td>Bounty đã hoàn thành</td><td>Không cộng thưởng lần thứ hai</td><td>Đã ghi idempotency</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Các quy tắc bảo toàn</h2>
+  <ul class="tight">
+    <li>Point và item giao dịch qua DB transaction; crash/restart không được nhân đôi.</li>
+    <li>Listing/bounty có trạng thái và khóa xử lý để chống hai click cùng lúc.</li>
+    <li>Mỗi listing hoặc bounty chỉ được mua, huỷ, hoàn hoặc trao thưởng một lần.</li>
+    <li>Thuế Auction 5% và thuế Kill Bounty 6% cộng vào server bank dùng chung.</li>
+    <li>Restart không kéo dài uptime Auction/Bounty: thời gian chỉ trôi khi server đang bật.</li>
+  </ul>
+
+  <h2>Mẹo nhanh</h2>
+  <ul class="tight">
+    <li>Đặt giá Auction bằng tổng giá lô, ví dụ 16 diamond là 5000, không phải 5000 mỗi diamond.</li>
+    <li>Dùng <code>/ah claim</code> sau khi listing hết hạn hoặc bị hủy.</li>
+    <li>Kiểm tra tên mục tiêu kỹ trước khi tạo bounty.</li>
+    <li>Dùng dấu phẩy để nhập Point thập phân trong game: <code>500,25</code>.</li>
+  </ul>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>
