@@ -72,4 +72,14 @@ class SellTest {
         assertEquals(0, outcome.soldCount());
         assertEquals(before, inventory.get(0).count());
     }
+
+    @Test
+    void normalShopBuyConfigUsesExactDecimal() {
+        SellConfig config = config("{\"items\":{\"minecraft:diamond\":\"12.50\"},"
+                + "\"buy\":{\"minecraft:diamond\":\"50.00\",\"minecraft:cobblestone\":\"0.20\"}}");
+
+        assertEquals(0, new BigDecimal("50").compareTo(config.buyPriceFor("minecraft:diamond")));
+        assertEquals(0, new BigDecimal("0.20").compareTo(config.buyPriceFor("minecraft:cobblestone")));
+        assertEquals(2, config.buyPrices().size());
+    }
 }

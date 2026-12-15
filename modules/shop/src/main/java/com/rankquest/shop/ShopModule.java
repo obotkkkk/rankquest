@@ -48,7 +48,7 @@ public final class ShopModule implements ModInitializer {
                 AUCTION_CLOCK.setPersistedSeconds(persisted);
             } catch(Exception ignored) {}
         });
-        REGISTRY.register(new AuctionShopCategory());
+        // Auction/Bounty still registered only by direct commands, not occupied hub slots.
         BOUNTY_CLOCK = new BountyClock(0L);
         BOUNTY_ENGINE = new BountyEngine(BOUNTY_CLOCK);
         BOUNTY = new BountyRepository(RankQuestAPI.database(), BOUNTY_ENGINE);
@@ -59,7 +59,7 @@ public final class ShopModule implements ModInitializer {
                 BOUNTY_CLOCK.setPersistedSeconds(persisted);
             } catch (Exception ignored) {}
         });
-        REGISTRY.register(new BountyShopCategory());
+        REGISTRY.register(new NormalShopCategory());
         BountyCommands.register();
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, killer, killed, damageSource) -> {
             if (killer instanceof ServerPlayer killerPlayer && killed instanceof ServerPlayer killedPlayer

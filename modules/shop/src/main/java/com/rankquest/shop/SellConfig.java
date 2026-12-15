@@ -19,6 +19,7 @@ public final class SellConfig {
     private static final String RESOURCE = "/rankquest/shop/sell.json";
 
     private final Map<String, BigDecimal> prices = new LinkedHashMap<>();
+    private final Map<String, BigDecimal> buyPrices = new LinkedHashMap<>();
     private final Path file;
 
     public SellConfig(Path configDir) {
@@ -111,6 +112,29 @@ public final class SellConfig {
             prices.clear();
             prices.putAll(validated);
         }
+        Map<String, BigDecimal> validatedBuy = new LinkedHashMap<>();
+        JsonObject buyObject = object.has("buy") && object.get("buy").isJsonObject()
+                ? object.getAsJsonObject("buy")
+                : null;
+        if (buyObject != null) {
+            for (Map.Entry<String, JsonElement> entry : buyObject.entrySet()) {
+                String id = entry.getKey().trim().toLowerCase(Locale.ROOT);
+                if (!id.matches("[a-z0-9_.-]+:[a-z0-9/_.-]+") || !entry.getValue().isJsonPrimitive()) {
+                    throw new IllegalArgumentException("Mục mua không hợp lệ: " + entry.getKey());
+                }
+                try {
+                    BigDecimal price = new BigDecimal(entry.getValue().getAsString().trim());
+                    if (price.signum() < 0) throw new NumberFormatException("âm");
+                    validatedBuy.put(id, price.stripTrailingZeros());
+                } catch (RuntimeException e) {
+                    throw new IllegalArgumentException("Giá mua không hợp lệ cho " + entry.getKey());
+                }
+            }
+        }
+        synchronized (this) {
+            buyPrices.clear();
+            buyPrices.putAll(validatedBuy);
+        }
     }
 
     public synchronized BigDecimal priceFor(String registryId) {
@@ -120,5 +144,14 @@ public final class SellConfig {
 
     public synchronized int size() {
         return prices.size();
+    }
+
+    public synchronized BigDecimal buyPriceFor(String registryId) {
+        if (registryId == null) return null;
+        return buyPrices.get(registryId.trim().toLowerCase(Locale.ROOT));
+    }
+
+    public synchronized java.util.Map<String, BigDecimal> buyPrices() {
+        return java.util.Map.copyOf(buyPrices);
     }
 }

@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.7.0**. Each artifact has its own GitHub
+The current source version is **1.7.1**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
@@ -40,6 +40,7 @@ decimal input, for example `23324,234422`. Supported player/admin commands inclu
 Shop commands:
 
 - `/shop` - mở hub 3 shop.
+- Ô 11 Shop VIP, ô 13 Shop vật phẩm thường bằng Point, ô 15 Sắp ra mắt.
 - `/sell` và `/sellgui` - bán item bằng Point.
 - `/ah` - Auction House; `/ah sell [point] [amount]`, `/ah claim`, `/ah cancel [id]`.
 - `/bounty` hoặc `/ah kill [player] [point]` - treo, nhận và huỷ Kill Bounty.

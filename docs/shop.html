@@ -29,8 +29,8 @@
 </header>
 
 <main>
-  <h1>Cửa hàng, bán item &amp; Kill Bounty</h1>
-  <p class="lead">Mở <code>/shop</code> để xem Shop VIP, Auction House và Kill Bounty.
+  <h1>Cửa hàng &amp; đấu giá</h1>
+  <p class="lead">Mở <code>/shop</code> để xem Shop VIP, cửa hàng vật phẩm thường và ô tiếp theo.
     Các giao dịch Point đều lưu trên server, dùng số thập phân chính xác và chống xử lý trùng.</p>
 
   <h2>3 ô trong Shop Hub</h2>
@@ -42,18 +42,37 @@
       <p><code>/shopvip</code></p>
     </div>
     <div class="card">
-      <h3>2. Auction House</h3>
-      <p class="muted">Rao bán một hoặc nhiều item cùng loại theo tổng giá Point. Người mua trả
-        tiền một lần; người bán nhận số tiền sau thuế.</p>
-      <p><code>/ah</code></p>
+      <h3>2. Cửa hàng vật phẩm thường</h3>
+      <p class="muted">Mua item bằng Point từ danh sách cấu hình. Vật phẩm vào túi ngay;
+        có thể mua bằng điểm thập phân chính xác.</p>
+      <p><code>/shop</code> → ô này · <code>/sell</code> · <code>/sellgui</code></p>
     </div>
     <div class="card">
-      <h3>3. Kill Bounty</h3>
-      <p class="muted">Treo thưởng để người chơi khác săn mục tiêu. Chỉ người hạ gục hợp lệ đầu
-        tiên mới nhận thưởng.</p>
-      <p><code>/bounty</code></p>
+      <h3>3. Sắp ra mắt</h3>
+      <p class="muted">Ô dành cho tính năng cửa hàng mới. Hiện hiển thị vật phẩm xám
+        và không mở giao diện nào.</p>
+      <p><code>Sắp ra mắt</code></p>
     </div>
   </div>
+
+  <h2>Mua vật phẩm trong cửa hàng thường</h2>
+  <p>Danh sách vật phẩm và giá mua được cấu hình trong
+    <code>config/rankquest/shop/sell.json</code>, mục <code>buy</code>.
+    Giá có thể là số thập phân; không làm tròn sai lệch.</p>
+  <table>
+    <thead><tr><th>Thao tác</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Mở shop và click vật phẩm</td><td>Mở xác nhận mua 1 vật phẩm.</td></tr>
+      <tr><td>Xác nhận đủ Point</td><td>Trừ Point và thêm 1 item vào inventory.</td></tr>
+      <tr><td>Không đủ Point</td><td>Không trừ Point, không nhận item.</td></tr>
+      <tr><td>Inventory đầy</td><td>Item rơi xuống đất thay vì mất.</td></tr>
+      <tr><td>Click trùng/gửi nhanh</td><td>Chỉ xử lý một giao dịch cùng vật phẩm/player.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Bán item trong cửa hàng thường</h2>
+  <p>Giá bán được cấu hình trong mục <code>items</code> cùng file.
+    <code>/sell</code> bán stack đang cầm; <code>/sellgui</code> bán nhiều item trong GUI.</p>
 
   <h2>Rao bán item trong Auction House</h2>
   <p>Giá nhập bằng Point có thể dùng dấu phẩy thập phân, ví dụ <code>23324,234422</code>.

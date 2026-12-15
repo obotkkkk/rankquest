@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1
+
+- `/shop` giờ có Shop VIP ở ô 11, Shop vật phẩm thường ở ô 13.
+- Thêm cửa hàng mua vật phẩm bằng Point thập phân chính xác.
+- `/sell` và `/sellgui` thuộc Shop vật phẩm thường.
+- Ô 15 đổi thành “Sắp ra mắt”.
+- Auction House và Kill Bounty vẫn truy cập bằng `/ah` và `/bounty`.
+
 ## 1.7.0
 
 - Thêm Auction House, Kill Bounty và `/sell`, `/sellgui` trong module shop.

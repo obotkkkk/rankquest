@@ -11,5 +11,17 @@
     "minecraft:cobblestone": "0.05",
     "minecraft:oak_log": "0.20",
     "minecraft:wheat": "0.10"
+  },
+  "buy": {
+    "minecraft:cobblestone": "0.20",
+    "minecraft:oak_log": "1.00",
+    "minecraft:coal": "1.00",
+    "minecraft:copper_ingot": "2.50",
+    "minecraft:iron_ingot": "5.00",
+    "minecraft:gold_ingot": "12.00",
+    "minecraft:diamond": "50.00",
+    "minecraft:emerald": "40.00",
+    "minecraft:wheat": "0.50",
+    "minecraft:netherite_ingot": "500.00"
   }
 }
