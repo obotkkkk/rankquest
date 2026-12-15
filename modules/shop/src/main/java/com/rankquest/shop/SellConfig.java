@@ -1,0 +1,124 @@
+package com.rankquest.shop;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+public final class SellConfig {
+    public static final int SCHEMA_VERSION = 1;
+    private static final String RESOURCE = "/rankquest/shop/sell.json";
+
+    private final Map<String, BigDecimal> prices = new LinkedHashMap<>();
+    private final Path file;
+
+    public SellConfig(Path configDir) {
+        this.file = configDir.resolve("shop").resolve("sell.json");
+        reload();
+    }
+
+    public SellConfig() {
+        this.file = null;
+        try (InputStream in = SellConfig.class.getResourceAsStream(RESOURCE)) {
+            if (in == null) throw new IOException("Missing sell.json resource");
+            parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Không đọc được cấu hình bán vật phẩm", e);
+        }
+    }
+
+    public static SellConfig fromJson(String json) {
+        SellConfig config = new SellConfig(true);
+        config.parse(json);
+        return config;
+    }
+
+    private SellConfig(boolean bypass) {
+        this.file = null;
+    }
+
+    public Path file() {
+        return file;
+    }
+
+    public synchronized void reload() {
+        prices.clear();
+        if (file != null) {
+            try {
+                Files.createDirectories(file.getParent());
+                if (Files.notExists(file)) copyDefaults();
+                parse(Files.readString(file, StandardCharsets.UTF_8));
+                return;
+            } catch (Exception e) {
+                try {
+                    copyDefaults();
+                    parse(Files.readString(file, StandardCharsets.UTF_8));
+                    return;
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        throw new IllegalArgumentException("Không đọc được cấu hình shop/sell.json");
+    }
+
+    private void copyDefaults() throws IOException {
+        try (InputStream in = SellConfig.class.getResourceAsStream(RESOURCE)) {
+            if (in == null) throw new IOException("Missing sell.json resource");
+            Files.write(file, in.readAllBytes());
+        }
+    }
+
+    private void parse(String json) {
+        JsonElement root = JsonParser.parseString(json);
+        if (!root.isJsonObject()) throw new IllegalArgumentException("sell.json phải là JSON object");
+        JsonObject object = root.getAsJsonObject();
+        JsonObject priceObject;
+        if (object.has("items") && object.get("items").isJsonObject()) {
+            priceObject = object.getAsJsonObject("items");
+        } else if (object.has("prices") && object.get("prices").isJsonObject()) {
+            priceObject = object.getAsJsonObject("prices");
+        } else {
+            priceObject = object;
+        }
+        Map<String, BigDecimal> validated = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : priceObject.entrySet()) {
+            if ("schemaVersion".equals(entry.getKey()) || "version".equals(entry.getKey())) continue;
+            if (!entry.getValue().isJsonPrimitive()) {
+                throw new IllegalArgumentException("Giá của " + entry.getKey() + " phải là số thập phân");
+            }
+            String id = entry.getKey().trim().toLowerCase(Locale.ROOT);
+            if (!id.matches("[a-z0-9_.-]+:[a-z0-9/_.-]+")) {
+                throw new IllegalArgumentException("Registry id không hợp lệ: " + entry.getKey());
+            }
+            try {
+                BigDecimal price = new BigDecimal(entry.getValue().getAsString().trim());
+                if (price.signum() < 0) throw new NumberFormatException("âm");
+                validated.put(id, price.stripTrailingZeros());
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Giá không hợp lệ cho " + entry.getKey());
+            }
+        }
+        synchronized (this) {
+            prices.clear();
+            prices.putAll(validated);
+        }
+    }
+
+    public synchronized BigDecimal priceFor(String registryId) {
+        if (registryId == null) return null;
+        return prices.get(registryId.trim().toLowerCase(Locale.ROOT));
+    }
+
+    public synchronized int size() {
+        return prices.size();
+    }
+}

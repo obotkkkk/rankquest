@@ -1,5 +1,6 @@
 package com.rankquest.quest;
 
+import com.rankquest.util.NameKey;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,9 +28,22 @@ public final class QuestEvents {
     private static final Map<String, double[]> LAST_POS = new ConcurrentHashMap<>();
     private static final Map<String, Integer> PENDING_MOVE = new ConcurrentHashMap<>();
     private static final Map<String, Integer> PENDING_JUMP = new ConcurrentHashMap<>();
+    private static final Map<String, Double> MOVE_ACCUMULATOR = new ConcurrentHashMap<>();
     private static int tickCounter;
 
     private QuestEvents() {
+    }
+
+    public static int accumulateMove(String name, double distance) {
+        if (name == null || distance <= 0.0) {
+            return 0;
+        }
+        double accumulated = MOVE_ACCUMULATOR.merge(NameKey.of(name), distance, Double::sum);
+        int wholeBlocks = (int) accumulated;
+        if (wholeBlocks > 0) {
+            MOVE_ACCUMULATOR.put(NameKey.of(name), accumulated - wholeBlocks);
+        }
+        return wholeBlocks;
     }
 
     public static void register() {
@@ -72,6 +86,7 @@ public final class QuestEvents {
     public static void tick(MinecraftServer server) {
         tickCounter++;
         boolean flush = tickCounter % FLUSH_TICKS == 0;
+        boolean sample = tickCounter % 5 == 0;
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             String name = player.getName().getString();
@@ -81,14 +96,14 @@ public final class QuestEvents {
             if (last == null) {
                 LAST_POS.put(name, new double[]{x, z});
             } else {
-                double dx = x - last[0];
-                double dz = z - last[1];
-                double dist = Math.sqrt(dx * dx + dz * dz);
-                // bo qua teleport / portal / xe
-                if (dist > 0.0 && dist < 16.0 && !player.isPassenger()) {
-                    int blocks = (int) dist;
-                    if (blocks > 0) {
-                        PENDING_MOVE.merge(name, blocks, Integer::sum);
+                if (sample) {
+                    double dx = x - last[0];
+                    double dz = z - last[1];
+                    double dist = Math.sqrt(dx * dx + dz * dz);
+                    // bo qua teleport / portal / xe
+                    if (dist > 0.0 && dist < 16.0 && !player.isPassenger()) {
+                        int blocks = accumulateMove(name, dist);
+                        if (blocks > 0) PENDING_MOVE.merge(name, blocks, Integer::sum);
                     }
                 }
                 last[0] = x;
@@ -132,5 +147,7 @@ public final class QuestEvents {
             manager.addProgress(name, QuestType.JUMP, JUMP_TARGET, jump);
         }
         LAST_POS.remove(name);
+        MOVE_ACCUMULATOR.remove(name);
+        manager.flushProgress(name);
     }
 }

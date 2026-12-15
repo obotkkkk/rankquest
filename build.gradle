@@ -23,6 +23,9 @@ subprojects {
         if (project.name != 'rankquest-core') {
             implementation project(':rankquest-core')
         }
+        if (project.name == 'rankquest-shop') {
+            implementation project(':rankquest-rank')
+        }
 
         testImplementation platform('org.junit:junit-bom:5.11.4')
         testImplementation 'org.junit.jupiter:junit-jupiter'

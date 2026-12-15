@@ -80,7 +80,9 @@ public final class TruyNaModule implements ModInitializer {
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             // GUI cap nhat moi giay (chi khi co nguoi mo /truyna)
-            TruynaGui.tick();
+            if (server.getTickCount() % 20 == 0) {
+                TruynaGui.tick();
+            }
 
             if (server.getTickCount() % 20 != 0 || !RankQuestAPI.isReady()) {
                 return;

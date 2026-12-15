@@ -45,6 +45,32 @@ class TaiXiuRepositoryTest {
     }
 
     @Test
+    void migrationTaixiuBankKhongLap(@TempDir Path dir) throws Exception {
+        DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
+        db.init();
+        try {
+            TaiXiuRepository repository = readyRepository(db);
+            db.sync(() -> {
+                try (PreparedStatement ps = db.connection().prepareStatement(
+                        "INSERT INTO taixiu_bank(id,balance) VALUES(1,12345)")) {
+                    ps.executeUpdate();
+                }
+                return null;
+            });
+
+            assertTrue(db.sync(repository::migrateLegacyBankToServerBank));
+            assertFalse(db.sync(repository::migrateLegacyBankToServerBank));
+            assertEquals(12345, db.sync(() -> scalarInt(db,
+                    "SELECT CAST(balance_decimal AS INTEGER) FROM server_bank WHERE id=1")));
+            assertEquals(1, db.sync(() -> scalarInt(db,
+                    "SELECT COUNT(*) FROM server_bank_transaction "
+                            + "WHERE idempotency_key='taixiu:migration:server-bank:v1'")));
+        } finally {
+            db.close();
+        }
+    }
+
+    @Test
     void jdbcRepositoryPersistsFeatureRowsAndBankLedger(@TempDir Path dir) throws Exception {
         DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
         db.init();
@@ -86,7 +112,7 @@ class TaiXiuRepositoryTest {
                 assertEquals(sessionId, outbox.sessionId());
                 assertEquals(0, outbox.attempts());
                 assertEquals(2, scalarInt(db,
-                        "SELECT COUNT(*) FROM taixiu_bank_log"));
+                        "SELECT COUNT(*) FROM server_bank_log"));
                 return null;
             });
         } finally {

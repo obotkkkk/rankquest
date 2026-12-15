@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Module TOP: dem kill (player PC/Bedrock, khong tinh bot) + khoi da dao,
@@ -161,13 +162,15 @@ public final class TopModule implements ModInitializer {
             PlacedBlocks.purge();
         }
         long now = System.currentTimeMillis();
-        if (now - lastRefresh >= refreshMs()) {
+        if (server.getTickCount() % 20 == 0 && now - lastRefresh >= refreshMs()) {
             refresh();
         }
-        String today = LocalDate.now(ZONE).toString();
-        if (!today.equals(lastAwardDay)) {
-            lastAwardDay = today;
-            awardDaily(today);
+        if (server.getTickCount() % 20 == 0) {
+            String today = LocalDate.now(ZONE).toString();
+            if (!today.equals(lastAwardDay)) {
+                lastAwardDay = today;
+                awardDaily(today);
+            }
         }
     }
 
@@ -177,14 +180,22 @@ public final class TopModule implements ModInitializer {
         lastRefresh = System.currentTimeMillis();
         TopStats s = stats == null ? new TopStats(RankQuestAPI.database()) : stats;
         stats = s;
-        for (String category : CATEGORIES) {
-            CACHE.put(category, s.top(category, 3));
-        }
-        syncRanks(false);
+        s.snapshotAsync(snapshot -> {
+            for (String category : CATEGORIES) {
+                CACHE.put(category, snapshot.tops().getOrDefault(category, List.of()));
+            }
+            syncRanksFromSnapshot(snapshot.holders(), false);
+        });
     }
 
     /** Dong bo rank top theo bang hien tai (ai vao top 3 la co rank ngay). */
     private static void syncRanks(boolean broadcast) {
+        stats().snapshotAsync(snapshot -> {
+            syncRanksFromSnapshot(snapshot.holders(), broadcast);
+        });
+    }
+
+    private static void syncRanksFromSnapshot(Map<String, String> holders, boolean broadcast) {
         var server = RankQuestAPI.server();
         if (!RankQuestAPI.hasTopRankHook()) {
             return;
@@ -197,7 +208,7 @@ public final class TopModule implements ModInitializer {
             }
             // ai roi khoi top 3 -> thu rank
             for (int pos = 1; pos <= 3; pos++) {
-                String oldHolder = stats().holder(category, pos);
+                String oldHolder = holders.get(category + ":" + pos);
                 if (oldHolder != null && !newNames.contains(NameKey.of(oldHolder))) {
                     revokeRank(oldHolder, category);
                     stats().setHolder(category, pos, null);
@@ -206,7 +217,7 @@ public final class TopModule implements ModInitializer {
             // ai dang trong top 3 -> cap rank
             for (int pos = 1; pos <= 3 && pos <= top.size(); pos++) {
                 String newHolder = top.get(pos - 1).name();
-                String oldHolder = stats().holder(category, pos);
+                String oldHolder = holders.get(category + ":" + pos);
                 boolean changed = oldHolder == null || !NameKey.of(oldHolder).equals(NameKey.of(newHolder));
                 if (changed) {
                     stats().setHolder(category, pos, newHolder);
@@ -227,21 +238,24 @@ public final class TopModule implements ModInitializer {
             LOGGER.warn("[RankQuest] module rank chua san sang, bo qua trao thuong top {}", day);
             return;
         }
-        syncRanks(true);
-        for (String category : CATEGORIES) {
-            List<TopStats.Entry> top = CACHE.getOrDefault(category, List.of());
-            for (int pos = 1; pos <= 3 && pos <= top.size(); pos++) {
-                String holder = top.get(pos - 1).name();
-                int points = TopConfig.get().pointsFor(pos);
-                if (points <= 0 || stats().awarded(day, category, pos)) {
-                    continue;
-                }
-                stats().recordAward(day, category, pos, holder, points);
-                awardPoints(holder, points, category + ":" + day + ":" + pos);
-                broadcast(RankQuestAPI.server(), "§6[TOP] §f" + holder + " §7nhận §e" + points
-                        + " Point §7(top " + pos + " " + categoryLabel(category) + ")");
+        stats().snapshotAsync(snapshot -> {
+            for (String category : CATEGORIES) {
+                CACHE.put(category, snapshot.tops().getOrDefault(category, List.of()));
             }
-        }
+            syncRanksFromSnapshot(snapshot.holders(), true);
+            for (String category : CATEGORIES) {
+                List<TopStats.Entry> top = snapshot.tops().getOrDefault(category, List.of());
+                for (int pos = 1; pos <= 3 && pos <= top.size(); pos++) {
+                    String holder = top.get(pos - 1).name();
+                    int points = TopConfig.get().pointsFor(pos);
+                    if (points <= 0) {
+                        continue;
+                    }
+                    stats().recordAward(day, category, pos, holder, points);
+                    awardPoints(holder, points, category + ":" + day + ":" + pos);
+                }
+            }
+        });
     }
 
     private static void grantRank(String playerName, String category, int pos) {
@@ -272,11 +286,12 @@ public final class TopModule implements ModInitializer {
     }
 
     private static void awardPoints(String playerName, int points, String key) {
-        try {
-            RankQuestAPI.economy().addSync(NameKey.of(playerName), points, "top.daily", key, "server");
-        } catch (RuntimeException e) {
-            LOGGER.error("[RankQuest] loi trao Point top cho {}: {}", playerName, e.toString());
-        }
+        RankQuestAPI.economy().addAsync(NameKey.of(playerName), points, "top.daily", key, "server",
+                result -> {
+                    if (!result.ok()) {
+                        LOGGER.error("[RankQuest] loi trao Point top cho {}: {}", playerName, result.error());
+                    }
+                });
     }
 
     // ---------------- lenh ----------------

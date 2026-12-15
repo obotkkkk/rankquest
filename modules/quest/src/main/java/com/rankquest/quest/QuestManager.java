@@ -21,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
@@ -60,6 +61,10 @@ public final class QuestManager {
     private final QuestTemplates templates;
     private final Random random = new Random();
     private final java.nio.file.Path exportDir;
+    private final ConcurrentHashMap<ProgressKey, Integer> progressBuffer = new ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicBoolean progressFlushScheduled =
+            new java.util.concurrent.atomic.AtomicBoolean();
+    private record ProgressKey(String name, QuestType type, String target) {}
 
     public QuestManager(DatabaseManager db, EconomyManager economy, QuestTemplates templates) {
         this.db = db;
@@ -579,11 +584,58 @@ public final class QuestManager {
             return;
         }
         String normalizedTarget = target.contains(":") ? target : "minecraft:" + target;
-        db.async("quest.progress", () -> {
+        progressBuffer.merge(new ProgressKey(name, type, normalizedTarget), delta, Integer::sum);
+        if (progressFlushScheduled.compareAndSet(false, true)) {
+            db.async("quest.progress.flush.coalesced", () -> {
+                progressFlushScheduled.set(false);
+                flushProgress();
+            });
+        }
+    }
+
+    /** Gộp và flush tiến độ toàn server thành một task DB. */
+    public void flushProgress() {
+        if (progressBuffer.isEmpty()) {
+            return;
+        }
+        java.util.Map<ProgressKey, Integer> batch = new java.util.LinkedHashMap<>();
+        progressBuffer.entrySet().removeIf(entry -> {
+            batch.put(entry.getKey(), entry.getValue());
+            return true;
+        });
+        db.async("quest.progress.flush", () -> {
             try {
-                progressLocked(name, type, normalizedTarget, delta);
+                for (var entry : batch.entrySet()) {
+                    ProgressKey key = entry.getKey();
+                    progressLocked(key.name(), key.type(), key.target(), entry.getValue());
+                }
             } catch (SQLException e) {
-                LOGGER.error("[RankQuest] loi cap nhat tien do nhiem vu: {}", e.toString());
+                LOGGER.error("[RankQuest] loi flush tien do nhiem vu: {}", e.toString());
+            }
+        });
+    }
+
+    public void flushProgress(String playerName) {
+        String name = NameKey.of(playerName);
+        java.util.Map<ProgressKey, Integer> batch = new java.util.LinkedHashMap<>();
+        progressBuffer.entrySet().removeIf(entry -> {
+            if (entry.getKey().name().equals(name)) {
+                batch.put(entry.getKey(), entry.getValue());
+                return true;
+            }
+            return false;
+        });
+        if (batch.isEmpty()) {
+            return;
+        }
+        db.async("quest.progress.flush." + name, () -> {
+            try {
+                for (var entry : batch.entrySet()) {
+                    ProgressKey key = entry.getKey();
+                    progressLocked(key.name(), key.type(), key.target(), entry.getValue());
+                }
+            } catch (SQLException e) {
+                LOGGER.error("[RankQuest] loi flush tien do nhiem vu cho {}: {}", name, e.toString());
             }
         });
     }

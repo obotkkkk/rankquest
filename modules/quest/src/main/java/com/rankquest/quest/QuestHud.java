@@ -19,6 +19,7 @@ public final class QuestHud {
 
     private static final Map<String, Map<String, ServerBossEvent>> BARS = new ConcurrentHashMap<>();
     private static final Map<String, Map<String, Long>> LAST_UPDATE = new ConcurrentHashMap<>();
+    private static final Map<String, Map<String, String>> LAST_TITLE = new ConcurrentHashMap<>();
 
     private QuestHud() {
     }
@@ -34,15 +35,26 @@ public final class QuestHud {
 
         ServerBossEvent bar = bars.get(questId);
         boolean fresh = false;
+        String title = title(diff, describe, progress, required);
+        float ratio = required <= 0 ? 0f : Math.min(1f, (float) progress / (float) required);
+        Map<String, String> titles = LAST_TITLE.computeIfAbsent(name, k -> new ConcurrentHashMap<>());
+        String previousTitle = titles.get(questId);
+        long now = System.currentTimeMillis();
+        Long previousUpdate = LAST_UPDATE.computeIfAbsent(name, k -> new ConcurrentHashMap<>()).get(questId);
+        if (!fresh && previousTitle != null && title.equals(previousTitle)
+                && previousUpdate != null && now - previousUpdate < 250L) {
+            return;
+        }
         if (bar == null) {
-            bar = new ServerBossEvent(Component.literal(title(diff, describe, progress, required)),
+            bar = new ServerBossEvent(Component.literal(title),
                     colorOf(diff), BossEvent.BossBarOverlay.PROGRESS);
             bars.put(questId, bar);
             fresh = true;
         } else {
-            bar.setName(Component.literal(title(diff, describe, progress, required)));
+            if (!title.equals(previousTitle)) {
+                bar.setName(Component.literal(title));
+            }
         }
-        float ratio = required <= 0 ? 0f : Math.min(1f, (float) progress / (float) required);
         bar.setProgress(ratio);
         if (ratio >= 1f) {
             bar.setColor(BossEvent.BossBarColor.GREEN);
@@ -50,6 +62,7 @@ public final class QuestHud {
         if (fresh) {
             bar.addPlayer(player);
         }
+        titles.put(questId, title);
         LAST_UPDATE.computeIfAbsent(name, k -> new ConcurrentHashMap<>())
                 .put(questId, System.currentTimeMillis());
     }

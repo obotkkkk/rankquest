@@ -75,27 +75,39 @@ public final class AbilityTicker {
             switch (id) {
                 case "sneak_invisibility" -> {
                     if (player.isShiftKeyDown()) {
-                        player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, false, false, false));
+                        ensureEffect(player, MobEffects.INVISIBILITY, 60, 0);
                     }
                 }
                 case "night_vision" ->
-                        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, false, false, false));
+                    ensureEffect(player, MobEffects.NIGHT_VISION, 400, 0);
                 case "speed_1" ->
-                        player.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 0, false, false, false));
+                    ensureEffect(player, MobEffects.SPEED, 60, 0);
                 case "speed_2" ->
-                        player.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 1, false, false, false));
+                    ensureEffect(player, MobEffects.SPEED, 60, 1);
                 case "haste_1" ->
-                        player.addEffect(new MobEffectInstance(MobEffects.HASTE, 60, 0, false, false, false));
+                    ensureEffect(player, MobEffects.HASTE, 60, 0);
                 case "water_breathing" ->
-                        player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 300, 0, false, false, false));
+                    ensureEffect(player, MobEffects.WATER_BREATHING, 300, 0);
                 case "fire_resistance" ->
-                        player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 300, 0, false, false, false));
+                    ensureEffect(player, MobEffects.FIRE_RESISTANCE, 300, 0);
                 case "regen_1" ->
-                        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0, false, false, false));
+                    ensureEffect(player, MobEffects.REGENERATION, 100, 0);
                 default -> {
                     // ability chua ho tro -> bo qua
                 }
             }
+
         }
+    }
+
+    private static void ensureEffect(ServerPlayer player,
+                                     net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect,
+                                     int duration, int amplifier) {
+        MobEffectInstance current = player.getEffect(effect);
+        if (current != null && current.getDuration() > duration / 2
+                && current.getAmplifier() == amplifier) {
+            return;
+        }
+        player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, false, false));
     }
 }

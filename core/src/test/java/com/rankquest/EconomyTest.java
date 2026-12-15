@@ -5,10 +5,12 @@ import com.rankquest.economy.EconomyManager;
 import com.rankquest.api.RankQuestAPI;
 import com.rankquest.config.ConfigManager;
 import com.rankquest.permission.PermissionManager;
+import com.rankquest.util.PointAmount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.math.BigDecimal;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -21,6 +23,20 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EconomyTest {
+
+    @Test
+    void pointThapPhanGiuNguyenGiaTri(@TempDir Path dir) {
+        EconomyManager eco = open(dir);
+        BigDecimal input = PointAmount.parse("23324,234422");
+        var add = eco.addDecimalSync("Decimal", input, "test.decimal", "decimal:test", "test");
+        assertTrue(add.ok());
+        assertEquals(input, eco.balanceDecimalSync("Decimal"));
+
+        var minus = eco.subtractDecimalSync("Decimal", PointAmount.parse("324,234422"),
+                "test.decimal", "decimal:subtract", "test");
+        assertTrue(minus.ok());
+        assertEquals(PointAmount.parse("23000"), eco.balanceDecimalSync("Decimal"));
+    }
 
     private static EconomyManager open(Path dir) {
         DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));

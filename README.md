@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.4.0**. Each artifact has its own GitHub
+The current source version is **1.7.0**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
@@ -16,6 +16,7 @@ Release and downloadable JAR:
 | `rankquest-top` | Player statistics and leaderboards | [Top 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-top-v1.2.0) (unchanged) |
 | `rankquest-cosmetic` | Server-side cosmetics | [Cosmetic 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-cosmetic-v1.2.0) (unchanged) |
 | `rankquest-truyna` | Player bounty feature | [Truy Nã 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-truyna-v1.2.0) (unchanged) |
+| `rankquest-shop` | Shop hub and VIP rank shop | Source build |
 | `rankquest-taixiu` | Point-based Tài Xỉu game with a stable countdown bar, hidden-by-default seed, and optional webhooks | [Tài Xỉu 1.4.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-taixiu-v1.4.0) |
 
 Download the JAR and README asset from each release. Put the core JAR and the
@@ -31,3 +32,15 @@ RankQuest Core; Tài Xỉu requires core 1.1.0 or newer.
 Core source is in `core/`; optional feature projects are in `modules/`. Gradle
 includes a feature project when its directory is present. See [CORE.md](CORE.md),
 [SPEC.md](SPEC.md), and [TEST.md](TEST.md) for additional project documentation.
+
+Point amounts use exact decimal values. Enter Point with a comma for Vietnamese
+decimal input, for example `23324,234422`. Supported player/admin commands include
+`/balance`, `/me`, `/pay`, `/rq admin give`, `/rq admin take`, and `/rq admin set`.
+
+Shop commands:
+
+- `/shop` - mở hub 3 shop.
+- `/sell` và `/sellgui` - bán item bằng Point.
+- `/ah` - Auction House; `/ah sell [point] [amount]`, `/ah claim`, `/ah cancel [id]`.
+- `/bounty` hoặc `/ah kill [player] [point]` - treo, nhận và huỷ Kill Bounty.
+- `/rq bank xem|them|rut|dat [point]` - quỹ server dùng chung, chỉ admin.

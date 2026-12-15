@@ -32,6 +32,8 @@ public final class ConfigManager {
     private Config config = new Config();
     private final Set<String> adminKeys = new LinkedHashSet<>();
     private final Set<String> botKeys = new LinkedHashSet<>();
+    private volatile Set<String> adminSnapshot = Set.of();
+    private volatile Set<String> botSnapshot = Set.of();
 
     public ConfigManager(Path configDir) {
         this.configDir = configDir;
@@ -120,6 +122,8 @@ public final class ConfigManager {
         adminKeys.addAll(config.admin.ten_admin);
         botKeys.clear();
         botKeys.addAll(config.bot.ds_bot);
+        adminSnapshot = Set.copyOf(adminKeys);
+        botSnapshot = Set.copyOf(botKeys);
     }
 
     private void backupBroken() {
@@ -132,12 +136,12 @@ public final class ConfigManager {
         }
     }
 
-    public synchronized boolean isAdminName(String playerName) {
-        return adminKeys.contains(NameKey.of(playerName));
+    public boolean isAdminName(String playerName) {
+        return adminSnapshot.contains(NameKey.of(playerName));
     }
 
-    public synchronized boolean isBotName(String playerName) {
-        return botKeys.contains(NameKey.of(playerName));
+    public boolean isBotName(String playerName) {
+        return botSnapshot.contains(NameKey.of(playerName));
     }
 
     public synchronized int adminCount() {

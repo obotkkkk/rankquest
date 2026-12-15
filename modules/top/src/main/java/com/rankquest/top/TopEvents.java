@@ -71,7 +71,7 @@ public final class TopEvents {
         }
 
         // chi tinh block tu nhien
-        String key = PlacedBlocks.key(level.dimension().identifier().toString(),
+        long key = PlacedBlocks.key(level.dimension().identifier().toString(),
                 pos.getX(), pos.getY(), pos.getZ());
         if (PlacedBlocks.isPlaced(key)) {
             PlacedBlocks.forget(key);

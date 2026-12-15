@@ -67,6 +67,9 @@ public final class RankQuestQuest implements ModInitializer {
             if (server.getTickCount() % 20 == 0) {
                 QuestHud.tick();
             }
+            if (server.getTickCount() % 100 == 0) {
+                manager().flushProgress();
+            }
 
             // sang ngay moi (00:00 gio VN) -> reset nhiem vu
             String day = QuestManager.today();

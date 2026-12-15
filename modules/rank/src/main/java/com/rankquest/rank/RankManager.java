@@ -43,6 +43,10 @@ public final class RankManager {
     /** Cache ability (AbilityTicker hoi moi giay/nguoi, khong cache se query DB lien tuc). */
     private final java.util.Map<String, java.util.List<String>> abilityCache =
             new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<String, String> activeRankCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Set<String> loading =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Tran so muc cache de RAM khong phinh khi server chay lau / nhieu nick. */
     private static final int CACHE_MAX = 2048;
 
@@ -64,6 +68,38 @@ public final class RankManager {
 
     public CustomRanks customRanks() {
         return customRanks;
+    }
+
+    public record RankSnapshot(String activeId, int balance, java.util.Set<String> owned) {}
+
+    public void rankSnapshotAsync(String playerName, java.util.function.Consumer<RankSnapshot> callback) {
+        String name = NameKey.of(playerName);
+        db.async("rank.gui.snapshot." + name, () -> {
+            String active = null;
+            int balance = economy.balanceSyncOnDbThread(name);
+            java.util.Set<String> owned = java.util.concurrent.ConcurrentHashMap.newKeySet();
+            try (PreparedStatement ps = db.connection().prepareStatement(
+                    "SELECT rank_id FROM player_ranks WHERE player_name = ?")) {
+                ps.setString(1, name);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) owned.add(rs.getString(1));
+                }
+            } catch (SQLException e) {
+                LOGGER.warn("[RankQuest] loi doc snapshot GUI rank cho {}: {}", name, e.toString());
+            }
+            try (PreparedStatement ps = db.connection().prepareStatement(
+                    "SELECT rank_id FROM player_active_rank WHERE player_name = ?")) {
+                ps.setString(1, name);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) active = rs.getString(1);
+                }
+            } catch (SQLException e) {
+                LOGGER.warn("[RankQuest] loi doc rank dang dung cho {}: {}", name, e.toString());
+            }
+            RankSnapshot snapshot = new RankSnapshot(active, balance, java.util.Set.copyOf(owned));
+            var server = com.rankquest.api.RankQuestAPI.server();
+            if (server != null) server.execute(() -> callback.accept(snapshot));
+        });
     }
 
     // ---------------- ve tao rank (/shopvip) ----------------
@@ -464,19 +500,59 @@ public final class RankManager {
 
     public String activeRankId(String playerName) {
         String name = NameKey.of(playerName);
-        try {
-            return db.sync(() -> {
+        String cached = activeRankCache.get(name);
+        if (cached != null) {
+            return cached.isEmpty() ? null : cached;
+        }
+        preload(name);
+        return null;
+    }
+
+    public void preload(String playerName) {
+        String name = NameKey.of(playerName);
+        if (name.isEmpty() || !loading.add(name)) {
+            return;
+        }
+        db.async("rank.preload." + name, () -> {
+            try {
+                String active = null;
                 try (PreparedStatement ps = db.connection().prepareStatement(
                         "SELECT rank_id FROM player_active_rank WHERE player_name = ?")) {
                     ps.setString(1, name);
                     try (ResultSet rs = ps.executeQuery()) {
-                        return rs.next() ? rs.getString(1) : null;
+                        if (rs.next()) {
+                            active = rs.getString(1);
+                        }
                     }
                 }
-            });
-        } catch (Exception e) {
-            return null;
-        }
+                activeRankCache.put(name, active == null ? "" : active);
+                RankDef def = store.byId(active);
+                CustomRanks.CustomRank custom = def == null ? customRanks.direct(active) : null;
+                if (def != null) {
+                    prefixCache.put(name, def.prefix());
+                    perksCache.put(name, def.perks() == null ? Perks.NONE : def.perks());
+                    List<String> abilities = def.abilitiesSafe();
+                    abilityCache.put(name, abilities.isEmpty() ? List.of() : List.copyOf(abilities));
+                } else if (custom != null) {
+                    prefixCache.put(name, custom.prefix());
+                    perksCache.put(name, custom.perks() == null ? Perks.NONE : custom.perks());
+                    abilityCache.put(name, List.of());
+                } else {
+                    prefixCache.put(name, "");
+                    perksCache.put(name, Perks.NONE);
+                    abilityCache.put(name, List.of());
+                }
+                trimCaches();
+            } catch (SQLException e) {
+                LOGGER.warn("[RankQuest] loi preload rank cho {}: {}", name, e.toString());
+                activeRankCache.put(name, "");
+                prefixCache.put(name, "");
+                perksCache.put(name, Perks.NONE);
+                abilityCache.put(name, List.of());
+            } finally {
+                loading.remove(name);
+            }
+        });
     }
 
     /** Prefix hien thi cua rank dang dung (da co ma mau), null neu chua co. */
@@ -498,8 +574,15 @@ public final class RankManager {
         if (def != null) {
             return def.prefix();
         }
-        CustomRanks.CustomRank custom = customRanks.get(active);
-        return custom == null ? null : custom.prefix();
+        if (active == null) {
+            return null;
+        }
+        try {
+            CustomRanks.CustomRank custom = customRanks.direct(active);
+            return custom == null ? null : custom.prefix();
+        } catch (SQLException e) {
+            return null;
+        }
     }
 
     /** Quyen loi cua rank dang dung (quest slots, cancel, bonus thuong). */
@@ -509,6 +592,8 @@ public final class RankManager {
         perksCache.remove(name);
         prefixCache.remove(name);
         abilityCache.remove(name);
+        activeRankCache.remove(name);
+        preload(name);
     }
 
     public void invalidateAll() {
@@ -524,13 +609,24 @@ public final class RankManager {
 
     private void trimCaches() {
         if (perksCache.size() > CACHE_MAX) {
-            perksCache.clear();
+            trimOne(perksCache);
         }
         if (prefixCache.size() > CACHE_MAX) {
-            prefixCache.clear();
+            trimOne(prefixCache);
         }
         if (abilityCache.size() > CACHE_MAX) {
-            abilityCache.clear();
+            trimOne(abilityCache);
+        }
+        if (activeRankCache.size() > CACHE_MAX) {
+            trimOne(activeRankCache);
+        }
+    }
+
+    private void trimOne(java.util.Map<String, ?> map) {
+        int remove = map.size() - CACHE_MAX + 128;
+        for (java.util.Iterator<String> it = map.keySet().iterator(); it.hasNext() && remove > 0; remove--) {
+            it.next();
+            it.remove();
         }
     }
 
@@ -544,18 +640,8 @@ public final class RankManager {
         if (cached != null) {
             return cached;
         }
-        java.util.List<String> value;
-        try {
-            String active = activeRankId(playerName);
-            RankDef def = store.byId(active);
-            value = def == null ? java.util.List.of() : def.abilitiesSafe();
-        } catch (RuntimeException e) {
-            value = java.util.List.of();
-        }
-        value = value.isEmpty() ? java.util.List.of() : java.util.List.copyOf(value);
-        trimCaches();
-        abilityCache.put(key, value);
-        return value;
+        preload(key);
+        return java.util.List.of();
     }
 
     public Perks perksFor(String playerName) {
@@ -566,12 +652,8 @@ public final class RankManager {
         if (cached != null) {
             return cached;
         }
-        Perks value = perksForUncached(playerName);
-        if (value != null) {
-            trimCaches();
-            perksCache.put(NameKey.of(playerName), value);
-        }
-        return value == null ? Perks.NONE : value;
+        preload(NameKey.of(playerName));
+        return Perks.NONE;
     }
 
     private Perks perksForUncached(String playerName) {

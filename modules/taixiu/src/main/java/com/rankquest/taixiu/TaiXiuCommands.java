@@ -73,6 +73,21 @@ public final class TaiXiuCommands {
                 .then(Commands.literal("void").executes(context -> voidCurrent(context.getSource())))
                 .then(bankCommands())
                 .then(webhookCommands()));
+        CommandRegistry.addRqGroup("bank", group -> group
+                .executes(context -> bank(context.getSource(), "xem", 0))
+                .then(Commands.literal("xem").executes(context -> bank(context.getSource(), "xem", 0)))
+                .then(Commands.literal("them")
+                        .then(Commands.argument("amount", LongArgumentType.longArg(1))
+                                .executes(context -> bank(context.getSource(), "them",
+                                        LongArgumentType.getLong(context, "amount")))))
+                .then(Commands.literal("rut")
+                        .then(Commands.argument("amount", LongArgumentType.longArg(1))
+                                .executes(context -> bank(context.getSource(), "rut",
+                                        LongArgumentType.getLong(context, "amount")))))
+                .then(Commands.literal("dat")
+                        .then(Commands.argument("amount", LongArgumentType.longArg(0))
+                                .executes(context -> bank(context.getSource(), "dat",
+                                        LongArgumentType.getLong(context, "amount"))))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> bankCommands() {

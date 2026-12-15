@@ -14,6 +14,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class QuestTest {
 
+    @Test
+    void tichLuyPhanLeQuangDuongMove() {
+        assertEquals(0, QuestEvents.accumulateMove("MoveTest", 0.2));
+        assertEquals(0, QuestEvents.accumulateMove("MoveTest", 0.2));
+        assertEquals(0, QuestEvents.accumulateMove("MoveTest", 0.2));
+        assertEquals(0, QuestEvents.accumulateMove("MoveTest", 0.2));
+        assertEquals(1, QuestEvents.accumulateMove("MoveTest", 0.2));
+    }
+
     private record Env(DatabaseManager db, EconomyManager eco, QuestManager quests) {
     }
 

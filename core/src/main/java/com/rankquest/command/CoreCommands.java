@@ -8,6 +8,7 @@ import com.rankquest.api.RankQuestAPI;
 import com.rankquest.economy.EconomyManager;
 import com.rankquest.util.Message;
 import com.rankquest.util.NameKey;
+import com.rankquest.util.PointAmount;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -35,25 +36,26 @@ public final class CoreCommands {
         CommandRegistry.addPlayer(Commands.literal("pay")
                 .then(Commands.argument("player", StringArgumentType.word())
                                 .suggests(com.rankquest.util.Suggest.players())
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("amount", StringArgumentType.word())
                                 .executes(CoreCommands::pay))));
 
         CommandRegistry.addRqGroup("admin", group -> group
                 .then(Commands.literal("reload").executes(ctx -> adminReload(ctx.getSource())))
+                .then(Commands.literal("perf").executes(ctx -> adminPerf(ctx.getSource())))
                 .then(Commands.literal("give")
                         .then(Commands.argument("player", StringArgumentType.word())
                                 .suggests(com.rankquest.util.Suggest.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("amount", StringArgumentType.word())
                                         .executes(ctx -> adminChange(ctx, "give")))))
                 .then(Commands.literal("take")
                         .then(Commands.argument("player", StringArgumentType.word())
                                 .suggests(com.rankquest.util.Suggest.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("amount", StringArgumentType.word())
                                         .executes(ctx -> adminChange(ctx, "take")))))
                 .then(Commands.literal("set")
                         .then(Commands.argument("player", StringArgumentType.word())
                                 .suggests(com.rankquest.util.Suggest.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("amount", StringArgumentType.word())
                                         .executes(ctx -> adminChange(ctx, "set"))))));
     }
 
@@ -78,8 +80,8 @@ public final class CoreCommands {
             return 1;
         }
         String name = source.getTextName();
-        int balance = RankQuestAPI.economy().balanceSync(name);
-        Message.line(source, "§7Point của bạn: §e" + balance + " §7Point");
+        RankQuestAPI.economy().balanceDecimalAsync(name, balance ->
+                Message.line(source, "§7Point của bạn: §e" + PointAmount.format(balance) + " §7Point"));
         return 1;
     }
 
@@ -89,26 +91,39 @@ public final class CoreCommands {
             return 1;
         }
         String name = source.getTextName();
-        int balance = RankQuestAPI.economy().balanceSync(name);
-        boolean bot = RankQuestAPI.permissions().isBot(name);
-        Message.line(source, "§6§lHỒ SƠ §7- " + name + (bot ? " §8[§7BOT§8]" : ""));
-        Message.line(source, "§7Point: §e" + balance);
-        String rankLine = RankQuestAPI.rankLine(name);
-        if (bot) {
-            Message.line(source, "§7Rank đang dùng: §8[§7BOT§8]");
-        } else if (rankLine == null || rankLine.isBlank()) {
-            Message.line(source, "§7Rank đang dùng: §8chưa chọn §7- xem §e/rank§7 hoặc §e/khorank");
-        } else {
-            Message.line(source, "§7Rank đang dùng: " + rankLine);
-            var perks = RankQuestAPI.perks(name);
-            Message.line(source, "§7Quyền lợi: §e+" + perks.questSlots() + " slot nhiệm vụ§7, §e+"
-                    + perks.cancelPerDay() + " lượt huỷ§7, §e+" + perks.rewardBonusPct() + "% §7thưởng");
-        }
-        Message.line(source, "§7Kho rank: §e/khorank §8| §7Rank shop: §e/rank §8| §7Vé: §e/shopvip");
+        RankQuestAPI.economy().balanceDecimalAsync(name, balance -> {
+            boolean bot = RankQuestAPI.permissions().isBot(name);
+            Message.line(source, "§6§lHỒ SƠ §7- " + name + (bot ? " §8[§7BOT§8]" : ""));
+            Message.line(source, "§7Point: §e" + PointAmount.format(balance));
+            String rankLine = RankQuestAPI.rankLine(name);
+            if (bot) {
+                Message.line(source, "§7Rank đang dùng: §8[§7BOT§8]");
+            } else if (rankLine == null || rankLine.isBlank()) {
+                Message.line(source, "§7Rank đang dùng: §8chưa chọn §7- xem §e/rank§7 hoặc §e/khorank");
+            } else {
+                Message.line(source, "§7Rank đang dùng: " + rankLine);
+                var perks = RankQuestAPI.perks(name);
+                Message.line(source, "§7Quyền lợi: §e+" + perks.questSlots() + " slot nhiệm vụ§7, §e+"
+                        + perks.cancelPerDay() + " lượt huỷ§7, §e+" + perks.rewardBonusPct() + "% §7thưởng");
+            }
+            Message.line(source, "§7Kho rank: §e/khorank §8| §7Rank shop: §e/rank §8| §7Vé: §e/shopvip");
+        });
         return 1;
     }
 
     // ---------------- admin ----------------
+
+    private static int adminPerf(CommandSourceStack source) {
+        if (!allowed(source, "admin.perf")) {
+            return Message.noPermission(source);
+        }
+        var db = RankQuestAPI.database();
+        Message.line(source, "§6§lHIỆU NĂNG DB");
+        Message.line(source, "§7pendingTasks: §e" + db.pendingTasks());
+        Message.line(source, "§7Task DB chậm nhất: §e" + db.slowestTaskMs() + " ms");
+        Message.line(source, "§7db.sync trên server thread: §e" + db.serverSyncCalls());
+        return 1;
+    }
 
     private static int adminReload(CommandSourceStack source) {
         if (!allowed(source, "config.reload")) {
@@ -128,21 +143,28 @@ public final class CoreCommands {
             return Message.noPermission(source);
         }
         String target = NameKey.of(StringArgumentType.getString(ctx, "player"));
-        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+        java.math.BigDecimal amount;
+        try {
+            amount = PointAmount.parse(StringArgumentType.getString(ctx, "amount"));
+        } catch (IllegalArgumentException e) {
+            Message.line(source, "§cSố Point không hợp lệ: " + e.getMessage());
+            return 1;
+        }
         String actor = source.getTextName();
         EconomyManager eco = RankQuestAPI.economy();
 
-        EconomyManager.Result result = switch (action) {
-            case "give" -> eco.addSync(target, amount, "admin.give", null, actor);
-            case "take" -> eco.subtractSync(target, amount, "admin.take", null, actor);
-            default -> eco.setSync(target, amount, "admin.set", null, actor);
+        EconomyManager.DecimalResult result = switch (action) {
+            case "give" -> eco.addDecimalSync(target, amount, "admin.give", null, actor);
+            case "take" -> eco.subtractDecimalSync(target, amount, "admin.take", null, actor);
+            default -> eco.setDecimalSync(target, amount, "admin.set", null, actor);
         };
 
         if (result.ok()) {
-            Message.line(source, "§aĐã " + verb(action) + " §e" + amount + " Point " + preposition(action)
-                    + " §e" + target + "§a. Số dư mới: §e" + result.balance());
+            Message.line(source, "§aĐã " + verb(action) + " §e" + PointAmount.format(amount) + " Point "
+                    + preposition(action) + " §e" + target + "§a. Số dư mới: §e"
+                    + PointAmount.format(result.balance()));
             RankQuestAPI.database().audit(actor, "point." + action, target,
-                    "amount=" + amount + ",after=" + result.balance(), "OK");
+                    "amount=" + PointAmount.format(amount) + ",after=" + PointAmount.format(result.balance()), "OK");
         } else {
             Message.line(source, "§cKhông thực hiện được: §7" + result.error());
             RankQuestAPI.database().audit(actor, "point." + action, target,
@@ -177,7 +199,13 @@ public final class CoreCommands {
         }
         String sender = source.getTextName();
         String target = NameKey.of(StringArgumentType.getString(ctx, "player"));
-        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+        java.math.BigDecimal amount;
+        try {
+            amount = PointAmount.parse(StringArgumentType.getString(ctx, "amount"));
+        } catch (IllegalArgumentException e) {
+            Message.line(source, "§cSố Point không hợp lệ: " + e.getMessage());
+            return 1;
+        }
 
         if (target.isEmpty()) {
             Message.line(source, "§cTên người nhận không hợp lệ.");
@@ -199,19 +227,19 @@ public final class CoreCommands {
             return 1;
         }
 
-        EconomyManager.Result result = RankQuestAPI.economy()
-                .transferSync(sender, target, amount, "player.pay", sender);
-        if (result.ok()) {
-            Message.line(source, "§aĐã chuyển §e" + amount + " Point §a cho §e" + target
-                    + "§a. Số dư của bạn: §e" + result.balance());
-            var receiver = server == null ? null : server.getPlayerList().getPlayerByName(target);
-            if (receiver != null) {
-                receiver.sendSystemMessage(Component.literal("§aBạn nhận được §e" + amount
-                        + " Point §atừ §e" + sender + "§a."));
+        RankQuestAPI.economy().transferDecimalAsync(sender, target, amount, "player.pay", sender, result -> {
+            if (result.ok()) {
+                Message.line(source, "§aĐã chuyển §e" + PointAmount.format(amount) + " Point §a cho §e" + target
+                        + "§a. Số dư của bạn: §e" + PointAmount.format(result.balance()));
+                var receiver = server == null ? null : server.getPlayerList().getPlayerByName(target);
+                if (receiver != null) {
+                    receiver.sendSystemMessage(Component.literal("§aBạn nhận được §e" + PointAmount.format(amount)
+                            + " Point §atừ §e" + sender + "§a."));
+                }
+            } else {
+                Message.line(source, "§cKhông chuyển được: §7" + result.error());
             }
-        } else {
-            Message.line(source, "§cKhông chuyển được: §7" + result.error());
-        }
+        });
         return 1;
     }
 

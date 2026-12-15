@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-shop",
+  "version": "${version}",
+  "name": "RankQuest Shop",
+  "description": "Hub cửa hàng và shop vé/rank.",
+  "authors": ["Jok"],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.rankquest.shop.ShopModule"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0"
+  },
+  "suggests": {
+    "rankquest-rank": "*"
+  }
+}

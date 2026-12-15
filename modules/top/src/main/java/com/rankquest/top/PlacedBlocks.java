@@ -13,21 +13,25 @@ public final class PlacedBlocks {
     private static final long TTL_MS = 30 * 60 * 1000L;
     /** Tran so vi tri nho (qua nguong thi don sach, tranh phinh RAM). */
     private static final int MAX_ENTRIES = 20_000;
-    private static final Map<String, Long> PLACED = new ConcurrentHashMap<>();
+    private static final Map<Long, Long> PLACED = new ConcurrentHashMap<>();
 
     private PlacedBlocks() {
     }
 
-    public static String key(String dimension, int x, int y, int z) {
-        return dimension + "@" + x + "," + y + "," + z;
+    public static long key(String dimension, int x, int y, int z) {
+        int dimensionKey = dimension == null ? 0 : dimension.hashCode();
+        long block = ((long) (x & 0x3FFFFFF) << 38)
+                | ((long) (y & 0xFFF) << 26)
+                | (long) (z & 0x3FFFFFF);
+        return ((long) dimensionKey << 32) ^ block;
     }
 
-    public static void mark(String key) {
+    public static void mark(long key) {
         PLACED.put(key, System.currentTimeMillis() + TTL_MS);
     }
 
     /** true neu block nay do nguoi choi dat (=> khong tinh diem dao). */
-    public static boolean isPlaced(String key) {
+    public static boolean isPlaced(long key) {
         Long expiry = PLACED.get(key);
         if (expiry == null) {
             return false;
@@ -40,7 +44,7 @@ public final class PlacedBlocks {
     }
 
     /** Xoa khi block da bi pha (khong giu rac). */
-    public static void forget(String key) {
+    public static void forget(long key) {
         PLACED.remove(key);
     }
 

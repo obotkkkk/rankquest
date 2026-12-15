@@ -20,6 +20,7 @@ project(':core').name = 'rankquest-core'
 def optionalModules = [
         'quest'   : 'rankquest-quest',
         'rank'    : 'rankquest-rank',
+        'shop'    : 'rankquest-shop',
         'cosmetic': 'rankquest-cosmetic',
         'top'     : 'rankquest-top',
         'truyna'  : 'rankquest-truyna',

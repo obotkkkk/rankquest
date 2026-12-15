@@ -74,16 +74,16 @@ public final class TopConfig {
         return list.get(position - 1);
     }
 
-    private static TopConfig current;
+    private static volatile TopConfig current;
 
-    public static synchronized TopConfig get() {
+    public static TopConfig get() {
         if (current == null) {
             current = load();
         }
         return current;
     }
 
-    public static synchronized void reload() {
+    public static void reload() {
         current = load();
     }
 

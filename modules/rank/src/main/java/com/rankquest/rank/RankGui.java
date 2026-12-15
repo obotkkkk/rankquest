@@ -48,6 +48,11 @@ public final class RankGui {
     // ---------------- GUI chinh ----------------
 
     public static void open(ServerPlayer player, int page) {
+        String playerName = player.getName().getString();
+        manager().rankSnapshotAsync(playerName, snapshot -> openWithSnapshot(player, page, snapshot));
+    }
+
+    private static void openWithSnapshot(ServerPlayer player, int page, RankManager.RankSnapshot snapshot) {
         List<RankDef> ranks = manager().store().all();
         int pages = Math.max(1, (ranks.size() + PER_PAGE - 1) / PER_PAGE);
         int p = Math.min(Math.max(1, page), pages);
@@ -57,8 +62,8 @@ public final class RankGui {
         fillBorder(inv);
 
         String playerName = player.getName().getString();
-        String activeId = manager().activeRankId(playerName);
-        int balance = com.rankquest.api.RankQuestAPI.economy().balanceSync(playerName);
+        String activeId = snapshot.activeId();
+        int balance = snapshot.balance();
 
         int from = (p - 1) * PER_PAGE;
         for (int i = 0; i < PER_PAGE; i++) {
@@ -68,7 +73,7 @@ public final class RankGui {
             }
             RankDef rank = ranks.get(index);
             int slot = CONTENT_SLOTS[i];
-            boolean owned = manager().owns(playerName, rank.id());
+            boolean owned = snapshot.owned().contains(rank.id());
             boolean active = rank.id().equals(activeId);
             inv.setItem(slot, rankItem(rank, owned, active, balance));
             actions.put(slot, sp -> {
@@ -95,13 +100,14 @@ public final class RankGui {
         inv.setItem(50, item(Items.ENCHANTED_BOOK, "§d§l✦ SHOP VIP",
                 "§7Mua vé tạo rank riêng của bạn",
                 "§8Chỉ số cao hơn rank thường",
-                "§aClick để mở"));
+                "§aDùng lệnh §f/shop"));
         inv.setItem(51, item(Items.BARRIER, "§cĐóng", "§7Thoát giao diện"));
 
         actions.put(45, sp -> open(sp, Math.max(1, p - 1)));
         actions.put(53, sp -> open(sp, Math.min(pages, p + 1)));
         actions.put(46, RankGui::openStorage);
-        actions.put(50, sp -> ShopVipGui.open(sp, 1));
+        actions.put(50, sp -> sp.sendSystemMessage(
+                net.minecraft.network.chat.Component.literal("§eMở cửa hàng bằng lệnh §f/shop §7hoặc §f/shopvip")));
         actions.put(51, ServerPlayer::closeContainer);
 
         openMenu(player, inv, actions, "§6§l✦ RANK SHOP ✦ §8- §7chọn rank của bạn");
@@ -206,7 +212,8 @@ public final class RankGui {
         actions.put(45, sp -> openStorage(sp, Math.max(1, p - 1)));
         actions.put(53, sp -> openStorage(sp, Math.min(pages, p + 1)));
         actions.put(48, sp -> open(sp, 1));
-        actions.put(50, sp -> ShopVipGui.open(sp, 1));
+        actions.put(50, sp -> sp.sendSystemMessage(
+                net.minecraft.network.chat.Component.literal("§eMở cửa hàng bằng lệnh §f/shop §7hoặc §f/shopvip")));
         actions.put(51, ServerPlayer::closeContainer);
 
         openMenu(player, inv, actions, "§6§l✧ KHO RANK ✧ §8- §7" + owned.size() + " rank");

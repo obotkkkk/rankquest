@@ -1,6 +1,9 @@
 package com.rankquest.taixiu;
 
 import com.rankquest.db.DatabaseManager;
+import com.rankquest.api.RankQuestAPI;
+import com.rankquest.bank.ServerBankManager;
+import java.math.BigDecimal;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -82,9 +85,15 @@ public final class TaiXiuRepository {
     }
 
     private final DatabaseManager db;
+    private final ServerBankManager standaloneServerBank;
 
     public TaiXiuRepository(DatabaseManager db) {
         this.db = Objects.requireNonNull(db);
+        this.standaloneServerBank = new ServerBankManager(db);
+    }
+
+    private ServerBankManager coreBank() {
+        return RankQuestAPI.isReady() ? RankQuestAPI.serverBank() : standaloneServerBank;
     }
 
     public void registerMigrations() {
@@ -429,52 +438,95 @@ public final class TaiXiuRepository {
         }
     }
 
+    /** Di chuyển quỹ Tài Xỉu cũ sang server_bank một lần, có khóa idempotency. */
+    public boolean migrateLegacyBankToServerBank() throws SQLException {
+        requireDbThread();
+        try (PreparedStatement marker = db.connection().prepareStatement(
+                "SELECT value FROM taixiu_settings WHERE key='core_server_bank_migrated'")) {
+            try (ResultSet result = marker.executeQuery()) {
+                if (result.next()) {
+                    return false;
+                }
+            }
+        }
+
+        long legacyBalance = 0;
+        boolean legacyPresent = false;
+        try (PreparedStatement statement = db.connection().prepareStatement(
+                "SELECT balance FROM taixiu_bank WHERE id=1")) {
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next()) {
+                    legacyBalance = result.getLong(1);
+                    legacyPresent = true;
+                }
+            }
+        } catch (SQLException missing) {
+            return false;
+        }
+
+        if (legacyPresent) {
+            var migrated = coreBank().setDecimalSync(
+                    BigDecimal.valueOf(Math.max(0, legacyBalance)),
+                    "MIGRATION_TAIXIU_BANK",
+                    "taixiu:migration:server-bank:v1",
+                    "system");
+            if (!migrated.ok()) {
+                throw new SQLException(migrated.error());
+            }
+        }
+        try (PreparedStatement statement = db.connection().prepareStatement(
+                "INSERT INTO taixiu_settings(key,value) VALUES ('core_server_bank_migrated','1') "
+                        + "ON CONFLICT(key) DO UPDATE SET value='1'")) {
+            statement.executeUpdate();
+        }
+        return legacyPresent;
+    }
+
     public boolean initializeBankIfAbsent(long initialBalance, String actor,
                                           long createdAt) throws SQLException {
         requireTransaction();
         if (initialBalance < 0) {
             throw new IllegalArgumentException("Initial bank balance cannot be negative");
         }
-        try (PreparedStatement statement = db.connection().prepareStatement(
-                "INSERT OR IGNORE INTO taixiu_bank(id, balance) VALUES (1, ?)")) {
-            statement.setLong(1, initialBalance);
-            if (statement.executeUpdate() == 0) {
-                return false;
-            }
+        migrateLegacyBankToServerBank();
+        BigDecimal current = coreBank().balanceDecimalSync();
+        if (current.signum() != 0) {
+            return false;
         }
-        insertBankLog(initialBalance, initialBalance, "INITIAL", "initial", actor, createdAt);
+        var result = coreBank().setDecimalSync(
+                BigDecimal.valueOf(initialBalance), "INITIAL", "taixiu:bank:init", actor);
+        if (!result.ok()) {
+            throw new SQLException(result.error());
+        }
         return true;
     }
 
     public long bankBalance() throws SQLException {
         requireDbThread();
-        try (Statement statement = db.connection().createStatement();
-             ResultSet result = statement.executeQuery("SELECT balance FROM taixiu_bank WHERE id=1")) {
-            if (!result.next()) {
-                throw new SQLException("Tai Xiu bank is not initialized");
-            }
-            return result.getLong(1);
+        migrateLegacyBankToServerBank();
+        BigDecimal balance = coreBank().balanceDecimalSync();
+        try {
+            return balance.setScale(0, java.math.RoundingMode.DOWN).longValueExact();
+        } catch (ArithmeticException e) {
+            throw new SQLException("Tai Xiu bank balance overflow", e);
         }
     }
 
     public long adjustBank(long delta, String reason, String ref,
                            String actor, long createdAt) throws SQLException {
         requireTransaction();
-        long balance;
+        migrateLegacyBankToServerBank();
+        String idempotency = ref == null || ref.isBlank() ? null : ref;
+        var result = coreBank().adjustDecimalSync(
+                BigDecimal.valueOf(delta), reason, idempotency, actor);
+        if (!result.ok()) {
+            throw new SQLException(result.error());
+        }
         try {
-            balance = Math.addExact(bankBalance(), delta);
+            return result.balance().setScale(0, java.math.RoundingMode.DOWN).longValueExact();
         } catch (ArithmeticException e) {
             throw new SQLException("Tai Xiu bank balance overflow", e);
         }
-        try (PreparedStatement statement = db.connection().prepareStatement(
-                "UPDATE taixiu_bank SET balance=? WHERE id=1")) {
-            statement.setLong(1, balance);
-            if (statement.executeUpdate() != 1) {
-                throw new SQLException("Tai Xiu bank row is missing");
-            }
-        }
-        insertBankLog(delta, balance, reason, ref, actor, createdAt);
-        return balance;
     }
 
     public void insertOutbox(OutboxDraft outbox) throws SQLException {

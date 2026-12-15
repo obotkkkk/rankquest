@@ -3,6 +3,7 @@ package com.rankquest.economy;
 import com.rankquest.api.RankQuestAPI;
 import com.rankquest.db.DatabaseManager;
 import com.rankquest.util.NameKey;
+import com.rankquest.util.PointAmount;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -13,6 +14,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Kinh te Point. Moi thay doi so du di qua day (SPEC.md muc 4).
@@ -33,9 +36,18 @@ public final class EconomyManager {
         public static Result ok(int balance) {
             return new Result(true, balance, null);
         }
-
         public static Result fail(int balance, String error) {
             return new Result(false, balance, error);
+        }
+    }
+
+    /** Kết quả giao dịch Point thập phân, giữ chính xác BigDecimal. */
+    public record DecimalResult(boolean ok, BigDecimal balance, String error) {
+        public static DecimalResult ok(BigDecimal balance) {
+            return new DecimalResult(true, balance, null);
+        }
+        public static DecimalResult fail(BigDecimal balance, String error) {
+            return new DecimalResult(false, balance, error);
         }
     }
 
@@ -59,6 +71,35 @@ public final class EconomyManager {
             LOGGER.error("[RankQuest] khong doc duoc so du cua {}: {}", key, e.toString());
             return 0;
         }
+    }
+
+    /** Số dư Point thập phân chính xác (dữ liệu TEXT BigDecimal). */
+    public BigDecimal balanceDecimalSync(String playerName) {
+        String key = NameKey.of(playerName);
+        try {
+            return db.sync(() -> readDecimalBalance(db.connection(), key));
+        } catch (Exception e) {
+            LOGGER.error("[RankQuest] khong doc duoc số dư thập phân của {}: {}", key, e.toString());
+            return BigDecimal.ZERO;
+        }
+    }
+
+    public void balanceDecimalAsync(String playerName, Consumer<BigDecimal> callback) {
+        String key = NameKey.of(playerName);
+        if (!db.isReady()) {
+            onServerThread(() -> callback.accept(BigDecimal.ZERO));
+            return;
+        }
+        db.async("economy.balance.decimal", () -> {
+            BigDecimal[] holder = {BigDecimal.ZERO};
+            try {
+                holder[0] = readDecimalBalance(db.connection(), key);
+            } catch (SQLException e) {
+                holder[0] = BigDecimal.ZERO;
+            }
+            final BigDecimal finalBalance = holder[0];
+            onServerThread(() -> callback.accept(finalBalance));
+        });
     }
 
     /** Doc so du bat dong bo, callback chay tren server thread. */
@@ -107,6 +148,47 @@ public final class EconomyManager {
         return serialized(() -> setDirect(playerName, value, reason, idemKey, actor));
     }
 
+    public DecimalResult addDecimalSync(String playerName, BigDecimal amount, String reason,
+                                        String idemKey, String actor) {
+        BigDecimal normalized = PointAmount.normalize(amount);
+        try {
+            return db.sync(() -> applyDecimalDirect(playerName, normalized, reason, idemKey, actor));
+        } catch (Exception e) {
+            LOGGER.error("[RankQuest] giao dịch Point thập phân lỗi: {}", e.toString());
+            return DecimalResult.fail(BigDecimal.ZERO, "Lỗi cơ sở dữ liệu");
+        }
+    }
+
+    public void addDecimalAsync(String playerName, BigDecimal amount, String reason,
+                                String idemKey, String actor, Consumer<DecimalResult> callback) {
+        runDecimalAsync("economy.add.decimal",
+                () -> applyDecimalDirect(playerName, PointAmount.normalize(amount), reason, idemKey, actor),
+                callback);
+    }
+
+    public DecimalResult subtractDecimalSync(String playerName, BigDecimal amount, String reason,
+                                             String idemKey, String actor) {
+        BigDecimal safe = PointAmount.normalize(amount);
+        try {
+            return db.sync(() -> {
+                BigDecimal current = readDecimalBalance(db.connection(), NameKey.of(playerName));
+                if (current.compareTo(safe) < 0) {
+                    return DecimalResult.fail(current, "Số dư không đủ");
+                }
+                return setDecimalDirect(NameKey.of(playerName), current.subtract(safe),
+                        reason, idemKey, actor);
+            });
+        } catch (Exception e) {
+            return DecimalResult.fail(BigDecimal.ZERO, "Lỗi cơ sở dữ liệu");
+        }
+    }
+
+    public DecimalResult setDecimalSync(String playerName, BigDecimal value, String reason,
+                                        String idemKey, String actor) {
+        return serializedDecimal(() -> setDecimalDirect(playerName, PointAmount.normalize(value),
+                reason, idemKey, actor));
+    }
+
     /**
      * Chuyen Point giua 2 nguoi choi: 1 transaction cho ca 2 ben (khong the "trừ xong moi cong").
      * Tra ve so du moi cua nguoi gui.
@@ -118,6 +200,57 @@ public final class EconomyManager {
     public void transferAsync(String fromName, String toName, int amount, String reason, String actor,
                               Consumer<Result> callback) {
         runAsync("economy.transfer", () -> transferDirect(fromName, toName, amount, reason, actor), callback);
+    }
+
+    public void transferDecimalAsync(String fromName, String toName, BigDecimal amount, String reason,
+                                     String actor, Consumer<DecimalResult> callback) {
+        runDecimalAsync("economy.transfer.decimal",
+                () -> transferDecimalDirect(fromName, toName, PointAmount.normalize(amount), reason, actor),
+                callback);
+    }
+
+    private DecimalResult transferDecimalDirect(String fromName, String toName, BigDecimal amount,
+                                                String reason, String actor) {
+        String from = NameKey.of(fromName);
+        String to = NameKey.of(toName);
+        if (from.isEmpty() || to.isEmpty()) {
+            return DecimalResult.fail(BigDecimal.ZERO, "Tên người chơi không hợp lệ");
+        }
+        if (amount.signum() <= 0) {
+            return DecimalResult.fail(readDecimalBalanceSafe(from), "Số Point phải lớn hơn 0");
+        }
+        Connection conn = db.connection();
+        boolean oldAutoCommit = true;
+        try {
+            oldAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            BigDecimal fromBefore = readDecimalBalance(conn, from);
+            if (fromBefore.compareTo(amount) < 0) {
+                conn.rollback();
+                restoreAutoCommitAfterRollback(conn, oldAutoCommit);
+                return DecimalResult.fail(fromBefore, "Số dư không đủ");
+            }
+            BigDecimal fromAfter = fromBefore.subtract(amount);
+            BigDecimal toBefore = readDecimalBalance(conn, to);
+            BigDecimal toAfter = toBefore.add(amount);
+            long now = System.currentTimeMillis() / 1000L;
+            touchPlayer(conn, from, now);
+            touchPlayer(conn, to, now);
+            upsertDecimalBalance(conn, from, fromAfter, now);
+            upsertDecimalBalance(conn, to, toAfter, now);
+
+            String idemFrom = "pay:" + from + "->" + to + ":" + amount.toPlainString();
+            String idemTo = "pay:" + to + "<-" + from + ":" + amount.toPlainString();
+            insertDecimalTransaction(conn, from, amount.negate(), fromAfter, reason, idemFrom, now, actor);
+            insertDecimalTransaction(conn, to, amount, toAfter, reason, idemTo, now, actor);
+            conn.commit();
+            restoreAutoCommitAfterCommit(conn, oldAutoCommit);
+            return DecimalResult.ok(fromAfter);
+        } catch (SQLException | ArithmeticException e) {
+            rollbackAndRestore(conn, oldAutoCommit);
+            LOGGER.error("[RankQuest] loi chuyển Point thập phân: {}", e.toString());
+            return DecimalResult.fail(readDecimalBalanceSafe(from), "Lỗi cơ sở dữ liệu");
+        }
     }
 
     private Result transferDirect(String fromName, String toName, int amount, String reason, String actor) {
@@ -238,7 +371,121 @@ public final class EconomyManager {
         }
     }
 
+    private DecimalResult serializedDecimal(Supplier<DecimalResult> work) {
+        try {
+            return db.sync(work::get);
+        } catch (Exception e) {
+            LOGGER.error("[RankQuest] giao dich Point thập phân lỗi: {}", e.toString());
+            return DecimalResult.fail(BigDecimal.ZERO, "Lỗi cơ sở dữ liệu");
+        }
+    }
+
     // ---------------- ghi (chay tren thread DB) ----------------
+
+    private DecimalResult applyDecimalDirect(String playerName, BigDecimal amount, String reason,
+                                             String idemKey, String actor) {
+        String key = NameKey.of(playerName);
+        if (key.isEmpty()) {
+            return DecimalResult.fail(BigDecimal.ZERO, "Tên người chơi không hợp lệ");
+        }
+        BigDecimal delta = PointAmount.normalize(amount);
+        if (idemKey != null && !idemKey.isBlank()) {
+            try (PreparedStatement ps = db.connection().prepareStatement(
+                    "SELECT player_name, amount_decimal, balance_after_decimal "
+                            + "FROM transactions WHERE idempotency_key=?")) {
+                ps.setString(1, idemKey);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        String existingPlayer = rs.getString(1);
+                        String existingAmount = rs.getString(2);
+                        if (!existingPlayer.equals(key) ||
+                                (existingAmount != null && new BigDecimal(existingAmount).compareTo(delta) != 0)) {
+                            return DecimalResult.fail(readDecimalBalanceSafe(key),
+                                    "Idempotency key đã thuộc giao dịch khác");
+                        }
+                        return DecimalResult.ok(readDecimalBalanceSafe(key));
+                    }
+                }
+            } catch (SQLException e) {
+                return DecimalResult.fail(readDecimalBalanceSafe(key), "Lỗi cơ sở dữ liệu");
+            }
+        }
+        return setDecimalDirect(key, readDecimalBalanceSafe(key).add(delta), reason, idemKey, actor);
+    }
+
+    private DecimalResult setDecimalDirect(String playerName, BigDecimal value, String reason,
+                                           String idemKey, String actor) {
+        String key = NameKey.of(playerName);
+        if (key.isEmpty()) {
+            return DecimalResult.fail(BigDecimal.ZERO, "Tên người chơi không hợp lệ");
+        }
+        BigDecimal normalized;
+        try {
+            normalized = PointAmount.normalize(value);
+        } catch (IllegalArgumentException e) {
+            return DecimalResult.fail(readDecimalBalanceSafe(key), e.getMessage());
+        }
+
+        Connection conn = db.connection();
+        boolean oldAutoCommit = true;
+        try {
+            oldAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            BigDecimal current = readDecimalBalance(conn, key);
+            BigDecimal delta = normalized.subtract(current);
+            int legacyAfter = normalized.setScale(0, RoundingMode.DOWN).intValueExact();
+            long now = System.currentTimeMillis() / 1000L;
+
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO points_balance(player_name,balance,balance_decimal,updated_at) "
+                            + "VALUES(?,?,?,?) ON CONFLICT(player_name) DO UPDATE SET "
+                            + "balance=excluded.balance,balance_decimal=excluded.balance_decimal,"
+                            + "updated_at=excluded.updated_at")) {
+                ps.setString(1, key);
+                ps.setInt(2, legacyAfter);
+                ps.setString(3, normalized.toPlainString());
+                ps.setLong(4, now);
+                ps.executeUpdate();
+            }
+            touchPlayer(conn, key, now);
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO transactions(player_name,amount,balance_after,reason,idempotency_key,"
+                            + "created_at,amount_decimal,balance_after_decimal) "
+                            + "VALUES(?,?,?,?,?,?,?,?)")) {
+                ps.setString(1, key);
+                ps.setInt(2, delta.setScale(0, RoundingMode.DOWN).intValueExact());
+                ps.setInt(3, legacyAfter);
+                ps.setString(4, reason == null ? "unknown" : reason);
+                if (idemKey == null || idemKey.isBlank()) ps.setNull(5, java.sql.Types.VARCHAR);
+                else ps.setString(5, idemKey);
+                ps.setLong(6, now);
+                ps.setString(7, delta.toPlainString());
+                ps.setString(8, normalized.toPlainString());
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO economy_history(player_name,delta,balance_after,reason,actor,"
+                            + "created_at,delta_decimal,balance_after_decimal) VALUES(?,?,?,?,?,?,?,?)")) {
+                ps.setString(1, key);
+                ps.setInt(2, delta.setScale(0, RoundingMode.DOWN).intValueExact());
+                ps.setInt(3, legacyAfter);
+                ps.setString(4, reason == null ? "unknown" : reason);
+                if (actor == null) ps.setNull(5, java.sql.Types.VARCHAR);
+                else ps.setString(5, actor);
+                ps.setLong(6, now);
+                ps.setString(7, delta.toPlainString());
+                ps.setString(8, normalized.toPlainString());
+                ps.executeUpdate();
+            }
+            conn.commit();
+            restoreAutoCommitAfterCommit(conn, oldAutoCommit);
+            return DecimalResult.ok(normalized);
+        } catch (SQLException | ArithmeticException e) {
+            rollbackAndRestore(conn, oldAutoCommit);
+            LOGGER.error("[RankQuest] lỗi giao dịch Point thập phân: {}", e.toString());
+            return DecimalResult.fail(readDecimalBalanceSafe(key), "Lỗi cơ sở dữ liệu");
+        }
+    }
 
     private Result applyDirect(String playerName, int amount, String reason, String idemKey, String actor) {
         String key = NameKey.of(playerName);
@@ -391,6 +638,30 @@ public final class EconomyManager {
         }
     }
 
+    private static BigDecimal readDecimalBalance(Connection conn, String key) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT balance_decimal FROM points_balance WHERE player_name = ?")) {
+            ps.setString(1, key);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return BigDecimal.ZERO;
+                }
+                String text = rs.getString(1);
+                return text == null || text.isBlank()
+                        ? BigDecimal.ZERO
+                        : new BigDecimal(text).stripTrailingZeros();
+            }
+        }
+    }
+
+    private BigDecimal readDecimalBalanceSafe(String key) {
+        try {
+            return readDecimalBalance(db.connection(), key);
+        } catch (SQLException e) {
+            return BigDecimal.ZERO;
+        }
+    }
+
     private static void restoreAutoCommitAfterCommit(Connection conn, boolean oldAutoCommit) {
         try {
             conn.setAutoCommit(oldAutoCommit);
@@ -437,6 +708,57 @@ public final class EconomyManager {
             ps.setString(1, key);
             ps.setInt(2, balance);
             ps.setLong(3, now);
+            ps.executeUpdate();
+        }
+    }
+
+    private static void upsertDecimalBalance(Connection conn, String key, BigDecimal balance,
+                                             long now) throws SQLException {
+        int legacy = balance.setScale(0, RoundingMode.DOWN).intValueExact();
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO points_balance(player_name,balance,balance_decimal,updated_at) "
+                        + "VALUES(?,?,?,?) ON CONFLICT(player_name) DO UPDATE SET "
+                        + "balance=excluded.balance,balance_decimal=excluded.balance_decimal,"
+                        + "updated_at=excluded.updated_at")) {
+            ps.setString(1, key);
+            ps.setInt(2, legacy);
+            ps.setString(3, balance.toPlainString());
+            ps.setLong(4, now);
+            ps.executeUpdate();
+        }
+    }
+
+    private static void insertDecimalTransaction(Connection conn, String key, BigDecimal delta,
+                                                 BigDecimal after, String reason, String idemKey,
+                                                 long now, String actor) throws SQLException {
+        int legacyDelta = delta.setScale(0, RoundingMode.DOWN).intValueExact();
+        int legacyAfter = after.setScale(0, RoundingMode.DOWN).intValueExact();
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO transactions(player_name,amount,balance_after,reason,idempotency_key,"
+                        + "created_at,amount_decimal,balance_after_decimal) "
+                        + "VALUES(?,?,?,?,?,?,?,?)")) {
+            ps.setString(1, key);
+            ps.setInt(2, legacyDelta);
+            ps.setInt(3, legacyAfter);
+            ps.setString(4, reason == null ? "unknown" : reason);
+            ps.setString(5, idemKey);
+            ps.setLong(6, now);
+            ps.setString(7, delta.toPlainString());
+            ps.setString(8, after.toPlainString());
+            ps.executeUpdate();
+        }
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO economy_history(player_name,delta,balance_after,reason,actor,"
+                        + "created_at,delta_decimal,balance_after_decimal) VALUES(?,?,?,?,?,?,?,?)")) {
+            ps.setString(1, key);
+            ps.setInt(2, legacyDelta);
+            ps.setInt(3, legacyAfter);
+            ps.setString(4, reason == null ? "unknown" : reason);
+            if (actor == null) ps.setNull(5, java.sql.Types.VARCHAR);
+            else ps.setString(5, actor);
+            ps.setLong(6, now);
+            ps.setString(7, delta.toPlainString());
+            ps.setString(8, after.toPlainString());
             ps.executeUpdate();
         }
     }
@@ -501,6 +823,18 @@ public final class EconomyManager {
         }
         db.async(task, () -> {
             Result result = work.get();
+            onServerThread(() -> callback.accept(result));
+        });
+    }
+
+    private void runDecimalAsync(String task, Supplier<DecimalResult> work,
+                                 Consumer<DecimalResult> callback) {
+        if (!db.isReady()) {
+            onServerThread(() -> callback.accept(DecimalResult.fail(BigDecimal.ZERO, "DB chưa sẵn sàng")));
+            return;
+        }
+        db.async(task, () -> {
+            DecimalResult result = work.get();
             onServerThread(() -> callback.accept(result));
         });
     }

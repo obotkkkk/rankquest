@@ -9,6 +9,7 @@ import com.rankquest.util.Message;
 import com.rankquest.util.NameKey;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -58,11 +59,6 @@ public final class RankQuestRank implements ModInitializer {
 
         CommandRegistry.addPlayer(Commands.literal("ticket").executes(ctx -> tickets(ctx.getSource())));
 
-        // /shopvip - cua hang VIP (tam thoi chi co muc rank tu tao)
-        CommandRegistry.addPlayer(Commands.literal("shopvip")
-                .executes(RankQuestRank::shopVip)
-                .then(Commands.literal("list").executes(ctx -> shopVipList(ctx.getSource()))));
-
         // /khorank - kho rank (viet tat cua /rank storage)
         CommandRegistry.addPlayer(Commands.literal("khorank")
                 .executes(ctx -> storage(ctx.getSource()))
@@ -96,6 +92,9 @@ public final class RankQuestRank implements ModInitializer {
         CustomRankFlow.register();
         ChatPrefix.register();
         Nametag.register();
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                manager().preload(handler.getPlayer().getName().getString()));
 
         // don cache ca nhan khi thoat -> RAM khong tang theo so nick da tung vao
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
@@ -160,35 +159,6 @@ public final class RankQuestRank implements ModInitializer {
             return 1;
         }
         RankGui.openStorageOf(viewer, target);
-        return 1;
-    }
-
-    private static int shopVip(CommandContext<CommandSourceStack> ctx) {
-        CommandSourceStack source = ctx.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            Message.line(source, "§cChỉ người chơi trong game mới mở được /shopvip. Dùng /shopvip list.");
-            return 1;
-        }
-        if (manager().isBot(player.getName().getString())) {
-            Message.line(source, "§cBot không dùng shop VIP.");
-            return 1;
-        }
-        ShopVipGui.open(player, 1);
-        return 1;
-    }
-
-    private static int shopVipList(CommandSourceStack source) {
-        Message.line(source, "§6§lSHOP VIP §7- vé tạo rank riêng");
-        if (manager().ticketStore() == null || manager().ticketStore().size() == 0) {
-            Message.line(source, "§cChưa có vé nào trong config.");
-            return 1;
-        }
-        for (TicketDef def : manager().ticketStore().enabled()) {
-            Message.line(source, "§8• §" + def.color() + def.name() + " §8[" + def.shortName() + "] §7- §e"
-                    + def.price() + " Point §8(+ " + def.questSlots() + " slot, +" + def.cancelPerDay()
-                    + " huỷ, +" + def.rewardBonusPct() + "%)");
-        }
-        Message.line(source, "§7Mua trong §e/shopvip§7, dùng vé: chuột phải vào vé rồi gõ tên rank.");
         return 1;
     }
 

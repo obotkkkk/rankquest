@@ -271,6 +271,62 @@ public final class DatabaseManager {
                         version INTEGER NOT NULL
                     )
                     """
+            },
+            // v10: index additive cho cac bang xep hang thuong xuyen
+            new String[]{
+                    "CREATE INDEX IF NOT EXISTS idx_stats_kills ON player_stats(kills DESC, player_name)",
+                    "CREATE INDEX IF NOT EXISTS idx_stats_mined ON player_stats(blocks_mined DESC, player_name)",
+                    "CREATE INDEX IF NOT EXISTS idx_balance_rank ON points_balance(balance DESC, player_name)"
+            },
+            // v11: Point thập phân chính xác (BigDecimal), giữ cột integer cũ để tương thích
+            new String[]{
+                    "ALTER TABLE points_balance ADD COLUMN balance_decimal TEXT NOT NULL DEFAULT '0'",
+                    "ALTER TABLE transactions ADD COLUMN amount_decimal TEXT",
+                    "ALTER TABLE transactions ADD COLUMN balance_after_decimal TEXT",
+                    "ALTER TABLE economy_history ADD COLUMN delta_decimal TEXT",
+                    "ALTER TABLE economy_history ADD COLUMN balance_after_decimal TEXT"
+            },
+            // v12: quỹ máy chủ dùng chung cho toàn bộ module
+            new String[]{
+                    """
+                    CREATE TABLE IF NOT EXISTS server_bank (
+                        id INTEGER PRIMARY KEY CHECK (id = 1),
+                        balance_decimal TEXT NOT NULL DEFAULT '0',
+                        balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
+                        updated_at INTEGER NOT NULL
+                    )
+                    """,
+                    """
+                    CREATE TABLE IF NOT EXISTS server_bank_transaction (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        idempotency_key TEXT UNIQUE,
+                        delta_decimal TEXT NOT NULL,
+                        balance_before_decimal TEXT NOT NULL,
+                        balance_after_decimal TEXT NOT NULL,
+                        reason TEXT NOT NULL,
+                        reference TEXT,
+                        actor TEXT,
+                        created_at INTEGER NOT NULL
+                    )
+                    """,
+                    """
+                    CREATE TABLE IF NOT EXISTS server_bank_log (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        delta INTEGER NOT NULL,
+                        balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+                        delta_decimal TEXT,
+                        balance_before_decimal TEXT,
+                        balance_after_decimal TEXT,
+                        reason TEXT NOT NULL,
+                        reference TEXT,
+                        actor TEXT,
+                        created_at INTEGER NOT NULL
+                    )
+                    """,
+                    "CREATE INDEX IF NOT EXISTS idx_server_bank_tx_created ON server_bank_transaction(created_at, id)",
+                    "CREATE INDEX IF NOT EXISTS idx_server_bank_tx_reason ON server_bank_transaction(reason, id)",
+                    "CREATE INDEX IF NOT EXISTS idx_server_bank_log_created ON server_bank_log(created_at, id)",
+                    "INSERT OR IGNORE INTO server_bank(id,balance_decimal,balance,updated_at) VALUES (1,'0',0,0)"
             }
     );
 
@@ -281,6 +337,8 @@ public final class DatabaseManager {
     private Connection connection;
     private volatile boolean ready = false;
     private final AtomicLong queued = new AtomicLong();
+    private volatile long slowestTaskMs;
+    private final AtomicLong serverSyncCalls = new AtomicLong();
     private static final ConcurrentHashMap<String, Long> DENIED_AUDIT_LAST =
             new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Long> SYNC_WARN_LAST =
@@ -416,10 +474,18 @@ public final class DatabaseManager {
             }
             return;
         }
-        queued.incrementAndGet();
+        long pending = queued.incrementAndGet();
+        if (pending >= 500) {
+            LOGGER.warn("[RankQuest] DB pendingTasks cao: {} (task '{}')", pending, taskName);
+        }
         executor.execute(() -> {
             try {
+                long started = System.nanoTime();
                 task.run();
+                long elapsed = (System.nanoTime() - started) / 1_000_000L;
+                if (elapsed > slowestTaskMs) {
+                    slowestTaskMs = elapsed;
+                }
             } catch (Throwable t) {
                 LOGGER.error("[RankQuest] loi tac vu DB '{}': {}", taskName, t.toString());
             } finally {
@@ -441,15 +507,22 @@ public final class DatabaseManager {
         var server = RankQuestAPI.server();
         if (server != null && server.isSameThread()) {
             long now = System.currentTimeMillis();
-            String functionName = findServerThreadCaller();
-            Long last = SYNC_WARN_LAST.get(functionName);
-            if (last == null || now - last >= 60_000L) {
-                boolean shouldWarn = last == null
-                        ? SYNC_WARN_LAST.putIfAbsent(functionName, now) == null
-                        : SYNC_WARN_LAST.replace(functionName, last, now);
-                if (shouldWarn) {
-                    LOGGER.warn("[RankQuest] db.sync() duoc goi tren server thread tai {} - nen dung ham *Async",
-                            functionName);
+            serverSyncCalls.incrementAndGet();
+            for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
+                String className = frame.getClassName();
+                if (className.startsWith("com.rankquest.")) {
+                    String functionName = className + "#" + frame.getMethodName();
+                    Long last = SYNC_WARN_LAST.get(functionName);
+                    if (last == null || now - last >= 60_000L) {
+                        boolean shouldWarn = last == null
+                                ? SYNC_WARN_LAST.putIfAbsent(functionName, now) == null
+                                : SYNC_WARN_LAST.replace(functionName, last, now);
+                        if (shouldWarn) {
+                            LOGGER.warn("[RankQuest] db.sync() duoc goi tren server thread tai {} - nen dung ham *Async",
+                                    functionName);
+                        }
+                    }
+                    break;
                 }
             }
         }
@@ -598,6 +671,14 @@ public final class DatabaseManager {
 
     public long pendingTasks() {
         return queued.get();
+    }
+
+    public long slowestTaskMs() {
+        return slowestTaskMs;
+    }
+
+    public long serverSyncCalls() {
+        return serverSyncCalls.get();
     }
 
     /** Ghi audit log (dung cho moi thao tac quan tri). */

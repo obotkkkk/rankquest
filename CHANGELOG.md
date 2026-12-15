@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.7.0
+
+- Thêm Auction House, Kill Bounty và `/sell`, `/sellgui` trong module shop.
+- Thêm server bank dùng chung trong core và migration Tài Xỉu idempotent.
+- Auction thuế 5%, bounty thuế 6%, escrow và hoàn tiền restart-safe.
+- Thêm migration, GUI 3 ô, lệnh `/ah`, `/bounty`, `/sell` và `/sellgui`.
+
+## 1.6.0
+
+- Hỗ trợ Point thập phân chính xác bằng `BigDecimal`, lưu TEXT trong SQLite để không
+  mất phần thập phân.
+- `/balance`, `/me`, `/pay`, `/rq admin give|take|set` hỗ trợ dấu phẩy nhập
+  (`23324,234422`) và hiển thị theo định dạng tiếng Việt.
+- Thêm migration additive v10/v11, giữ tương thích API và dữ liệu Point cũ.
+- Tối ưu TOP/rank/quest/shop, module `rankquest-shop` và các chỉ số perf DB.
+
 ## 1.5.0
 
 - Them module moi `rankquest-thachdau` (`/thachdau`): thach dau PvP 1v1 cuoc Point.

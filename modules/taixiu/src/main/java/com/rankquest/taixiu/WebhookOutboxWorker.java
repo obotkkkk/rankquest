@@ -95,10 +95,14 @@ public final class WebhookOutboxWorker implements AutoCloseable {
         if (closed || !batchInFlight.compareAndSet(false, true)) {
             return;
         }
+        WebhookConfig config = configSupplier.get();
+        if (!config.enabled) {
+            batchInFlight.set(false);
+            return;
+        }
         database.async("taixiu.webhook.poll", () -> {
             try {
                 long now = clock.getAsLong();
-                WebhookConfig config = configSupplier.get();
                 if (config.validate() != null) {
                     deferPendingRows(now, "invalid_webhook_config");
                     batchInFlight.set(false);

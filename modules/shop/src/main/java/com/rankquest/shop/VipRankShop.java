@@ -1,6 +1,8 @@
-package com.rankquest.rank;
+package com.rankquest.shop;
 
 import com.rankquest.api.RankQuestAPI;
+import com.rankquest.rank.RankShopApi;
+import com.rankquest.rank.TicketDef;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
+import com.rankquest.rank.TicketItems;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,17 +23,54 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * /shopvip - cua hang VIP. Tam thoi chi co 1 muc: VE TAO RANK RIENG.
- *
- * Mua ve -> ve vao tui (vat pham giay) -> chuot phai -> go ten rank trong chat (hoac "huy").
- */
-public final class ShopVipGui {
-
+/** Shop VIP chuyển nguyên giao diện vé/rank từ module rank sang module shop. */
+public final class VipRankShop implements ShopCategory {
     private static final int PER_PAGE = 28;
     private static final int[] SLOTS = contentSlots();
 
-    private ShopVipGui() {
+    @Override
+    public String id() {
+        return "vip-rank";
+    }
+
+    @Override
+    public String title() {
+        return "Shop VIP";
+    }
+
+    @Override
+    public String icon() {
+        return "NETHER_STAR";
+    }
+
+    @Override
+    public List<String> lore() {
+        return List.of("§7Bán vé tạo rank riêng", "§7Mua rank tự tạo bằng Point");
+    }
+
+    @Override
+    public String permission() {
+        return null;
+    }
+
+    @Override
+    public boolean available() {
+        try {
+            Class.forName("com.rankquest.rank.RankShopApi");
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    @Override
+    public void open(ServerPlayer player) {
+        open(player, 1);
+    }
+
+    @Override
+    public String command() {
+        return "shopvip";
     }
 
     private static int[] contentSlots() {
@@ -43,13 +83,16 @@ public final class ShopVipGui {
         return slots.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    private static RankManager manager() {
-        return RankQuestRank.manager();
+    private static RankShopApi api() {
+        return RankShopApi.create();
     }
 
-    // ---------------- menu chinh ----------------
-
     public static void open(ServerPlayer player, int page) {
+        VipRankShop shop = new VipRankShop();
+        if (!shop.available()) {
+            player.sendSystemMessage(Component.literal("§cShop VIP hiện không khả dụng vì module rank đã tắt."));
+            return;
+        }
         SimpleContainer inv = new SimpleContainer(27);
         Map<Integer, Consumer<ServerPlayer>> actions = new HashMap<>();
         String name = player.getName().getString();
@@ -65,24 +108,24 @@ public final class ShopVipGui {
         inv.setItem(22, item(Items.PAPER, "§eVé đang có trong kho",
                 "§7Xem ở §f/khorank§7 hoặc dùng vé trong túi",
                 "§7Chuột phải vào vé để tạo rank"));
-        inv.setItem(18, item(Items.ARROW, "§e« Shop rank", "§7Về /rank"));
+        inv.setItem(18, item(Items.ARROW, "§e« Cửa hàng", "§7Về /shop"));
         inv.setItem(26, item(Items.BARRIER, "§cĐóng", "§7Thoát giao diện"));
 
         actions.put(13, sp -> openTickets(sp, 1));
-        actions.put(18, sp -> RankGui.open(sp, 1));
+        actions.put(18, sp -> ShopHubGui.open(sp));
         actions.put(26, ServerPlayer::closeContainer);
-
         openMenu(player, inv, actions, "§6§l✦ SHOP VIP ✦ §8- §7chọn mục");
     }
 
-    // ---------------- danh sach ve ----------------
-
     public static void openTickets(ServerPlayer player, int page) {
-        TicketStore store = manager().ticketStore();
-        List<TicketDef> tickets = store == null ? List.of() : store.enabled();
+        if (!new VipRankShop().available()) {
+            player.sendSystemMessage(Component.literal("§cShop VIP hiện không khả dụng."));
+            return;
+        }
+        RankShopApi api = api();
+        List<TicketDef> tickets = api.tickets();
         int pages = Math.max(1, (tickets.size() + PER_PAGE - 1) / PER_PAGE);
         int p = Math.min(Math.max(1, page), pages);
-
         SimpleContainer inv = new SimpleContainer(54);
         Map<Integer, Consumer<ServerPlayer>> actions = new HashMap<>();
         fillBorder(inv);
@@ -108,7 +151,7 @@ public final class ShopVipGui {
                     ? "§aClick để mua vé" : "§cThiếu §e" + (def.price() - balance) + " Point"));
             stack.set(DataComponents.LORE, new ItemLore(lore));
             inv.setItem(slot, stack);
-            actions.put(slot, sp -> openConfirm(sp, def, p));
+            actions.put(slot, sp -> openConfirm(sp, api, def, p));
         }
 
         inv.setItem(45, item(Items.ARROW, "§e« Trang trước", "§7Trang " + Math.max(1, p - 1) + "/" + pages));
@@ -118,23 +161,18 @@ public final class ShopVipGui {
                 "§7Số dư: §e" + balance + " Point"));
         inv.setItem(48, item(Items.CHEST, "§b/khorank", "§7Kho rank + rank tự tạo"));
         inv.setItem(50, item(Items.BARRIER, "§cĐóng", "§7Thoát giao diện"));
-
         actions.put(45, sp -> openTickets(sp, Math.max(1, p - 1)));
         actions.put(53, sp -> openTickets(sp, Math.min(pages, p + 1)));
-        actions.put(48, RankGui::openStorage);
+        actions.put(48, sp -> com.rankquest.rank.RankGui.openStorage(sp));
         actions.put(50, ServerPlayer::closeContainer);
-
         openMenu(player, inv, actions, "§d§l✉ VÉ TẠO RANK §8- §7" + tickets.size() + " loại");
     }
 
-    // ---------------- xac nhan mua ve ----------------
-
-    private static void openConfirm(ServerPlayer player, TicketDef def, int backPage) {
+    private static void openConfirm(ServerPlayer player, RankShopApi api, TicketDef def, int backPage) {
         SimpleContainer inv = new SimpleContainer(27);
         Map<Integer, Consumer<ServerPlayer>> actions = new HashMap<>();
         String name = player.getName().getString();
         int balance = RankQuestAPI.economy().balanceSync(name);
-
         ItemStack preview = TicketItems.of(def);
         List<Component> lore = new ArrayList<>();
         lore.add(Component.literal("§7Giá: §e" + def.price() + " Point"));
@@ -143,25 +181,23 @@ public final class ShopVipGui {
         lore.add(Component.literal("§7Sau khi mua: vé vào túi, chuột phải để đặt tên"));
         preview.set(DataComponents.LORE, new ItemLore(lore));
         inv.setItem(13, preview);
-
         inv.setItem(11, item(Items.LIME_CONCRETE, "§a✔ Mua vé này",
                 "§7Trừ §e" + def.price() + " Point",
                 balance >= def.price() ? "§aĐủ Point" : "§cKhông đủ Point (thiếu §e"
                         + (def.price() - balance) + "§c)"));
         inv.setItem(15, item(Items.RED_CONCRETE, "§c✘ Huỷ", "§7Quay lại danh sách vé"));
 
-        actions.put(11, sp -> manager().buyTicket(sp.getName().getString(), def.id(), 1, msg -> {
-            say(sp, msg);
+        actions.put(11, sp -> api.buyTicket(sp.getName().getString(), def.id(), 1, msg -> {
+            sp.sendSystemMessage(Component.literal(msg));
             sp.displayClientMessage(Component.literal(msg), true);
             if (msg.startsWith("§a")) {
                 giveTicket(sp, def);
                 openTickets(sp, backPage);
             } else {
-                openConfirm(sp, def, backPage);
+                openConfirm(sp, api, def, backPage);
             }
         }));
         actions.put(15, sp -> openTickets(sp, backPage));
-
         openMenu(player, inv, actions, "§e§lMua vé: " + def.name());
     }
 
@@ -170,10 +206,9 @@ public final class ShopVipGui {
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }
-        say(player, "§aĐã nhận §f" + def.name() + "§a. §7Chuột phải vào vé rồi gõ tên rank trong chat.");
+        player.sendSystemMessage(Component.literal("§aĐã nhận §f" + def.name()
+                + "§a. §7Chuột phải vào vé rồi gõ tên rank trong chat."));
     }
-
-    // ---------------- helper ----------------
 
     private static void fillBorder(SimpleContainer inv) {
         ItemStack dark = item(Items.GRAY_STAINED_GLASS_PANE, " ");
@@ -199,10 +234,6 @@ public final class ShopVipGui {
         return stack;
     }
 
-    private static void say(ServerPlayer player, String message) {
-        player.sendSystemMessage(Component.literal(message));
-    }
-
     private static void openMenu(ServerPlayer player, SimpleContainer inv,
                                  Map<Integer, Consumer<ServerPlayer>> actions, String title) {
         player.openMenu(new SimpleMenuProvider(
@@ -211,7 +242,6 @@ public final class ShopVipGui {
     }
 
     private static final class ShopMenu extends ChestMenu {
-
         private final Map<Integer, Consumer<ServerPlayer>> actions;
 
         ShopMenu(int syncId, net.minecraft.world.entity.player.Inventory playerInventory,
@@ -224,14 +254,12 @@ public final class ShopVipGui {
         @Override
         public void clicked(int slotId, int button, ClickType clickType,
                             net.minecraft.world.entity.player.Player player) {
-            if (!(player instanceof ServerPlayer serverPlayer)) {
-                return;
+            if (player instanceof ServerPlayer serverPlayer) {
+                Consumer<ServerPlayer> action = actions.get(slotId);
+                if (action != null) {
+                    action.accept(serverPlayer);
+                }
             }
-            Consumer<ServerPlayer> action = actions.get(slotId);
-            if (action == null) {
-                return;
-            }
-            action.accept(serverPlayer);
         }
 
         @Override
@@ -240,7 +268,6 @@ public final class ShopVipGui {
         }
     }
 
-    /** Menu dung so hang theo kich thuoc container (9x1..9x6) - tranh loi "Container size X smaller than expected". */
     static MenuType<?> typeFor(int size) {
         return switch (Math.max(1, Math.min(6, size / 9))) {
             case 1 -> MenuType.GENERIC_9x1;

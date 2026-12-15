@@ -133,7 +133,7 @@ class MigrationCompatTest {
         DatabaseManager db = new DatabaseManager(configDir);
         db.init();
         assertTrue(db.isReady());
-        assertEquals(9, db.version(), "schema v7 phai duoc nang len v9");
+        assertEquals(12, db.version(), "schema cu phai duoc nang len len v12");
 
         int balance = db.sync(() -> {
             try (var ps = db.connection().prepareStatement(

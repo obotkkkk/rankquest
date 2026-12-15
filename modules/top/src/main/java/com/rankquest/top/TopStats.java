@@ -11,6 +11,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Doc/ghi so lieu kill + khoi da dao, va lay bang xep hang. */
 public final class TopStats {
@@ -25,6 +27,67 @@ public final class TopStats {
 
     public TopStats(DatabaseManager db) {
         this.db = db;
+    }
+
+    public record Snapshot(Map<String, List<Entry>> tops, Map<String, String> holders) {
+    }
+
+    /** Đọc đủ TOP và holder trong một task DB duy nhất; không dùng sync trên server thread. */
+    public void snapshotAsync(java.util.function.Consumer<Snapshot> callback) {
+        db.async("top.snapshot", () -> {
+            Map<String, List<Entry>> tops = new ConcurrentHashMap<>();
+            Map<String, String> holders = new ConcurrentHashMap<>();
+            try {
+                for (String category : List.of("point", "kill", "mine", "breed", "farm", "fish")) {
+                    tops.put(category, topOnDbThread(category, 3));
+                }
+                try (PreparedStatement ps = db.connection().prepareStatement(
+                        "SELECT category, position, player_name FROM top_holders")) {
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            holders.put(rs.getString(1) + ":" + rs.getInt(2), rs.getString(3));
+                        }
+                    }
+                }
+                var server = RankQuestAPI.server();
+                if (server != null) {
+                    server.execute(() -> callback.accept(new Snapshot(Map.copyOf(tops), Map.copyOf(holders))));
+                }
+            } catch (SQLException e) {
+                LOGGER.error("[RankQuest] loi doc snapshot top: {}", e.toString());
+            }
+        });
+    }
+
+    private List<Entry> topOnDbThread(String category, int limit) throws SQLException {
+        int min = TopConfig.get().minFor(category);
+        String sql = switch (category) {
+            case "point" -> "SELECT player_name, balance AS v FROM points_balance ORDER BY v DESC, player_name LIMIT ?";
+            case "kill" -> "SELECT player_name, kills AS v FROM player_stats ORDER BY v DESC, player_name LIMIT ?";
+            case "mine" -> "SELECT player_name, blocks_mined AS v FROM player_stats ORDER BY v DESC, player_name LIMIT ?";
+            case "breed" -> "SELECT player_name, breeds AS v FROM player_stats ORDER BY v DESC, player_name LIMIT ?";
+            case "farm" -> "SELECT player_name, crops AS v FROM player_stats ORDER BY v DESC, player_name LIMIT ?";
+            case "fish" -> "SELECT player_name, fish AS v FROM player_stats ORDER BY v DESC, player_name LIMIT ?";
+            default -> "SELECT player_name, blocks_mined AS v FROM player_stats ORDER BY v DESC, player_name LIMIT ?";
+        };
+        List<Entry> out = new ArrayList<>();
+        try (PreparedStatement ps = db.connection().prepareStatement(sql)) {
+            ps.setInt(1, Math.max(limit * 3, 20));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String name = rs.getString(1);
+                    long value = rs.getLong(2);
+                    if (isBot(name) || value < min) {
+                        continue;
+                    }
+                    out.add(new Entry(name, value));
+                    if (out.size() >= limit) {
+                        break;
+                    }
+                }
+            }
+        }
+        return List.copyOf(out);
     }
 
     // ---------------- ghi so lieu ----------------

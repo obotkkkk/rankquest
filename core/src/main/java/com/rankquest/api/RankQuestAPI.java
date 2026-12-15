@@ -1,6 +1,7 @@
 package com.rankquest.api;
 
 import com.rankquest.config.ConfigManager;
+import com.rankquest.bank.ServerBankManager;
 import com.rankquest.db.DatabaseManager;
 import com.rankquest.economy.EconomyManager;
 import com.rankquest.permission.PermissionManager;
@@ -48,6 +49,7 @@ public final class RankQuestAPI {
     private static PermissionManager permissions;
     private static DatabaseManager database;
     private static EconomyManager economy;
+    private static ServerBankManager serverBank;
     private static volatile MinecraftServer server;
     private static java.util.function.Function<String, Perks> perkProvider;
     /** Module rank dang ky: tra ve dong "prefix (rank_id)" cua rank dang dung, null neu chua co. */
@@ -69,6 +71,7 @@ public final class RankQuestAPI {
         permissions = perm;
         database = db;
         economy = econ;
+        serverBank = new ServerBankManager(db);
     }
 
     public static void setServer(MinecraftServer mcServer) {
@@ -155,6 +158,14 @@ public final class RankQuestAPI {
     public static EconomyManager economy() {
         require();
         return economy;
+    }
+
+    public static ServerBankManager serverBank() {
+        require();
+        if (serverBank == null) {
+            serverBank = new ServerBankManager(database);
+        }
+        return serverBank;
     }
 
     public static boolean isReady() {

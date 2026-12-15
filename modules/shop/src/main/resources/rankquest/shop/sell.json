@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "items": {
+    "minecraft:coal": "0.25",
+    "minecraft:copper_ingot": "0.75",
+    "minecraft:iron_ingot": "1.50",
+    "minecraft:gold_ingot": "3.00",
+    "minecraft:diamond": "12.50",
+    "minecraft:emerald": "10.00",
+    "minecraft:netherite_ingot": "200.00",
+    "minecraft:cobblestone": "0.05",
+    "minecraft:oak_log": "0.20",
+    "minecraft:wheat": "0.10"
+  }
+}
