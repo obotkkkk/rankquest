@@ -21,10 +21,61 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(240, 180, 41, .08), transparent 28rem),
+    radial-gradient(circle at 82% 8%, rgba(100, 181, 246, .07), transparent 24rem),
+    linear-gradient(180deg, #090b12 0%, var(--bg) 58%, #11151d 100%);
   color: var(--text);
   font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, sans-serif;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: -45vh -10vw 0;
+  z-index: 0;
+  pointer-events: none;
+  background-repeat: repeat;
+  will-change: transform;
+}
+
+body::before {
+  opacity: .72;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, .95) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(240, 180, 41, .85) 0 1px, transparent 1.5px);
+  background-size: 91px 91px, 137px 137px;
+  background-position: 12px 18px, 57px 73px;
+  animation: star-rain 18s linear infinite;
+}
+
+body::after {
+  opacity: .42;
+  background-image:
+    radial-gradient(circle, rgba(100, 181, 246, .9) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.5px);
+  background-size: 163px 163px, 211px 211px;
+  background-position: 31px 46px, 103px 91px;
+  animation: star-rain 28s linear infinite;
+}
+
+@keyframes star-rain {
+  from {
+    transform: translate3d(0, -18vh, 0);
+  }
+  to {
+    transform: translate3d(0, 18vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
 }
 
 a {
@@ -37,6 +88,7 @@ a:hover {
 }
 
 header.top {
+  isolation: isolate;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -76,6 +128,8 @@ header.top nav a:hover {
 }
 
 main {
+  position: relative;
+  z-index: 1;
   max-width: 940px;
   margin: 0 auto;
   padding: 28px 22px 64px;
@@ -213,6 +267,8 @@ tbody tr:hover {
 }
 
 footer {
+  position: relative;
+  z-index: 1;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 14px;
