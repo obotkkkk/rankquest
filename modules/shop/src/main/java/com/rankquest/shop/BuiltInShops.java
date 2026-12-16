@@ -11,7 +11,7 @@ final class BuiltInShops {
     static ShopEntry rankEntry() {
         return new ShopEntry(
                 ShopRegistry.RANK_SHOP_ID,
-                "§b§lSet Shop Rank",
+                "§b§lShop Rank",
                 () -> new ItemStack(Items.DIAMOND),
                 ShopRegistry.RANK_SHOP_SLOT,
                 "§7Mở trực tiếp /rank\n§7Mua và quản lý rank hiện có",
