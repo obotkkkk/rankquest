@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-customshop",
+  "version": "${version}",
+  "name": "RankQuest Custom Shop Example",
+  "description": "Ví dụ module ngoài đăng ký Shop vào /shopgui bằng API của rankquest-shop.",
+  "authors": ["Jok"],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.rankquest.customshop.RankQuestCustomShop"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0",
+    "rankquest-shop": ">=1.8.0"
+  }
+}

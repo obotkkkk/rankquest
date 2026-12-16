@@ -1,55 +1,150 @@
 package com.rankquest.shop;
 
-import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+/**
+ * Registry công khai cho Shop Hub.
+ *
+ * <p>Module khác lấy registry qua {@link RankQuestShop#getRegistry()} và đăng ký
+ * {@link ShopEntry}. Registry từ chối trùng ID, trùng slot, slot ngoài 0..4 và
+ * không cho ghi đè hoặc hủy Shop VIP nội bộ.</p>
+ */
 public final class ShopRegistry {
-    public static final int HUB_SIZE = 6;
+    public static final int HUB_SIZE = 5;
+    public static final int MIN_SLOT = ShopEntry.MIN_SLOT;
+    public static final int MAX_SLOT = ShopEntry.MAX_SLOT;
+    public static final String VIP_SHOP_ID = "vip-rank";
+    public static final int VIP_SHOP_SLOT = 1;
 
-    private final Map<String, ShopCategory> shops = new LinkedHashMap<>();
+    private final Map<String, ShopEntry> shopsById = new LinkedHashMap<>();
+    private final Map<Integer, String> shopIdBySlot = new HashMap<>();
 
-    public synchronized boolean register(ShopCategory category) {
-        if (category == null) {
-            throw new IllegalArgumentException("Danh mục cửa hàng không được null.");
+    public ShopRegistry() {
+    }
+
+    public static ShopRegistry create() {
+        return new ShopRegistry();
+    }
+
+    /**
+     * Đăng ký một Shop. Trả về true nếu thành công; ném IllegalArgumentException
+     * nếu ID/slot trùng, slot ngoài phạm vi hoặc cố ghi đè Shop VIP nội bộ.
+     */
+    public synchronized boolean registerShop(ShopEntry entry) {
+        if (entry == null) {
+            throw new IllegalArgumentException("ShopEntry không được null.");
         }
-        if (shops.size() >= HUB_SIZE) {
-            throw new IllegalStateException("Hub cửa hàng chỉ hỗ trợ tối đa 6 shop.");
+        String id = entry.id();
+        if (isProtectedId(id)) {
+            throw new IllegalArgumentException("Không thể ghi đè Shop VIP nội bộ: " + id);
         }
-        String id = category.id();
-        if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Id cửa hàng không được trống.");
+        if (shopsById.containsKey(id)) {
+            throw new IllegalArgumentException("Id Shop đã được đăng ký: " + id);
         }
-        if (shops.containsKey(id)) {
-            throw new IllegalArgumentException("Id cửa hàng trùng: " + id);
+        int slot = entry.slot();
+        if (slot < MIN_SLOT || slot > MAX_SLOT) {
+            throw new IllegalArgumentException("Slot Shop phải nằm trong khoảng 0..4: " + slot);
         }
-        shops.put(id, category);
+        if (shopIdBySlot.containsKey(slot)) {
+            throw new IllegalArgumentException("Slot " + slot + " đã có Shop: "
+                    + shopIdBySlot.get(slot));
+        }
+        shopsById.put(id, entry);
+        shopIdBySlot.put(slot, id);
         return true;
     }
 
-    public synchronized List<ShopCategory> all() {
-        return List.copyOf(shops.values());
-    }
-
-    public synchronized ShopCategory byId(String id) {
-        return shops.get(id);
-    }
-
-    public synchronized ShopCategory atSlot(int slot) {
-        int index = switch (slot) {
-            case 11 -> 0;
-            case 13 -> 1;
-            case 15 -> 2;
-            case 20 -> 3;
-            case 22 -> 4;
-            case 24 -> 5;
-            default -> -1;
-        };
-        if (index < 0) {
-            return null;
+    /** Dùng nội bộ cho các Shop có sẵn của module (hiện tại là Shop VIP). */
+    synchronized void registerBuiltIn(ShopEntry entry) {
+        if (entry == null) {
+            throw new IllegalArgumentException("ShopEntry không được null.");
         }
-        List<ShopCategory> values = new ArrayList<>(shops.values());
-        return index < values.size() ? values.get(index) : null;
+        String id = entry.id();
+        if (shopsById.containsKey(id)) {
+            throw new IllegalArgumentException("Id Shop nội bộ đã được đăng ký: " + id);
+        }
+        int slot = entry.slot();
+        if (slot < MIN_SLOT || slot > MAX_SLOT) {
+            throw new IllegalArgumentException("Slot Shop phải nằm trong khoảng 0..4: " + slot);
+        }
+        if (shopIdBySlot.containsKey(slot)) {
+            throw new IllegalArgumentException("Slot " + slot + " đã có Shop: "
+                    + shopIdBySlot.get(slot));
+        }
+        shopsById.put(id, entry);
+        shopIdBySlot.put(slot, id);
+    }
+
+    /**
+     * Hủy đăng ký Shop theo ID. Trả về true nếu có Shop bị hủy.
+     * Shop VIP nội bộ luôn được bảo vệ và không thể hủy.
+     */
+    public synchronized boolean unregisterShop(String shopId) {
+        if (shopId == null || shopId.isBlank()) {
+            return false;
+        }
+        if (isProtectedId(shopId) && shopsById.containsKey(shopId)) {
+            throw new IllegalArgumentException("Không thể hủy Shop VIP nội bộ: " + shopId);
+        }
+        ShopEntry removed = shopsById.remove(shopId);
+        if (removed == null) {
+            return false;
+        }
+        shopIdBySlot.remove(removed.slot());
+        return true;
+    }
+
+    public synchronized Optional<ShopEntry> getShop(String shopId) {
+        if (shopId == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(shopsById.get(shopId));
+    }
+
+    public synchronized boolean hasShop(String shopId) {
+        return shopId != null && shopsById.containsKey(shopId);
+    }
+
+    public synchronized boolean isRegistered(String shopId) {
+        return hasShop(shopId);
+    }
+
+    public synchronized boolean containsShop(String shopId) {
+        return hasShop(shopId);
+    }
+
+    /** Danh sách snapshot các Shop đang đăng ký theo thứ tự đăng ký. */
+    public synchronized Collection<ShopEntry> getRegisteredShops() {
+        return List.copyOf(shopsById.values());
+    }
+
+    public synchronized Optional<ShopEntry> getShopAtSlot(int slot) {
+        if (slot < MIN_SLOT || slot > MAX_SLOT) {
+            return Optional.empty();
+        }
+        String id = shopIdBySlot.get(slot);
+        return id == null ? Optional.empty() : Optional.ofNullable(shopsById.get(id));
+    }
+
+    // Các alias tương thích với tên cũ trong repo.
+    public synchronized List<ShopEntry> all() {
+        return List.copyOf(shopsById.values());
+    }
+
+    public synchronized ShopEntry byId(String shopId) {
+        return shopId == null ? null : shopsById.get(shopId);
+    }
+
+    public synchronized ShopEntry atSlot(int slot) {
+        return getShopAtSlot(slot).orElse(null);
+    }
+
+    private static boolean isProtectedId(String id) {
+        return VIP_SHOP_ID.equals(id);
     }
 }

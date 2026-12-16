@@ -69,7 +69,6 @@ public final class CoreCommands {
         Message.line(source, "§e/rank §7- cửa hàng rank + kho rank §8| §e/ticket §7- kho vé");
         Message.line(source, "§e/top §7- bảng xếp hạng §8| §e/top season §7- mùa giải");
         Message.line(source, "§e/gacha §7- vòng quay bằng vé");
-        Message.line(source, "§e/magicshop §7- cosmetic vũ khí, giáp");
         Message.line(source, "§8Quản trị: /rq admin reload | /rq admin give <player> <số> | /rq admin gui");
         return 1;
     }

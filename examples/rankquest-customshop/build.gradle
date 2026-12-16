@@ -1,0 +1,7 @@
+base {
+    archivesName = 'rankquest-customshop'
+}
+
+dependencies {
+    implementation project(':rankquest-shop')
+}

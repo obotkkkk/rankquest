@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.7.3**. Each artifact has its own GitHub
+The current source version is **1.8.0**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
@@ -14,9 +14,8 @@ Release and downloadable JAR:
 | `rankquest-quest` | Daily and weekly quests | [Quest 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-quest-v1.2.0) (unchanged) |
 | `rankquest-rank` | Server ranks and tickets | [Rank 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-rank-v1.2.0) (unchanged) |
 | `rankquest-top` | Player statistics and leaderboards | [Top 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-top-v1.2.0) (unchanged) |
-| `rankquest-cosmetic` | Server-side cosmetics | [Cosmetic 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-cosmetic-v1.2.0) (unchanged) |
 | `rankquest-truyna` | Player bounty feature | [Truy Nã 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-truyna-v1.2.0) (unchanged) |
-| `rankquest-shop` | Shop hub and VIP rank shop | Source build |
+| `rankquest-shop` | Modular Shop Hub API (`/shopgui`), VIP rank shop, normal shop, auction, bounty | Source build |
 | `rankquest-taixiu` | Point-based Tài Xỉu game with a stable countdown bar, hidden-by-default seed, and optional webhooks | [Tài Xỉu 1.4.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-taixiu-v1.4.0) |
 
 Download the JAR and README asset from each release. Put the core JAR and the
@@ -39,8 +38,10 @@ decimal input, for example `23324,234422`. Supported player/admin commands inclu
 
 Shop commands:
 
-- `/shop` - mở hub 3 shop.
-- Ô 11 Shop VIP, ô 13 Shop vật phẩm thường bằng Point, ô 15 Sắp ra mắt.
+- `/shopgui` (hoặc `/shop`) - mở Shop Hub dạng Hopper 5 ô.
+- Ô 2 (slot 1) là Shop VIP có sẵn; 3 ô còn lại chưa đăng ký hiển thị trạng thái chưa khả dụng.
+- Module khác có thể đăng ký Shop vào slot 0..4 qua API trong `modules/shop/README.md`.
+- `/shopvip` - mở thẳng Shop VIP; `/shopvip list` - xem loại vé.
 - `/sell` và `/sellgui` - bán item bằng Point.
 - `/ah` - Auction House; `/ah sell [point] [amount]`, `/ah claim`, `/ah cancel [id]`.
 - `/bounty` hoặc `/ah kill [player] [point]` - treo, nhận và huỷ Kill Bounty.

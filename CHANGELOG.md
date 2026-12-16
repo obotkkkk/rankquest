@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.0
+
+- Rework `rankquest-shop` thành Shop Hub dạng Hopper 5 ô tại lệnh mới `/shopgui`
+  (`/shop` vẫn là alias). Ô 1 dành cho Shop module khác đăng ký, ô 2 là Shop VIP
+  hiện có, các ô chưa đăng ký hiển thị trạng thái chưa khả dụng.
+- Thêm API công khai `ShopRegistry`, `ShopEntry`, `ShopOpenHandler`,
+  `RankQuestShop.getRegistry()` cho phép module ngoài đăng ký/hủy Shop theo ID,
+  slot 0..4, chống trùng ID/slot, bảo vệ Shop VIP nội bộ và chạy handler đúng
+  server thread, có bắt lỗi để không crash.
+- Giữ nguyên toàn bộ GUI, giá Point, quyền lợi và cơ chế mua của Shop VIP.
+- Thêm tài liệu API trong `modules/shop/README.md` và module ví dụ
+  `examples/rankquest-customshop`.
+- Bỏ module `rankquest-cosmetic` khỏi repo và danh sách module build.
+
 ## 1.7.3
 
 - Viết lại Shop vật phẩm theo phong cách category GUI.

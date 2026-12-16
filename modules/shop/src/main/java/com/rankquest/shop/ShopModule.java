@@ -4,7 +4,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.rankquest.command.CommandRegistry;
 import com.rankquest.api.RankQuestAPI;
-import com.rankquest.rank.RankQuestRank;
 import com.rankquest.util.Message;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.api.ModInitializer;
@@ -14,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 
 public final class ShopModule implements ModInitializer {
-    private static final ShopRegistry REGISTRY = new ShopRegistry();
+    private static final ShopRegistry REGISTRY = RankQuestShop.getRegistry();
     private static final VipRankShop VIP = new VipRankShop();
     private static AuctionRepository AUCTION;
     private static AuctionClock AUCTION_CLOCK;
@@ -37,11 +36,7 @@ public final class ShopModule implements ModInitializer {
     public void onInitialize() {
         java.nio.file.Path configDir = RankQuestAPI.config().file().getParent();
         SELL_CONFIG = new SellConfig(configDir);
-        REGISTRY.register(new RankShopCategory());
-        REGISTRY.register(VIP);
-        REGISTRY.register(new AuctionShopCategory());
-        REGISTRY.register(new BountyShopCategory());
-        REGISTRY.register(new ComingSoonShopCategory());
+        RankQuestShop.ensureBuiltInShops();
         AUCTION_CLOCK=new AuctionClock(0L);
         AUCTION_ENGINE=new AuctionEngine(AUCTION_CLOCK);
         AUCTION=new AuctionRepository(RankQuestAPI.database(),AUCTION_ENGINE);
@@ -62,7 +57,6 @@ public final class ShopModule implements ModInitializer {
                 BOUNTY_CLOCK.setPersistedSeconds(persisted);
             } catch (Exception ignored) {}
         });
-        REGISTRY.register(new NormalShopCategory());
         BountyCommands.register();
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, killer, killed, damageSource) -> {
             if (killer instanceof ServerPlayer killerPlayer && killed instanceof ServerPlayer killedPlayer
@@ -78,7 +72,9 @@ public final class ShopModule implements ModInitializer {
         });
 
         CommandRegistry.addPlayer(Commands.literal("shop")
-                .executes(ctx -> openShop(ctx.getSource())));
+                .executes(ctx -> openShopGui(ctx.getSource())));
+        CommandRegistry.addPlayer(Commands.literal("shopgui")
+                .executes(ctx -> openShopGui(ctx.getSource())));
 
         CommandRegistry.addPlayer(Commands.literal("shopvip")
                 .executes(ctx -> openVip(ctx.getSource()))
@@ -184,9 +180,9 @@ public final class ShopModule implements ModInitializer {
         return 1;
     }
 
-    private static int openShop(CommandSourceStack source) {
+    private static int openShopGui(CommandSourceStack source) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
-            Message.line(source, "§cChỉ người chơi trong game mới mở được /shop.");
+            Message.line(source, "§cChỉ người chơi trong game mới mở được /shopgui.");
             return 1;
         }
         ShopHubGui.open(player);
