@@ -7,7 +7,7 @@ import net.fabricmc.api.ModInitializer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Module ví dụ: chỉ phụ thuộc API của rankquest-shop và đăng ký 1 Shop ở slot 0. */
+/** Module ví dụ: chỉ phụ thuộc API của rankquest-shop và đăng ký 1 Shop ở slot 2 (ô 3). */
 public final class RankQuestCustomShop implements ModInitializer {
     public static final String SHOP_ID = "customshop";
 
@@ -21,7 +21,7 @@ public final class RankQuestCustomShop implements ModInitializer {
                 SHOP_ID,
                 "§a§lShop vật phẩm",
                 new ItemStack(Items.EMERALD),
-                0,
+                2,
                 "§7Mở cửa hàng vật phẩm của module customshop",
                 CustomShopGui::open
         ));

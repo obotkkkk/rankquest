@@ -212,7 +212,7 @@ public final class ShopModule implements ModInitializer {
             Message.line(source, "§cChỉ người chơi trong game mới mở được /shopvip.");
             return 1;
         }
-        VipRankShop.open(player, 1);
+        RankQuestShop.openVipPurchaseGui(player);
         return 1;
     }
 

@@ -1,5 +1,7 @@
 package com.rankquest.shop;
 
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,18 +38,58 @@ public final class RankQuestShop {
     }
 
     /**
-     * Đăng ký Shop VIP nội bộ đúng một lần. An toàn khi module bị reload/init lại.
+     * Đăng ký Set Shop Rank và Shop VIP nội bộ đúng một lần.
+     * An toàn khi module bị reload/init lại.
      */
     public static synchronized void ensureBuiltInShops() {
-        if (REGISTRY.hasShop(ShopRegistry.VIP_SHOP_ID)) {
+        ensureBuiltIn("Set Shop Rank", ShopRegistry.RANK_SHOP_ID, BuiltInShops::rankEntry);
+        ensureBuiltIn("Shop VIP", ShopRegistry.VIP_SHOP_ID, BuiltInShops::vipEntry);
+    }
+
+    private static void ensureBuiltIn(String label, String id,
+                                      java.util.function.Supplier<ShopEntry> factory) {
+        if (REGISTRY.hasShop(id)) {
             return;
         }
         try {
-            REGISTRY.registerBuiltIn(BuiltInShops.vipEntry());
+            REGISTRY.registerBuiltIn(factory.get());
         } catch (IllegalArgumentException e) {
-            LOGGER.warn("[RankQuest] Không đăng ký được Shop VIP: {}", e.getMessage());
+            LOGGER.warn("[RankQuest] Không đăng ký được {}: {}", label, e.getMessage());
         } catch (Throwable t) {
-            LOGGER.error("[RankQuest] Lỗi khi đăng ký Shop VIP", t);
+            LOGGER.error("[RankQuest] Lỗi khi đăng ký {}", label, t);
+        }
+    }
+
+    /** Điểm vào dùng chung mở thẳng GUI /rank hiện tại (Set Shop Rank). */
+    public static void openRankShopGui(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        if (!FabricLoader.getInstance().isModLoaded("rankquest-rank")) {
+            player.sendSystemMessage(Component.literal(
+                    "§cSet Shop Rank hiện không khả dụng vì module rank đã tắt."));
+            return;
+        }
+        try {
+            com.rankquest.rank.RankQuestRank.openRankGui(player);
+        } catch (Throwable t) {
+            LOGGER.error("[RankQuest] Lỗi mở GUI /rank từ /shopgui", t);
+            player.sendSystemMessage(Component.literal(
+                    "§cKhông mở được Set Shop Rank lúc này."));
+        }
+    }
+
+    /** Điểm vào dùng chung mở thẳng GUI mua vé/rank VIP, không qua menu trung gian. */
+    public static void openVipPurchaseGui(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        try {
+            VipRankShop.openPurchaseGui(player);
+        } catch (Throwable t) {
+            LOGGER.error("[RankQuest] Lỗi mở GUI mua VIP", t);
+            player.sendSystemMessage(Component.literal(
+                    "§cKhông mở được Shop VIP lúc này."));
         }
     }
 
@@ -58,6 +100,10 @@ public final class RankQuestShop {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    static ShopEntry rankEntry() {
+        return BuiltInShops.rankEntry();
     }
 
     static ShopEntry vipEntry() {

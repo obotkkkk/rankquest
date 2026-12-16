@@ -22,14 +22,14 @@ Rồi build và chạy server/dev:
 ./gradlew :rankquest-customshop:build
 ```
 
-Khi vào game, chạy `/shopgui`. Ô 1 sẽ hiển thị **Shop vật phẩm** do module này
-đăng ký. Click vào ô đó, module tự mở GUI riêng của nó.
+Khi vào game, chạy `/shopgui`. Ô 3 (slot API `2`) sẽ hiển thị **Shop vật phẩm**
+do module này đăng ký. Click vào ô đó, module tự mở GUI riêng của nó.
 
 ## Nội dung
 
 - `RankQuestCustomShop.java` – lấy `RankQuestShop.getRegistry()`, kiểm tra
   `hasShop("customshop")` để tránh trùng khi reload, rồi đăng ký `ShopEntry` ở
-  slot `0`.
+  slot `2` (ô 3; slot 0 và 1 đã được bảo vệ cho Set Shop Rank và Shop VIP).
 - `CustomShopGui.java` – GUI server-side riêng của module ví dụ (rương 3 hàng,
   chặn lấy item/shift-click/drag, chỉ nút Đóng và nút quay lại `/shopgui`).
 - `build.gradle` – dependency `implementation project(':rankquest-shop')`.

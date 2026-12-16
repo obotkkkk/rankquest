@@ -168,12 +168,18 @@ public final class RankQuestRank implements ModInitializer {
             Message.line(source, "§cChỉ người chơi trong game mới mở được GUI rank. Dùng /rank list.");
             return 1;
         }
+        openRankGui(player);
+        return 1;
+    }
+
+    /** Handler dùng chung cho /rank và các lối vào khác; giữ nguyên GUI Rank hiện tại. */
+    public static void openRankGui(ServerPlayer player) {
         if (manager().isBot(player.getName().getString())) {
-            Message.line(source, "§cBot không có hệ thống rank (rank của bot là §7[BOT]§c).");
-            return 1;
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "§cBot không có hệ thống rank (rank của bot là §7[BOT]§c)."));
+            return;
         }
         RankGui.open(player, 1);
-        return 1;
     }
 
     private static int list(CommandSourceStack source, int page) {

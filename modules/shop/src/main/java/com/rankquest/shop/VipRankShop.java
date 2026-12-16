@@ -65,7 +65,7 @@ public final class VipRankShop implements ShopCategory {
 
     @Override
     public void open(ServerPlayer player) {
-        open(player, 1);
+        openPurchaseGui(player);
     }
 
     @Override
@@ -87,35 +87,22 @@ public final class VipRankShop implements ShopCategory {
         return RankShopApi.create();
     }
 
-    public static void open(ServerPlayer player, int page) {
-        VipRankShop shop = new VipRankShop();
-        if (!shop.available()) {
-            player.sendSystemMessage(Component.literal("§cShop VIP hiện không khả dụng vì module rank đã tắt."));
+    /** Entry point dùng chung: mở thẳng GUI mua vé/rank VIP, không qua menu trung gian. */
+    public static void openPurchaseGui(ServerPlayer player) {
+        if (player == null) {
             return;
         }
-        SimpleContainer inv = new SimpleContainer(27);
-        Map<Integer, Consumer<ServerPlayer>> actions = new HashMap<>();
-        String name = player.getName().getString();
-        int balance = RankQuestAPI.economy().balanceSync(name);
-
-        inv.setItem(11, item(Items.BARRIER, "§8Trang bị", "§7Sẽ mở ở bản sau"));
-        inv.setItem(13, item(Items.ENCHANTED_BOOK, "§d§l✉ TẠO RANK RIÊNG",
-                "§7Mua vé → tạo rank mang tên bạn",
-                "§7Mỗi vé cho bộ chỉ số khác nhau",
-                "§8Số dư: §e" + balance + " Point",
-                "§aClick để xem các loại vé"));
-        inv.setItem(15, item(Items.BARRIER, "§8Vật phẩm", "§7Sẽ mở ở bản sau"));
-        inv.setItem(22, item(Items.PAPER, "§eVé đang có trong kho",
-                "§7Xem ở §f/khorank§7 hoặc dùng vé trong túi",
-                "§7Chuột phải vào vé để tạo rank"));
-        inv.setItem(18, item(Items.ARROW, "§e« Cửa hàng", "§7Về /shop"));
-        inv.setItem(26, item(Items.BARRIER, "§cĐóng", "§7Thoát giao diện"));
-
-        actions.put(13, sp -> openTickets(sp, 1));
-        actions.put(18, sp -> ShopHubGui.open(sp));
-        actions.put(26, ServerPlayer::closeContainer);
-        openMenu(player, inv, actions, "§6§l✦ SHOP VIP ✦ §8- §7chọn mục");
+        openTickets(player, 1);
     }
+
+    /** Giữ tên cũ nhưng mở thẳng danh sách mua, không còn GUI lựa chọn trung gian. */
+    public static void open(ServerPlayer player, int page) {
+        if (player == null) {
+            return;
+        }
+        openTickets(player, page);
+    }
+
 
     public static void openTickets(ServerPlayer player, int page) {
         if (!new VipRankShop().available()) {

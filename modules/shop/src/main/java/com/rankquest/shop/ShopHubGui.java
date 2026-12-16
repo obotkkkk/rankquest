@@ -80,7 +80,7 @@ public final class ShopHubGui {
         return item(Items.GRAY_STAINED_GLASS_PANE,
                 "§8§lChưa có Shop",
                 "§7Vị trí " + (slot + 1) + " chưa được đăng ký.",
-                "§8Shop VIP nằm ở vị trí 2");
+                "§8Hai ô đầu dành cho Set Shop Rank và Shop VIP");
     }
 
     private static ItemStack item(Item item, String name, String... lore) {

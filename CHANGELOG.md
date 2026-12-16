@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.1
+
+- Slot 1 của `/shopgui` là Set Shop Rank, gọi handler dùng chung của `/rank` để
+  mở trực tiếp `RankGui` hiện có (không tạo GUI/hệ thống Rank mới).
+- Slot 2 và `/shopvip` mở thẳng GUI mua vé/rank VIP qua `openVipPurchaseGui`,
+  bỏ menu lựa chọn Shop VIP trung gian.
+- Bảo vệ slot `0`/`1` và các ID nội bộ (`rank`, `vip-rank`, ...); module ngoài chỉ
+  được đăng ký slot `2..4` (ô 3–5).
+- Cập nhật test registry, README và module ví dụ `rankquest-customshop` sang slot 2.
+
 ## 1.8.0
 
 - Rework `rankquest-shop` thành Shop Hub dạng Hopper 5 ô tại lệnh mới `/shopgui`

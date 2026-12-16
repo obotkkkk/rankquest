@@ -5,7 +5,8 @@
 - đăng ký lệnh `/shopgui` (và alias `/shop`);
 - quản lý GUI Shop Hub dạng Hopper 5 ô;
 - cung cấp API công khai để module khác đăng ký Shop;
-- cung cấp sẵn Shop VIP / vé tạo rank hiện tại;
+- cung cấp sẵn Set Shop Rank (mở trực tiếp GUI `/rank`) và Shop VIP (mở thẳng
+  GUI mua vé/rank VIP);
 - giữ nguyên các lệnh và tính năng hiện có của module shop (`/shopvip`,
   `/sell`, `/sellgui`, `/ah`, `/bounty`).
 
@@ -15,16 +16,19 @@ Khi người chơi chạy `/shopgui`, server mở GUI Hopper 5 ô có tiêu đ�
 
 | Ô (GUI index) | Slot API | Nội dung mặc định |
 | --- | --- | --- |
-| 1 | `0` | Trống – chờ module khác đăng ký (ví dụ Shop vật phẩm) |
-| 2 | `1` | **Shop VIP** có sẵn trong `rankquest-shop` |
-| 3 | `2` | Trống – hiển thị trạng thái chưa khả dụng |
-| 4 | `3` | Trống – hiển thị trạng thái chưa khả dụng |
-| 5 | `4` | Trống – hiển thị trạng thái chưa khả dụng |
+| 1 | `0` | **Set Shop Rank** – mở trực tiếp GUI `/rank` hiện tại |
+| 2 | `1` | **Shop VIP** – mở thẳng GUI mua vé/rank VIP |
+| 3 | `2` | Trống – dành cho module khác đăng ký |
+| 4 | `3` | Trống – dành cho module khác đăng ký |
+| 5 | `4` | Trống – dành cho module khác đăng ký |
 
 - Slot chưa đăng ký chỉ hiển thị vật phẩm trang trí “Chưa có Shop”, không có
   chức năng giả.
-- Click Shop VIP mở nguyên GUI Shop VIP hiện tại (`VipRankShop`), không thay
-  đổi rank, giá Point, quyền lợi, cơ chế mua hay dữ liệu RankManager.
+- Click Set Shop Rank gọi handler dùng chung của `/rank` để mở trực tiếp
+  `RankGui` hiện tại; không tạo GUI Rank mới và không đổi RankManager.
+- Click Shop VIP mở thẳng GUI danh sách vé/rank VIP (`VipRankShop.openPurchaseGui`),
+  không qua menu lựa chọn Shop VIP trung gian. `/shopvip` cũng dùng cùng entry
+  point này.
 - GUI là server-side, không cần client mod. Toàn bộ click, shift-click, drag,
   hotbar swap, nhặt/thả item và click ngoài đều bị chặn ở server.
 - Mỗi lần mở tạo container/menu/trạng thái riêng cho từng người chơi.
@@ -55,11 +59,13 @@ public final class ShopRegistry {
 Quy tắc:
 
 - `slot` chỉ nhận `0..4` (tương ứng 5 ô Hopper).
+- Slot `0` (Set Shop Rank) và slot `1` (Shop VIP) được bảo vệ; module ngoài chỉ
+  được đăng ký slot `2..4` (ô 3, 4, 5).
 - Không cho trùng `id`.
 - Không cho hai Shop chiếm cùng một slot.
-- Không cho module khác đăng ký đè `id` Shop VIP `vip-rank` hoặc chiếm slot
-  VIP `1` khi Shop VIP đang đăng ký.
-- Không thể hủy đăng ký Shop VIP nội bộ.
+- Không cho module khác đăng ký đè các `id` nội bộ (`rank`, `set-rank`,
+  `shop-rank`, `vip-rank`, `shop-vip`, `vip`) hoặc chiếm slot `0`/`1`.
+- Không thể hủy đăng ký Set Shop Rank hoặc Shop VIP nội bộ.
 - `registerShop` ném `IllegalArgumentException` khi dữ liệu trùng/không hợp lệ;
   `unregisterShop` trả `false` nếu ID không tồn tại.
 - Các thao tác registry được đồng bộ hóa và trả snapshot bất biến.
@@ -71,7 +77,7 @@ new ShopEntry(
     "customshop",                 // id duy nhất
     "§a§lShop vật phẩm",         // tên hiển thị
     new ItemStack(Items.EMERALD), // icon (được copy phòng thủ)
-    0,                            // slot 0..4
+    2,                            // slot module ngoài: 2..4 (ô 3..5)
     "§7Mở cửa hàng vật phẩm",    // mô tả (có thể nhiều dòng bằng \n)
     player -> CustomShopGui.open(player)
 );
@@ -149,7 +155,7 @@ public final class RankQuestCustomShop implements ModInitializer {
                 "customshop",
                 "§a§lShop vật phẩm",
                 new ItemStack(Items.EMERALD),
-                0,
+                2,
                 "§7Mở cửa hàng vật phẩm",
                 player -> CustomShopGui.open(player)
         ));
@@ -157,7 +163,7 @@ public final class RankQuestCustomShop implements ModInitializer {
 }
 ```
 
-Sau khi module được cài, chạy `/shopgui`: ô 1 tự động hiển thị Shop vừa đăng
+Sau khi module được cài, chạy `/shopgui`: ô 3 tự động hiển thị Shop vừa đăng
 ký. Khi click, `/shopgui` gọi `openHandler` và module mở GUI riêng của nó;
 không cần sửa `rankquest-shop`.
 
@@ -187,13 +193,18 @@ Không có class nào của module mở rộng bị `rankquest-shop` tham chiế
   handler nữa.
 - Click từ người chơi không phải chủ GUI, hoặc GUI đã đóng, bị bỏ qua.
 
-## Shop VIP
+## Set Shop Rank và Shop VIP
 
-`vip-rank` là Shop nội bộ đăng ký sẵn ở slot `1` khi module khởi tạo, idempotent
-khi reload. Module khác không thể ghi đè ID này, không thể chiếm slot khi Shop
-VIP đang hoạt động và không thể hủy đăng ký Shop VIP. Toàn bộ GUI, giá Point,
-quyền lợi rank, cơ chế mua và tích hợp RankManager của Shop VIP được giữ
-nguyên.
+`rank` (Set Shop Rank) đăng ký sẵn ở slot `0`, `vip-rank` (Shop VIP) đăng ký sẵn
+ở slot `1` khi module khởi tạo, idempotent khi reload. Module khác không thể ghi
+đè ID, chiếm slot hoặc hủy đăng ký hai Shop nội bộ này.
+
+- Set Shop Rank gọi handler dùng chung `RankQuestRank.openRankGui(player)` của
+  `/rank`, mở trực tiếp `RankGui` hiện tại; `/rank` giữ nguyên hành vi.
+- Shop VIP dùng chung `RankQuestShop.openVipPurchaseGui(player)` cho `/shopvip`,
+  slot 2 của `/shopgui` và lựa chọn VIP cũ: tất cả mở thẳng GUI mua vé/rank VIP.
+- Toàn bộ GUI, giá Point, quyền lợi rank, cơ chế mua và tích hợp RankManager của
+  Shop VIP được giữ nguyên.
 
 ## Kiểm thử
 
@@ -205,4 +216,5 @@ Chạy:
 ```
 
 Test của module bao gồm: đăng ký/hủy, trùng ID, trùng slot, slot ngoài 0..4,
-bảo vệ Shop VIP, idempotent reload, snapshot bất biến và copy icon phòng thủ.
+bảo vệ Set Shop Rank + Shop VIP, giới hạn module ngoài vào slot 2..4,
+idempotent reload, snapshot bất biến và copy icon phòng thủ.

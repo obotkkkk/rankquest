@@ -1,6 +1,6 @@
 package com.rankquest.shop;
 
-import com.rankquest.rank.RankGui;
+import com.rankquest.rank.RankQuestRank;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -41,7 +41,7 @@ public final class RankShopCategory implements ShopCategory {
 
     @Override
     public void open(ServerPlayer player) {
-        RankGui.open(player, 1);
+        RankQuestRank.openRankGui(player);
     }
 
     @Override
