@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.2
+
+- Bán Shulker Box đệ quy trong `/sell` và `/sellgui`: chỉ bán item con có giá, giữ
+  nguyên item không bán được bên trong box, không bao giờ bán/xóa bản thân Shulker Box.
+- Hỗ trợ Shulker Box lồng nhau tối đa 8 lớp; validate toàn bộ dữ liệu trước khi sửa
+  inventory; cộng Point durable trước rồi mới cập nhật/xóa item; trả Shulker Box đã
+  cập nhật về túi hoặc drop an toàn nếu túi đầy; chống double-sell theo người chơi.
+
 ## 1.8.1
 
 - Slot 1 của `/shopgui` là Set Shop Rank, gọi handler dùng chung của `/rank` để

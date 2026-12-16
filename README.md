@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.8.1**. Each artifact has its own GitHub
+The current source version is **1.8.2**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
@@ -43,7 +43,7 @@ Shop commands:
   mở thẳng GUI mua VIP; 3 ô còn lại chưa đăng ký hiển thị trạng thái chưa khả dụng.
 - Module khác có thể đăng ký Shop vào slot 2..4 qua API trong `modules/shop/README.md`.
 - `/shopvip` - mở thẳng GUI mua VIP; `/shopvip list` - xem loại vé.
-- `/sell` và `/sellgui` - bán item bằng Point.
+- `/sell` và `/sellgui` - bán item bằng Point; Shulker Box được bán đệ quy nội dung có giá và giữ lại item không bán được.
 - `/ah` - Auction House; `/ah sell [point] [amount]`, `/ah claim`, `/ah cancel [id]`.
 - `/bounty` hoặc `/ah kill [player] [point]` - treo, nhận và huỷ Kill Bounty.
 - `/rq bank xem|them|rut|dat [point]` - quỹ server dùng chung, chỉ admin.
