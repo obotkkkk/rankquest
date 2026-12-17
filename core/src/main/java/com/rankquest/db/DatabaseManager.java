@@ -380,6 +380,7 @@ public final class DatabaseManager {
                 st.execute("PRAGMA wal_autocheckpoint=512");
             }
             migrate();
+            repairLegacyDecimalBalances();
             ready = true;
             flushPendingModuleMigrations();
             LOGGER.info("[RankQuest] SQLite san sang: {} (schema v{})", dbFile, version());
@@ -410,6 +411,23 @@ public final class DatabaseManager {
                 throw e;
             } finally {
                 connection.setAutoCommit(oldAutoCommit);
+            }
+        }
+    }
+
+    /**
+     * Dong bo so du cu: DB truoc v11 chi co cot balance (integer), migration v11 them
+     * balance_decimal mac dinh '0' nen /point (doc decimal) thay 0 trong khi /top (doc integer)
+     * van thay so cu. Chay lai moi lan khoi dong; idempotent.
+     */
+    private void repairLegacyDecimalBalances() throws SQLException {
+        try (Statement st = connection.createStatement()) {
+            int updated = st.executeUpdate(
+                    "UPDATE points_balance SET balance_decimal = CAST(balance AS TEXT) "
+                            + "WHERE balance > 0 AND (balance_decimal IS NULL "
+                            + "OR TRIM(balance_decimal) = '' OR CAST(balance_decimal AS REAL) = 0)");
+            if (updated > 0) {
+                LOGGER.info("[RankQuest] da dong bo {} so du Point cu sang dinh dang thap phan", updated);
             }
         }
     }

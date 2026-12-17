@@ -272,33 +272,33 @@ public final class EconomyManager {
             oldAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
 
-            int fromBalance = readBalance(conn, from);
-            if (fromBalance < amount) {
+            BigDecimal fromBalanceDec = readDecimalBalance(conn, from);
+            BigDecimal amountDec = BigDecimal.valueOf(amount);
+            if (fromBalanceDec.compareTo(amountDec) < 0) {
                 conn.rollback();
                 conn.setAutoCommit(oldAutoCommit);
-                return Result.fail(fromBalance, "Số dư không đủ (hiện có " + fromBalance + " Point)");
+                int fromLegacy = fromBalanceDec.setScale(0, RoundingMode.DOWN).intValue();
+                return Result.fail(fromLegacy, "Số dư không đủ (hiện có "
+                        + PointAmount.format(fromBalanceDec) + " Point)");
             }
 
-            int toBalance = readBalance(conn, to);
-            int fromAfter = fromBalance - amount;
-            long toAfterLong;
-            try {
-                toAfterLong = Math.addExact((long) toBalance, (long) amount);
-            } catch (ArithmeticException e) {
+            BigDecimal toBalanceDec = readDecimalBalance(conn, to);
+            BigDecimal fromAfterDec = fromBalanceDec.subtract(amountDec);
+            BigDecimal toAfterDec = toBalanceDec.add(amountDec);
+            BigDecimal max = BigDecimal.valueOf(Integer.MAX_VALUE);
+            if (toAfterDec.compareTo(max) > 0 || fromAfterDec.compareTo(max) > 0) {
                 rollbackAndRestore(conn, oldAutoCommit);
-                return Result.fail(fromBalance, "Số dư Point vượt quá giới hạn");
+                int fromLegacy = fromBalanceDec.setScale(0, RoundingMode.DOWN).intValue();
+                return Result.fail(fromLegacy, "Số dư Point vượt quá giới hạn");
             }
-            if (toAfterLong > Integer.MAX_VALUE) {
-                rollbackAndRestore(conn, oldAutoCommit);
-                return Result.fail(fromBalance, "Số dư Point vượt quá giới hạn");
-            }
-            int toAfter = (int) toAfterLong;
+            int fromAfter = fromAfterDec.setScale(0, RoundingMode.DOWN).intValueExact();
+            int toAfter = toAfterDec.setScale(0, RoundingMode.DOWN).intValueExact();
             long now = System.currentTimeMillis() / 1000L;
 
             touchPlayer(conn, from, now);
             touchPlayer(conn, to, now);
-            upsertBalance(conn, from, fromAfter, now);
-            upsertBalance(conn, to, toAfter, now);
+            upsertDecimalBalance(conn, from, fromAfterDec, now);
+            upsertDecimalBalance(conn, to, toAfterDec, now);
             insertTransaction(conn, from, -amount, fromAfter, reason, null, now);
             insertTransaction(conn, to, amount, toAfter, reason, null, now);
             insertHistory(conn, from, -amount, fromAfter, reason, actor, now);
@@ -577,29 +577,28 @@ public final class EconomyManager {
                 }
             }
 
-            int current = readBalance(conn, key);
-            long afterLong = absolute ? value : (long) current + (long) value;
-            if (afterLong < 0) {
+            BigDecimal currentDec = readDecimalBalance(conn, key);
+            int current = currentDec.setScale(0, RoundingMode.DOWN).intValueExact();
+            BigDecimal afterDec = absolute
+                    ? BigDecimal.valueOf(value)
+                    : currentDec.add(BigDecimal.valueOf(value));
+            if (afterDec.signum() < 0) {
                 conn.rollback();
                 restoreAutoCommitAfterRollback(conn, oldAutoCommit);
-                return Result.fail(current, "Số dư không đủ (hiện có " + current + " Point)");
+                return Result.fail(current, "Số dư không đủ (hiện có "
+                        + PointAmount.format(currentDec) + " Point)");
             }
-            if (afterLong > Integer.MAX_VALUE) {
+            if (afterDec.compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) > 0) {
                 conn.rollback();
                 restoreAutoCommitAfterRollback(conn, oldAutoCommit);
                 return Result.fail(current, "Số dư Point vượt quá giới hạn");
             }
-            int after = (int) afterLong;
-            if (after < 0) {
-                conn.rollback();
-                restoreAutoCommitAfterRollback(conn, oldAutoCommit);
-                return Result.fail(current, "Số dư không đủ (hiện có " + current + " Point)");
-            }
+            int after = afterDec.setScale(0, RoundingMode.DOWN).intValueExact();
 
             long now = System.currentTimeMillis() / 1000L;
             int delta = after - current;
             touchPlayer(conn, key, now);
-            upsertBalance(conn, key, after, now);
+            upsertDecimalBalance(conn, key, afterDec, now);
             insertTransaction(conn, key, delta, after, reason, idemKey, now);
             insertHistory(conn, key, delta, after, reason, actor, now);
 
@@ -702,12 +701,14 @@ public final class EconomyManager {
 
     private static void upsertBalance(Connection conn, String key, int balance, long now) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO points_balance(player_name, balance, updated_at) VALUES (?, ?, ?) "
-                        + "ON CONFLICT(player_name) DO UPDATE SET balance = excluded.balance, "
+                "INSERT INTO points_balance(player_name, balance, balance_decimal, updated_at) "
+                        + "VALUES (?, ?, ?, ?) ON CONFLICT(player_name) DO UPDATE SET "
+                        + "balance = excluded.balance, balance_decimal = excluded.balance_decimal, "
                         + "updated_at = excluded.updated_at")) {
             ps.setString(1, key);
             ps.setInt(2, balance);
-            ps.setLong(3, now);
+            ps.setString(3, String.valueOf(balance));
+            ps.setLong(4, now);
             ps.executeUpdate();
         }
     }

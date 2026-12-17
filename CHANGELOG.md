@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.4
+
+- Sửa lỗi số dư Point cũ không hiển thị ở `/point`, `/itemshop` và giao dịch shop sau khi
+  nâng cấp: core tự đồng bộ `points_balance.balance` (integer cũ, `/top` đang đọc) sang
+  `balance_decimal` (API thập phân mới) khi khởi động, không ghi đè số dư decimal hợp lệ.
+- Các API Point integer (`addSync`, `subtractSync`, `setSync`, `transferSync`,
+  `subtractUpToDirect`, ...) giờ cập nhật đồng thời cả `balance` và `balance_decimal`,
+  giữ nguyên phần lẻ khi trộn với API thập phân.
+- Thêm test hồi quy cho backfill số dư cũ và đồng bộ hai cột số dư.
+
 ## 1.8.3
 
 - Thêm module `rankquest-economyshop` (jar riêng) thay thế phần mua/bán vật phẩm của

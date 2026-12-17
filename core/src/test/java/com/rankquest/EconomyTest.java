@@ -38,6 +38,52 @@ class EconomyTest {
         assertEquals(PointAmount.parse("23000"), eco.balanceDecimalSync("Decimal"));
     }
 
+    @Test
+    void integerApiDongBoVoiSoDuThapPhan(@TempDir Path dir) {
+        EconomyManager eco = open(dir);
+        assertTrue(eco.addSync("Sync", 250, "test.int.add", null, "test").ok());
+        assertEquals(250, eco.balanceSync("Sync"));
+        assertEquals(0, new BigDecimal("250").compareTo(eco.balanceDecimalSync("Sync")));
+
+        assertTrue(eco.subtractSync("Sync", 50, "test.int.sub", null, "test").ok());
+        assertEquals(200, eco.balanceSync("Sync"));
+        assertEquals(0, new BigDecimal("200").compareTo(eco.balanceDecimalSync("Sync")));
+
+        // Trộn API thập phân và API integer không được mất phần lẻ.
+        assertTrue(eco.addDecimalSync("Sync", new BigDecimal("10.50"), "test.dec", "dec:sync", "test").ok());
+        assertEquals(0, new BigDecimal("210.50").compareTo(eco.balanceDecimalSync("Sync")));
+        assertEquals(210, eco.balanceSync("Sync"));
+        assertTrue(eco.addSync("Sync", 1, "test.int.add2", null, "test").ok());
+        assertEquals(0, new BigDecimal("211.50").compareTo(eco.balanceDecimalSync("Sync")));
+        assertEquals(211, eco.balanceSync("Sync"));
+    }
+
+    @Test
+    void soDuIntegerCuDuocBackfillSangDecimalKhiKhoiDong(@TempDir Path dir) throws Exception {
+        Path base = dir.resolve("rankquest");
+        DatabaseManager db = new DatabaseManager(base);
+        db.init();
+        try (var ps = db.connection().prepareStatement(
+                "INSERT INTO points_balance(player_name, balance, balance_decimal, updated_at) "
+                        + "VALUES ('legacy', 500, '0', 0) ON CONFLICT(player_name) DO UPDATE SET "
+                        + "balance=500, balance_decimal='0'")) {
+            ps.executeUpdate();
+        }
+        db.close();
+
+        DatabaseManager db2 = new DatabaseManager(base);
+        db2.init();
+        EconomyManager eco2 = new EconomyManager(db2);
+        assertEquals(0, new BigDecimal("500").compareTo(eco2.balanceDecimalSync("legacy")),
+                "So du cu phai hien ra o /point sau khi khoi dong lai");
+        assertEquals(500, eco2.balanceSync("legacy"));
+
+        // Ghi bằng API integer sau khi backfill cũng phải cập nhật cả decimal.
+        assertTrue(eco2.subtractSync("legacy", 100, "test.sub", null, "test").ok());
+        assertEquals(0, new BigDecimal("400").compareTo(eco2.balanceDecimalSync("legacy")));
+        db2.close();
+    }
+
     private static EconomyManager open(Path dir) {
         DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
         db.init();
