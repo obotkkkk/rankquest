@@ -116,14 +116,39 @@ class EconomyShopConfigTest {
     }
 
     @Test
-    void rejectsSellGreaterThanBuy() {
+    void rejectsSellGreaterThanOrEqualToBuy() {
         String json = """
                 { "schemaVersion": 1, "categories": [
                   { "id": "a", "name": "A", "icon": "minecraft:stone",
                     "items": [ { "item": "minecraft:diamond", "buy": "10", "sell": "11" } ] }
                 ] }
                 """;
+        String equal = """
+                { "schemaVersion": 1, "categories": [
+                  { "id": "a", "name": "A", "icon": "minecraft:stone",
+                    "items": [ { "item": "minecraft:diamond", "buy": "10", "sell": "10" } ] }
+                ] }
+                """;
         assertThrows(IllegalArgumentException.class, () -> EconomyShopConfig.fromJson(json));
+        assertThrows(IllegalArgumentException.class, () -> EconomyShopConfig.fromJson(equal));
+    }
+
+    @Test
+    void rejectsNanAndInfinityPrices() {
+        String nan = """
+                { "schemaVersion": 1, "categories": [
+                  { "id": "a", "name": "A", "icon": "minecraft:stone",
+                    "items": [ { "item": "minecraft:diamond", "buy": "NaN", "sell": "1" } ] }
+                ] }
+                """;
+        String inf = """
+                { "schemaVersion": 1, "categories": [
+                  { "id": "a", "name": "A", "icon": "minecraft:stone",
+                    "items": [ { "item": "minecraft:diamond", "buy": "10", "sell": "Infinity" } ] }
+                ] }
+                """;
+        assertThrows(IllegalArgumentException.class, () -> EconomyShopConfig.fromJson(nan));
+        assertThrows(IllegalArgumentException.class, () -> EconomyShopConfig.fromJson(inf));
     }
 
     @Test
@@ -228,5 +253,61 @@ class EconomyShopConfigTest {
         for (ShopItemDef item : config.category("enchantments").items()) {
             assertFalse(item.sellEnabled(), "Không được bán lại sách phù phép: " + item.key());
         }
+    }
+
+    @Test
+    void reloadRefreshesPricesWithoutStaleCache(@TempDir Path tempDir) throws Exception {
+        Path file = tempDir.resolve("economyshop").resolve("shop.json");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file.resolveSibling(".pricing-v2"), "2\n", StandardCharsets.UTF_8);
+        Files.writeString(file, """
+                { "schemaVersion": 1, "categories": [
+                  { "id": "minerals", "name": "Khoáng sản", "icon": "minecraft:diamond",
+                    "items": [ { "item": "minecraft:diamond", "buy": "100", "sell": "97" } ] }
+                ] }
+                """, StandardCharsets.UTF_8);
+        EconomyShopConfig config = new EconomyShopConfig(tempDir);
+        assertEquals(0, new BigDecimal("97").compareTo(
+                config.sellPriceForClean(new ItemStack(Items.DIAMOND))));
+
+        Files.writeString(file, """
+                { "schemaVersion": 1, "categories": [
+                  { "id": "minerals", "name": "Khoáng sản", "icon": "minecraft:diamond",
+                    "items": [ { "item": "minecraft:diamond", "buy": "200", "sell": "193" } ] }
+                ] }
+                """, StandardCharsets.UTF_8);
+        assertTrue(config.reload());
+        assertEquals(0, new BigDecimal("193").compareTo(
+                config.sellPriceForClean(new ItemStack(Items.DIAMOND))));
+    }
+
+    @Test
+    void existingConfigMigratesOnceWithBackupAndKeepsAdminEdits(@TempDir Path tempDir) throws Exception {
+        Path configRoot = tempDir.resolve("rankquest");
+        Path shop = configRoot.resolve("economyshop").resolve("shop.json");
+        Files.createDirectories(shop.getParent());
+        String oldJson = """
+                { "schemaVersion": 1, "categories": [
+                  { "id": "minerals", "name": "Khoáng sản", "icon": "minecraft:diamond",
+                    "items": [ { "item": "minecraft:diamond", "buy": "1344", "sell": "296" } ] }
+                ] }
+                """;
+        Files.writeString(shop, oldJson, StandardCharsets.UTF_8);
+        EconomyShopConfig config = new EconomyShopConfig(configRoot);
+        assertEquals(0, new BigDecimal("1300").compareTo(
+                config.sellPriceForClean(new ItemStack(Items.DIAMOND))));
+        assertTrue(Files.exists(shop.resolveSibling("shop.json.bak-v1.8.6")));
+        assertEquals(oldJson, Files.readString(shop.resolveSibling("shop.json.bak-v1.8.6"),
+                StandardCharsets.UTF_8));
+
+        // Sau migration, admin sửa giá tay và reload: không bị migration ghi đè lại.
+        String migrated = Files.readString(shop, StandardCharsets.UTF_8);
+        String adminEdited = migrated.replace("\"sell\": \"1300\"", "\"sell\": \"1200\"");
+        assertFalse(migrated.equals(adminEdited));
+        Files.writeString(shop, adminEdited, StandardCharsets.UTF_8);
+        assertTrue(config.reload());
+        assertEquals(adminEdited, Files.readString(shop, StandardCharsets.UTF_8));
+        assertEquals(0, new BigDecimal("1200").compareTo(
+                config.sellPriceForClean(new ItemStack(Items.DIAMOND))));
     }
 }

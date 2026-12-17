@@ -17,4 +17,5 @@ dependencies {
     testRuntimeOnly rootProject.project(':rankquest-shop').sourceSets.main.output
     testRuntimeOnly rootProject.project(':rankquest-core').sourceSets.main.output
     testRuntimeOnly rootProject.project(':rankquest-rank').sourceSets.main.output
+    testRuntimeOnly "org.xerial:sqlite-jdbc:3.54.1.0"
 }

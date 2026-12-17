@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Kiểm tra dữ liệu mặc định (shop.json FAST+ đã tối ưu) đối chiếu registry 1.21.11. */
+/** Kiểm tra dữ liệu mặc định (shop.json v1.8.6 đã migration giá 0.967) đối chiếu registry 1.21.11. */
 class DefaultShopDataTest {
 
     private static EconomyShopConfig config;
@@ -85,14 +85,14 @@ class DefaultShopDataTest {
     }
 
     @Test
-    void forbiddenAndProgressionItemsAreAbsent() {
+    void forbiddenAndProgressionItemsAreAbsentExceptMigratedLegacyItems() {
         Set<String> absent = Set.of(
                 "minecraft:bedrock", "minecraft:spawner", "minecraft:command_block",
                 "minecraft:barrier", "minecraft:structure_block", "minecraft:jigsaw",
                 "minecraft:light", "minecraft:chain", "minecraft:bamboo_sapling",
-                "minecraft:totem_of_undying", "minecraft:elytra", "minecraft:netherite_ingot",
-                "minecraft:netherite_scrap", "minecraft:mace", "minecraft:heavy_core",
-                "minecraft:shulker_shell", "minecraft:enchanted_golden_apple");
+                "minecraft:totem_of_undying", "minecraft:elytra", "minecraft:netherite_scrap",
+                "minecraft:mace", "minecraft:heavy_core", "minecraft:shulker_shell",
+                "minecraft:enchanted_golden_apple");
         for (ShopCategoryDef cat : config.categories()) {
             for (ShopItemDef item : cat.items()) {
                 assertFalse(absent.contains(item.itemId()), "Không được bán: " + item.itemId());
@@ -130,7 +130,61 @@ class DefaultShopDataTest {
     }
 
     @Test
-    void fastPlusBuyAnchorsMatchServerPointScale() {
+    void diamondBuy1344AndSell1300() {
+        Map<String, BigDecimal> buy = buyPrices();
+        Map<String, BigDecimal> sell = sellPrices();
+        assertDec("1344", buy.get("minecraft:diamond"));
+        assertDec("1300", sell.get("minecraft:diamond"));
+    }
+
+    @Test
+    void allPricesArePositiveFiniteAndEverySellIsLessThanBuyAtRatio0967() {
+        for (ShopCategoryDef cat : config.categories()) {
+            for (ShopItemDef item : cat.items()) {
+                if (item.buyEnabled()) {
+                    assertTrue(item.buyPrice().signum() > 0, "Giá mua phải > 0: " + item.key());
+                    assertFalse(item.buyPrice().toPlainString().contains("E"),
+                            "Giá không được ở dạng NaN/Infinity/scientific: " + item.key());
+                }
+                if (!item.sellEnabled()) continue;
+                assertTrue(item.sellPrice().signum() > 0, "Giá bán phải > 0: " + item.key());
+                assertTrue(item.sellPrice().compareTo(item.buyPrice()) < 0,
+                        "Giá bán phải nhỏ hơn giá mua: " + item.key()
+                                + " sell=" + item.sellPrice() + " buy=" + item.buyPrice());
+                BigDecimal expected = expectedSell(item.buyPrice());
+                assertNotNull(expected, item.key());
+                assertEquals(0, expected.compareTo(item.sellPrice()),
+                        "Giá bán phải theo công thức round(buy*0.967) và < buy: " + item.key()
+                                + " buy=" + item.buyPrice() + " sell=" + item.sellPrice()
+                                + " expected=" + expected);
+            }
+        }
+    }
+
+    @Test
+    void legacyTenItemsAreMigratedWithCurrentBuyAndConvertedSell() {
+        Map<String, BigDecimal> buy = buyPrices();
+        Map<String, BigDecimal> sell = sellPrices();
+        Map<String, String[]> expected = Map.ofEntries(
+                Map.entry("minecraft:coal", new String[]{"50", "48"}),
+                Map.entry("minecraft:copper_ingot", new String[]{"73", "71"}),
+                Map.entry("minecraft:iron_ingot", new String[]{"134", "130"}),
+                Map.entry("minecraft:gold_ingot", new String[]{"213", "206"}),
+                Map.entry("minecraft:diamond", new String[]{"1344", "1300"}),
+                Map.entry("minecraft:emerald", new String[]{"1008", "975"}),
+                Map.entry("minecraft:netherite_ingot", new String[]{"500", "484"}),
+                Map.entry("minecraft:cobblestone", new String[]{"9", "8"}),
+                Map.entry("minecraft:oak_log", new String[]{"22", "21"}),
+                Map.entry("minecraft:wheat", new String[]{"27", "26"}));
+        assertEquals(10, expected.size());
+        for (Map.Entry<String, String[]> e : expected.entrySet()) {
+            assertDec(e.getValue()[0], buy.get(e.getKey()));
+            assertDec(e.getValue()[1], sell.get(e.getKey()));
+        }
+    }
+
+    @Test
+    void fastPlusBuyAnchorsUnchanged() {
         Map<String, BigDecimal> buy = buyPrices();
         assertDec("9", buy.get("minecraft:cobblestone"));
         assertDec("22", buy.get("minecraft:oak_log"));
@@ -144,70 +198,18 @@ class DefaultShopDataTest {
         assertDec("1008", buy.get("minecraft:golden_apple"));
         assertDec("246", buy.get("minecraft:ender_pearl"));
         assertDec("60", buy.get("minecraft:iron_chain"));
+        assertDec("7200", buy.get("minecraft:diamond_helmet"));
+        assertDec("11500", buy.get("minecraft:diamond_chestplate"));
+        assertDec("10000", buy.get("minecraft:diamond_leggings"));
+        assertDec("5800", buy.get("minecraft:diamond_boots"));
         assertDec("850", buy.get("minecraft:enchanted_book|ench=minecraft:sharpness:5,"));
         assertDec("2600", buy.get("minecraft:enchanted_book|ench=minecraft:mending:1,"));
-        assertDec("900", buy.get("minecraft:enchanted_book|ench=minecraft:lunge:3,"));
-        assertDec("900", buy.get("minecraft:enchanted_book|ench=minecraft:wind_burst:3,"));
-    }
-
-    @Test
-    void sellIsAboutTwentyToTwentyTwoPercentAndFarmingIsLower() {
-        Map<String, BigDecimal> buy = buyPrices();
-        Map<String, BigDecimal> sell = sellPrices();
-        for (ShopCategoryDef cat : config.categories()) {
-            for (ShopItemDef item : cat.items()) {
-                if (!item.sellEnabled()) continue;
-                assertTrue(item.sellPrice().compareTo(item.buyPrice()) < 0,
-                        "Giá bán phải nhỏ hơn giá mua: " + item.key());
-                double ratio = item.sellPrice()
-                        .divide(item.buyPrice(), 6, RoundingMode.HALF_UP).doubleValue();
-                if (cat.id().equals("farming")) {
-                    assertTrue(ratio >= 0.06 && ratio <= 0.13,
-                            "Tỉ lệ bán nông sản phải thấp để chống mua hat/cay trong ban lai: "
-                                    + item.key() + " ratio=" + ratio);
-                } else {
-                    assertTrue(ratio >= 0.16 && ratio <= 0.26,
-                            "Tỉ lệ bán phải khoảng 20-22%: " + item.key() + " ratio=" + ratio);
-                }
-            }
-        }
-        // Chặn các vòng mua -> trồng/chế -> bán có lãi rõ ràng
-        assertTrue(buy.get("minecraft:wheat_seeds").compareTo(
-                sell.get("minecraft:wheat").multiply(BigDecimal.valueOf(2))) > 0);
-        assertTrue(buy.get("minecraft:carrot").compareTo(
-                sell.get("minecraft:carrot").multiply(BigDecimal.valueOf(4))) > 0);
-        assertTrue(buy.get("minecraft:hay_block").compareTo(
-                sell.get("minecraft:wheat").multiply(BigDecimal.valueOf(9))) > 0);
-        assertTrue(buy.get("minecraft:glowstone").compareTo(
-                sell.get("minecraft:glowstone_dust").multiply(BigDecimal.valueOf(4))) > 0);
-    }
-
-    @Test
-    void sellAnchorsMatchOptimizedProfile() {
-        Map<String, BigDecimal> sell = sellPrices();
-        Map<String, String> expected = Map.ofEntries(
-                Map.entry("minecraft:coal", "11"),
-                Map.entry("minecraft:copper_ingot", "16"),
-                Map.entry("minecraft:iron_ingot", "29"),
-                Map.entry("minecraft:gold_ingot", "47"),
-                Map.entry("minecraft:diamond", "296"),
-                Map.entry("minecraft:emerald", "222"),
-                Map.entry("minecraft:cobblestone", "2"),
-                Map.entry("minecraft:oak_log", "5"),
-                Map.entry("minecraft:wheat", "3"),
-                Map.entry("minecraft:hay_block", "17"),
-                Map.entry("minecraft:glowstone_dust", "14"));
-        for (Map.Entry<String, String> e : expected.entrySet()) {
-            assertEquals(0, new BigDecimal(e.getValue()).compareTo(sell.get(e.getKey())),
-                    e.getKey());
-        }
     }
 
     @Test
     void diamondGearCostsMoreThanIngredients() {
         Map<String, BigDecimal> buy = buyPrices();
         BigDecimal diamond = buy.get("minecraft:diamond");
-        // Giáp kim cương: 5/8/7/4 kim cương
         assertTrue(buy.get("minecraft:diamond_helmet")
                 .compareTo(diamond.multiply(BigDecimal.valueOf(5))) > 0);
         assertTrue(buy.get("minecraft:diamond_chestplate")
@@ -219,16 +221,22 @@ class DefaultShopDataTest {
     }
 
     @Test
-    void categoriesAndCountsMatchOptimizedSurvivalProfile() {
+    void categoriesAndCountsPreserveV186PlusMigratedLegacyItem() {
         List<String> ids = config.categories().stream().map(ShopCategoryDef::id).toList();
         assertEquals(List.of("blocks", "minerals", "farming", "food", "mob_drops",
                 "fishing", "redstone", "tools", "decoration", "enchantments"), ids);
         Map<String, Integer> counts = new HashMap<>();
+        int total = 0;
+        int sellable = 0;
         for (ShopCategoryDef cat : config.categories()) {
             counts.put(cat.id(), cat.items().size());
+            total += cat.items().size();
+            for (ShopItemDef item : cat.items()) {
+                if (item.sellEnabled()) sellable++;
+            }
         }
         assertEquals(63, counts.get("blocks"));
-        assertEquals(16, counts.get("minerals"));
+        assertEquals(17, counts.get("minerals"), "16 item cũ + netherite_ingot từ sell.json legacy");
         assertEquals(46, counts.get("farming"));
         assertEquals(24, counts.get("food"));
         assertEquals(18, counts.get("mob_drops"));
@@ -237,6 +245,17 @@ class DefaultShopDataTest {
         assertEquals(42, counts.get("tools"));
         assertEquals(159, counts.get("decoration"));
         assertEquals(43, counts.get("enchantments"));
+        assertEquals(450, total, "Không mất 449 sản phẩm cũ và bổ sung đủ 10 item legacy");
+        assertEquals(407, sellable, "Chỉ 43 sách phù phép là mua-only");
+    }
+
+    /** Công thức độc lập trong test: round_half_up(buy*0.967), tối đa buy-1. */
+    private static BigDecimal expectedSell(BigDecimal buy) {
+        BigDecimal target = buy.multiply(new BigDecimal("0.967"))
+                .setScale(0, RoundingMode.HALF_UP);
+        BigDecimal max = buy.subtract(BigDecimal.ONE).setScale(0, RoundingMode.FLOOR);
+        if (max.signum() <= 0) return null;
+        return target.compareTo(max) > 0 ? max : target;
     }
 
     private static void assertDec(String expected, BigDecimal actual) {

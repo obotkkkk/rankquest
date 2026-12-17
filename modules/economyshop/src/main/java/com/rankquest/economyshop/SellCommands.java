@@ -16,7 +16,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Các lệnh bán: /sell, /sellall. Mọi giao dịch dùng chung khóa theo người chơi. */
+/**
+ * Các lệnh bán: /sell, /sellhand, /sellall. Toàn bộ giá lấy từ
+ * {@code economyshop/shop.json} qua {@link EconomyShop#config()}; không đọc
+ * file giá bán cũ của module shop. Mọi giao dịch dùng chung khóa theo người chơi.
+ */
 public final class SellCommands {
     public static final String REASON_SELL = "shop.sell.eco";
     public static final String REASON_BUY = "shop.buy.eco";
@@ -73,13 +77,13 @@ public final class SellCommands {
                 }
                 return;
             }
-            BigDecimal price = config.sellPriceForClean(held);
-            if (price == null || price.signum() <= 0) {
+            SellEngine.Plan handPlan = planHeld(config, held);
+            if (handPlan.soldCount() == 0) {
                 player.sendSystemMessage(Component.literal("§cVật phẩm này không có giá bán."));
                 return;
             }
-            int count = held.getCount();
-            BigDecimal total = price.multiply(BigDecimal.valueOf(count));
+            int count = handPlan.soldCount();
+            BigDecimal total = handPlan.total();
             ItemStack removed = held.copy();
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.getInventory().setChanged();
@@ -97,6 +101,20 @@ public final class SellCommands {
                 ShopLocks.unlock(name);
             }
         }
+    }
+
+    /** Kế hoạch bán vật phẩm đang cầm (/sell, /sellhand): đọc giá từ EconomyShopConfig. */
+    static SellEngine.Plan planHeld(EconomyShopConfig config, ItemStack held) {
+        if (held == null || held.isEmpty() || config == null) {
+            return new SellEngine.Plan(BigDecimal.ZERO, 0);
+        }
+        BigDecimal price = config.sellPriceForClean(held);
+        if (price == null || price.signum() <= 0) {
+            return new SellEngine.Plan(BigDecimal.ZERO, 0);
+        }
+        int count = held.getCount();
+        BigDecimal total = price.multiply(BigDecimal.valueOf(count));
+        return new SellEngine.Plan(total.stripTrailingZeros(), count);
     }
 
     // ---------------- /sellall ----------------

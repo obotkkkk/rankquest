@@ -67,15 +67,16 @@ public final class ItemSellGui {
                 "§7Chỉ bán khi bấm nút này");
     }
 
-    private static void refreshTotal(SellMenu menu) {
-        if (menu.isClosed()) return;
-        EconomyShopConfig config = EconomyShop.config();
+    record SellPreview(BigDecimal total, int count) {
+    }
+
+    /** Tính tổng tạm tính cho /sellgui từ đúng EconomyShopConfig (economyshop/shop.json). */
+    static SellPreview preview(EconomyShopConfig config, List<ItemStack> stacks) {
         ShulkerSellEngine engine = new ShulkerSellEngine(config);
         BigDecimal total = BigDecimal.ZERO;
         int count = 0;
-        for (int i = 0; i < INPUT_SLOTS; i++) {
-            ItemStack stack = menu.container.getItem(i);
-            if (stack.isEmpty()) continue;
+        for (ItemStack stack : stacks) {
+            if (stack == null || stack.isEmpty()) continue;
             if (SellSupport.isShulker(stack)) {
                 ShulkerSellEngine.Plan plan = engine.plan(stack);
                 if (plan.hasSale()) {
@@ -90,8 +91,19 @@ public final class ItemSellGui {
                 }
             }
         }
-        menu.container.setItem(INFO_SLOT, totalItem(total, count));
-        menu.container.setItem(SELL_SLOT, sellButton(total));
+        return new SellPreview(total.stripTrailingZeros(), count);
+    }
+
+    private static void refreshTotal(SellMenu menu) {
+        if (menu.isClosed()) return;
+        EconomyShopConfig config = EconomyShop.config();
+        List<ItemStack> stacks = new ArrayList<>(INPUT_SLOTS);
+        for (int i = 0; i < INPUT_SLOTS; i++) {
+            stacks.add(menu.container.getItem(i));
+        }
+        SellPreview preview = preview(config, stacks);
+        menu.container.setItem(INFO_SLOT, totalItem(preview.total(), preview.count()));
+        menu.container.setItem(SELL_SLOT, sellButton(preview.total()));
         menu.broadcastChanges();
     }
 

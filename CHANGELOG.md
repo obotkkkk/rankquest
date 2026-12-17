@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.8.7
+
+- Hợp nhất nguồn giá bán vào duy nhất `economyshop/shop.json`; `/sellgui`, `/sellhand`,
+  `/sell` và `/sellall` chỉ đọc file này (không còn đọc `shop/sell.json` để giao dịch).
+  Thêm lệnh `/sellhand` (alias `/sell`) và `/sellall` không tham số = `inventory`.
+- Quy đổi toàn bộ giá bán theo công thức `sell = round_half_up(buy * 0.967)`, luôn nhỏ
+  hơn `buy` (tối đa `buy - 1`); giữ nguyên toàn bộ giá mua v1.8.6. Ví dụ diamond
+  1344/1300, coal 50/48, iron_ingot 134/130, cobblestone 9/8, wheat 27/26.
+- Gộp đủ 10 item của `sell.json` cũ theo registry ID (thêm lại `minecraft:netherite_ingot`
+  500/484); giữ 10 danh mục, 449 sản phẩm cũ + 1 item legacy = 450 sản phẩm, không trùng
+  `item + component`, 43 sách phù phép vẫn mua-only.
+- Thêm `ShopPriceMigration`: backup `shop.json.bak-v1.8.6` trước khi ghi, tạo marker
+  `.pricing-v2`, idempotent; không đổi metadata/category/field lạ; parser từ chối
+  `sell >= buy` và giá NaN/Infinity. Backup dữ liệu trước migration tại
+  `modules/economyshop/backup/shop-v1.8.6.json`.
+- Cập nhật test giá, migration, `/sellhand`, `/sellgui`, idempotency thanh toán, reload;
+  thay test chống arbitrage recipe cũ bằng test công thức giá mới; cập nhật PRICE-TABLE,
+  README và gói config `rankquest_survival_fast_plus_1.21.11_config_fixed.zip`.
+
 ## 1.8.6
 
 - Cập nhật cấu hình shop mặc định sang hồ sơ Survival FAST+ đã sửa & tối ưu (10 danh mục, 449 vật phẩm):

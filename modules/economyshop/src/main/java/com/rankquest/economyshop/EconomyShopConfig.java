@@ -35,7 +35,7 @@ import java.util.Set;
  *   <li>File lỗi: log rõ ràng và giữ bản hợp lệ gần nhất; nếu chưa từng có bản
  *       hợp lệ thì dùng dữ liệu mặc định trong bộ nhớ.</li>
  *   <li>Kiểm tra ID vật phẩm/thuốc/phù phép, trùng lặp item + component, giá
- *       &gt; 0 và {@code sell <= buy}.</li>
+ *       &gt; 0 và {@code sell < buy}.</li>
  * </ul>
  */
 public final class EconomyShopConfig {
@@ -65,10 +65,12 @@ public final class EconomyShopConfig {
         static final Snapshot EMPTY = new Snapshot(List.of(), Map.of(), Map.of(), Map.of());
     }
 
+    private final Path configDir;
     private final Path file;
     private volatile Snapshot snapshot = Snapshot.EMPTY;
 
     public EconomyShopConfig(Path configDir) {
+        this.configDir = configDir;
         this.file = configDir.resolve(DIR_NAME).resolve(FILE_NAME);
         if (!reload()) {
             Snapshot fallback = loadBundledSnapshot();
@@ -79,6 +81,7 @@ public final class EconomyShopConfig {
     }
 
     private EconomyShopConfig(Path file, boolean bypass) {
+        this.configDir = file == null ? null : file.getParent();
         this.file = file;
     }
 
@@ -114,7 +117,11 @@ public final class EconomyShopConfig {
                 Files.createDirectories(file.getParent());
                 if (Files.notExists(file)) {
                     copyBundledToFile();
+                    // Bản bundled đã theo giá mới; đánh dấu để không tự sửa lại file admin sau này.
+                    ShopPriceMigration.writeMarker(markerFile());
                     LOGGER.info("[RankQuest] Đã tạo cấu hình shop mặc định: {}", file);
+                } else {
+                    migrateLegacyPrices();
                 }
                 String json = Files.readString(file, StandardCharsets.UTF_8);
                 Snapshot parsed = parse(json);
@@ -133,6 +140,39 @@ public final class EconomyShopConfig {
             }
         }
         return false;
+    }
+
+    private Path legacySellFile() {
+        if (configDir == null) {
+            return null;
+        }
+        return configDir.resolve(ShopPriceMigration.LEGACY_SELL_RELATIVE);
+    }
+
+    private Path markerFile() {
+        return file == null ? null : file.resolveSibling(ShopPriceMigration.MARKER_FILE);
+    }
+
+    private Path backupFile() {
+        return file == null ? null : file.resolveSibling(file.getFileName() + ShopPriceMigration.BACKUP_SUFFIX);
+    }
+
+    private void migrateLegacyPrices() {
+        if (file == null || Files.notExists(file)) {
+            return;
+        }
+        try {
+            ShopPriceMigration.Result result = ShopPriceMigration.migrateFiles(
+                    file, legacySellFile(), backupFile(), markerFile());
+            if (result.changed()) {
+                LOGGER.info("[RankQuest] Đã migration giá {}: {} sell, +{} legacy item(s), backup={}",
+                        file, result.updatedSellPrices(), result.addedLegacyItems(),
+                        result.backup() == null ? "(không có)" : result.backup());
+            }
+        } catch (Exception e) {
+            // File lỗi/không đọc được sẽ do parse() báo lỗi rõ ràng và giữ bản hợp lệ cũ.
+            LOGGER.warn("[RankQuest] Không migration được giá {}: {}", file, e.getMessage());
+        }
     }
 
     private void copyBundledToFile() throws IOException {
@@ -262,8 +302,8 @@ public final class EconomyShopConfig {
         if (buy == null && sell == null) {
             throw new IllegalArgumentException("Vật phẩm phải có ít nhất buy hoặc sell: " + itemId);
         }
-        if (buy != null && sell != null && sell.compareTo(buy) > 0) {
-            throw new IllegalArgumentException("Giá bán lớn hơn giá mua cho " + itemId
+        if (buy != null && sell != null && sell.compareTo(buy) >= 0) {
+            throw new IllegalArgumentException("Giá bán phải nhỏ hơn giá mua cho " + itemId
                     + " (sell=" + sell + ", buy=" + buy + ")");
         }
         return new ShopItemDef(categoryId, itemId, enchantments, potionId,
