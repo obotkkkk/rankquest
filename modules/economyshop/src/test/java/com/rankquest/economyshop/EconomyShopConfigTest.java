@@ -222,13 +222,11 @@ class EconomyShopConfigTest {
                 }
             }
         }
-        assertEquals(List.of("blocks", "wood", "ores", "farming", "food", "mobdrops",
-                "pvp_gear", "pvp_items", "enchanted_books", "potions"), ids);
-        // PvP, sách, thuốc không được bán lại
-        for (String sellableFalse : List.of("pvp_gear", "pvp_items", "enchanted_books", "potions")) {
-            for (ShopItemDef item : config.category(sellableFalse).items()) {
-                assertFalse(item.sellEnabled(), "Không được bán lại: " + item.key());
-            }
+        assertEquals(List.of("blocks", "minerals", "farming", "food", "mob_drops",
+                "fishing", "redstone", "tools", "decoration", "enchantments"), ids);
+        // Sách phù phép chỉ mua, không bán lại
+        for (ShopItemDef item : config.category("enchantments").items()) {
+            assertFalse(item.sellEnabled(), "Không được bán lại sách phù phép: " + item.key());
         }
     }
 }

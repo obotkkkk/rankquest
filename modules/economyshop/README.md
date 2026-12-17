@@ -69,22 +69,27 @@ Cấu trúc:
 
 Thiếu `buy` hoặc `sell` thì tắt chiều đó. Thứ tự trong file được giữ nguyên.
 
-### Dữ liệu mặc định
+### Dữ liệu mặc định (Survival FAST+ đã tối ưu)
 
-10 danh mục, 469 vật phẩm:
+10 danh mục, 449 vật phẩm, theo hồ sơ Survival FAST+ của server:
 
-- `blocks` (Khối xây dựng), `wood` (Gỗ), `ores` (Khoáng sản), `farming`
-  (Nông phẩm), `food` (Đồ ăn), `mobdrops` (Đồ quái): mua và bán lại.
-- `pvp_gear` (PvP: trang bị), `pvp_items` (PvP: vật phẩm), `enchanted_books`
-  (Sách phù phép), `potions` (Thuốc): chỉ mua, **không bán lại**.
-- Giá bán ≈ 20–25% giá mua; các mốc từ `sell.json` cũ được giữ nguyên:
-  cobblestone 0.20/0.05, oak_log 1.00/0.20, coal 1.00/0.25, copper_ingot 2.50/0.75,
-  iron_ingot 5.00/1.50, gold_ingot 12.00/3.00, diamond 50.00/12.50,
-  emerald 40.00/10.00, wheat 0.50/0.10, netherite_ingot 500.00/200.00.
-- Mốc PvP: ender_pearl 10, wind_charge 4, end_crystal 40, golden_apple 60,
-  totem_of_undying 300, netherite_ingot 500, enchanted_golden_apple 2000.
-- Sách phù phép ở cấp tối đa vanilla; thuốc gồm `potion`, `splash_potion`,
-  `tipped_arrow` cho hồi máu, hồi phục, sức mạnh, tốc độ, kháng lửa, rơi chậm.
+- `blocks` (63), `minerals` (16), `farming` (46), `food` (24), `mob_drops` (18),
+  `fishing` (10), `redstone` (28), `tools` (42), `decoration` (159): mua và bán lại.
+- `enchantments` (43): đủ toàn bộ sách phù phép vanilla cấp tối đa, **chỉ mua,
+  không bán lại**.
+- Không bán các món tiến trình/end-game: netherite, totem, elytra, mace, heavy core,
+  shulker box/shell, enchanted golden apple, spawn egg...
+- Thang giá mua theo Point của server (top thưởng 2000–5000/ngày, rank 2500+,
+  Tài Xỉu min 100): cobblestone 9/2, oak_log 22/5, coal 50/11, copper_ingot 73/16,
+  iron_ingot 134/29, gold_ingot 213/47, diamond 1344/296, emerald 1008/222,
+  wheat 27/3, ender_pearl 246/54, iron_chain 60/13.
+- Tỉ lệ giá bán ≈ 20–22% giá mua; nông sản 6–12% để chặn mua hạt/cây rồi trồng
+  bán lại có lãi. Trang bị/công cụ (giáp kim cương/sắt, pickaxe, shears...) được
+  đặt cao hơn tổng giá mua nguyên liệu chế tạo (vd. diamond helmet 7200,
+  chestplate 11500, leggings 10000, boots 5800, diamond pickaxe 4400).
+- Toàn bộ 187 recipe vanilla đã qua test chống arbitrage mua–chế–bán.
+- Gói cấu hình đã sửa sẵn cho server (kèm `config/rankquest/economyshop/shop.json`)
+  nằm ở `rankquest_survival_fast_plus_1.21.11_config_fixed.zip`.
 
 ## Mua hàng
 

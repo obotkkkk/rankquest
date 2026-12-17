@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.8.6
+
+- Cập nhật cấu hình shop mặc định sang hồ sơ Survival FAST+ đã sửa & tối ưu (10 danh mục, 449 vật phẩm):
+  - Chuyển đúng schema `shop.json` mà `rankquest-economyshop` đọc (bản zip cũ dùng schema đề xuất không được nạp).
+  - Sửa item không tồn tại trong 1.21.11: `minecraft:chain` -> `minecraft:iron_chain`; bỏ `bamboo_sapling`.
+  - Sửa sách phù phép: `curse_of_binding`/`curse_of_vanishing` -> `binding_curse`/`vanishing_curse`;
+    bổ sung đủ 43 sách cấp tối đa vanilla (thêm `lunge 3`, `wind_burst 3`); sách chỉ mua, không bán lại.
+  - Bỏ shulker box (17 món), `enchanted_book` trơn vô dụng, các món tiến trình/end-game khỏi shop.
+  - Cân bằng giá bán: 20–22% giá mua với đồ thường, 6–12% với nông sản để chống mua hạt/cây rồi trồng bán;
+    sửa vòng arbitrage `hay_block`/`glowstone`; đưa giáp/công cụ lên trên giá nguyên liệu chế tạo.
+  - Sửa `config.json`/`sell.json` đúng hành vi module: không tự bán khi đóng GUI, túi đầy thì drop.
+  - Xuất kèm gói `rankquest_survival_fast_plus_1.21.11_config_fixed.zip` có sẵn `config/rankquest/economyshop/shop.json`
+    và toàn bộ JSON/YAML metadata đã đồng bộ.
+- Cập nhật `PRICE-TABLE.md`, README module và test dữ liệu shop (registry 1.21.11, 43 sách max level,
+  không trùng item+component, chống arbitrage recipe, giá bán/giá mua).
+
 ## 1.8.5
 
 - Sửa TOP cấp/thu rank:

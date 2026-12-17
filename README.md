@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.8.5**. Each artifact has its own GitHub
+The current source version is **1.8.6**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |

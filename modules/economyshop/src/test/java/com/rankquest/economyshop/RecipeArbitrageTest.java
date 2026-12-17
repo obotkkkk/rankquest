@@ -182,7 +182,7 @@ class RecipeArbitrageTest {
                                 + " cost=" + cost);
             }
         }
-        assertTrue(checked >= 8, "Phải kiểm được 8 món giáp kim cương/netherite, thực tế: " + checked);
+        assertTrue(checked >= 4, "Phải kiểm được 4 món giáp kim cương, thực tế: " + checked);
     }
 
     private record Ingredient(JsonElement spec, int multiplier) {
