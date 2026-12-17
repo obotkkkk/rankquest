@@ -1,0 +1,20 @@
+base {
+    archivesName = 'rankquest-economyshop'
+}
+
+dependencies {
+    implementation project(':rankquest-shop')
+}
+
+// Loom dua classes named (mojmap) vao compileClasspath nhung testRuntimeClasspath
+// van lay jar da remap sang intermediary, gay NoSuchMethodError khi test goi class
+// cua module khac. Thay jar project bang named output khi chay test.
+configurations.testRuntimeClasspath {
+    exclude group: 'com.rankquest'
+}
+
+dependencies {
+    testRuntimeOnly rootProject.project(':rankquest-shop').sourceSets.main.output
+    testRuntimeOnly rootProject.project(':rankquest-core').sourceSets.main.output
+    testRuntimeOnly rootProject.project(':rankquest-rank').sourceSets.main.output
+}

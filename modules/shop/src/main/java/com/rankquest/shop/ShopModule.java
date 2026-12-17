@@ -23,19 +23,15 @@ public final class ShopModule implements ModInitializer {
     private static BountyClock BOUNTY_CLOCK;
     private static long lastBountyUptime=-1L;
     private static long lastPersistedUptime=-1L;
-    private static SellConfig SELL_CONFIG;
 
     public static ShopRegistry registry() {
         return REGISTRY;
     }
     public static AuctionRepository auctionRepository() { return AUCTION; }
     public static BountyRepository bountyRepository() { return BOUNTY; }
-    public static SellConfig sellConfig() { return SELL_CONFIG; }
 
     @Override
     public void onInitialize() {
-        java.nio.file.Path configDir = RankQuestAPI.config().file().getParent();
-        SELL_CONFIG = new SellConfig(configDir);
         RankQuestShop.ensureBuiltInShops();
         AUCTION_CLOCK=new AuctionClock(0L);
         AUCTION_ENGINE=new AuctionEngine(AUCTION_CLOCK);
@@ -79,10 +75,6 @@ public final class ShopModule implements ModInitializer {
         CommandRegistry.addPlayer(Commands.literal("shopvip")
                 .executes(ctx -> openVip(ctx.getSource()))
                 .then(Commands.literal("list").executes(ctx -> shopVipList(ctx.getSource()))));
-        CommandRegistry.addPlayer(Commands.literal("sell")
-                .executes(ctx -> sellHeld(ctx.getSource())));
-        CommandRegistry.addPlayer(Commands.literal("sellgui")
-                .executes(ctx -> openSellGui(ctx.getSource())));
         CommandRegistry.addPlayer(Commands.literal("ah")
                 .executes(ctx -> openAuction(ctx.getSource()))
                 .then(Commands.literal("sell")
@@ -186,24 +178,6 @@ public final class ShopModule implements ModInitializer {
             return 1;
         }
         ShopHubGui.open(player);
-        return 1;
-    }
-
-    private static int sellHeld(CommandSourceStack source) {
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            Message.line(source, "§cChỉ người chơi trong game mới bán được.");
-            return 1;
-        }
-        SellCommands.sellHeld(player);
-        return 1;
-    }
-
-    private static int openSellGui(CommandSourceStack source) {
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            Message.line(source, "§cChỉ người chơi trong game mới mở được /sellgui.");
-            return 1;
-        }
-        SellGui.open(player);
         return 1;
     }
 

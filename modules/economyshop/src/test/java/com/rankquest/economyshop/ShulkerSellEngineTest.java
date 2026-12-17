@@ -1,4 +1,4 @@
-package com.rankquest.shop;
+package com.rankquest.economyshop;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.NonNullList;
@@ -46,13 +46,16 @@ class ShulkerSellEngineTest {
         return out;
     }
 
-    private static SellConfig config(String itemsJson) {
-        return SellConfig.fromJson("{\"schemaVersion\":1,\"items\":" + itemsJson + "}");
+    private static EconomyShopConfig config(String itemsJson) {
+        return EconomyShopConfig.fromJson("{\"schemaVersion\":1,\"categories\":[{\"id\":\"test\","
+                + "\"name\":\"Test\",\"icon\":\"minecraft:chest\",\"items\":" + itemsJson + "}]}");
     }
 
     @Test
     void exampleSellsEligibleContentsAndPreservesUnsellableDirtInsideShulker() {
-        SellConfig config = config("{\"minecraft:diamond\":\"12.50\",\"minecraft:emerald\":\"10.00\"}");
+        EconomyShopConfig config = config("["
+                + "{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"},"
+                + "{\"item\":\"minecraft:emerald\",\"buy\":\"40\",\"sell\":\"10.00\"}]");
         ItemStack dirt = new ItemStack(Items.DIRT, 16);
         dirt.set(DataComponents.CUSTOM_NAME, Component.literal("Đất giữ lại"));
         ItemStack shulker = shulkerWith(
@@ -73,7 +76,7 @@ class ShulkerSellEngineTest {
 
         ItemStack updated = plan.updatedShulker();
         assertNotNull(updated);
-        assertTrue(SellCommands.isShulker(updated));
+        assertTrue(SellSupport.isShulker(updated));
         assertEquals(1, updated.getCount());
         List<ItemStack> remaining = contentsOf(updated);
         assertEquals(1, remaining.size());
@@ -82,14 +85,13 @@ class ShulkerSellEngineTest {
         assertEquals(Component.literal("Đất giữ lại"),
                 remaining.get(0).get(DataComponents.CUSTOM_NAME));
 
-        // Kế hoạch không được sửa ItemStack gốc.
         assertEquals(3, contentsOf(shulker).size());
         assertEquals(32, contentsOf(shulker).get(0).getCount());
     }
 
     @Test
     void allContentsSoldKeepsEmptyShulkerBoxInsteadOfDeletingIt() {
-        SellConfig config = config("{\"minecraft:diamond\":\"12.50\"}");
+        EconomyShopConfig config = config("[{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"}]");
         ItemStack shulker = shulkerWith(new ItemStack(Items.DIAMOND, 4));
 
         ShulkerSellEngine.Plan plan = new ShulkerSellEngine(config).plan(shulker);
@@ -100,14 +102,15 @@ class ShulkerSellEngineTest {
         assertNotNull(updated);
         assertFalse(updated.isEmpty());
         assertEquals(1, updated.getCount());
-        assertTrue(SellCommands.isShulker(updated));
+        assertTrue(SellSupport.isShulker(updated));
         assertTrue(contentsOf(updated).isEmpty());
     }
 
     @Test
     void shulkerBoxItselfIsNeverSoldEvenWhenConfiguredWithPrice() {
-        SellConfig config = config("{\"minecraft:shulker_box\":\"1000\","
-                + "\"minecraft:diamond\":\"12.50\"}");
+        EconomyShopConfig config = config("["
+                + "{\"item\":\"minecraft:shulker_box\",\"buy\":\"2000\",\"sell\":\"1000\"},"
+                + "{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"}]");
         ItemStack dirtOnly = shulkerWith(new ItemStack(Items.DIRT, 2));
         ShulkerSellEngine engine = new ShulkerSellEngine(config);
 
@@ -129,8 +132,10 @@ class ShulkerSellEngineTest {
 
     @Test
     void nestedShulkerIsProcessedRecursivelyWithoutSellingEitherBox() {
-        SellConfig config = config("{\"minecraft:shulker_box\":\"1000\","
-                + "\"minecraft:diamond\":\"12.50\",\"minecraft:emerald\":\"10.00\"}");
+        EconomyShopConfig config = config("["
+                + "{\"item\":\"minecraft:shulker_box\",\"buy\":\"2000\",\"sell\":\"1000\"},"
+                + "{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"},"
+                + "{\"item\":\"minecraft:emerald\",\"buy\":\"40\",\"sell\":\"10.00\"}]");
         ItemStack inner = shulkerWith(new ItemStack(Items.DIAMOND, 2), new ItemStack(Items.DIRT, 4));
         ItemStack outer = shulkerWith(inner, new ItemStack(Items.EMERALD, 1));
 
@@ -141,7 +146,7 @@ class ShulkerSellEngineTest {
         List<ItemStack> outerRemaining = contentsOf(plan.updatedShulker());
         assertEquals(1, outerRemaining.size());
         ItemStack innerRemaining = outerRemaining.get(0);
-        assertTrue(SellCommands.isShulker(innerRemaining));
+        assertTrue(SellSupport.isShulker(innerRemaining));
         List<ItemStack> innerContents = contentsOf(innerRemaining);
         assertEquals(1, innerContents.size());
         assertEquals(Items.DIRT, innerContents.get(0).getItem());
@@ -150,13 +155,13 @@ class ShulkerSellEngineTest {
 
     @Test
     void applyingPlanUpdatesOnlyContainerAndKeepsOuterShulkerData() {
-        SellConfig config = config("{\"minecraft:diamond\":\"12.50\"}");
+        EconomyShopConfig config = config("[{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"}]");
         ItemStack shulker = shulkerWith(new ItemStack(Items.DIAMOND, 1), new ItemStack(Items.DIRT, 5));
         shulker.set(DataComponents.CUSTOM_NAME, Component.literal("Hộp của tôi"));
 
         ShulkerSellEngine.Plan plan = new ShulkerSellEngine(config).plan(shulker);
         assertTrue(plan.hasSale());
-        SellCommands.replaceItemData(shulker, plan.updatedShulker());
+        SellSupport.replaceItemData(shulker, plan.updatedShulker());
 
         assertEquals(Component.literal("Hộp của tôi"), shulker.get(DataComponents.CUSTOM_NAME));
         List<ItemStack> remaining = contentsOf(shulker);
@@ -166,8 +171,22 @@ class ShulkerSellEngineTest {
     }
 
     @Test
+    void shulkerColorIsPreserved() {
+        EconomyShopConfig config = config("[{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"}]");
+        ItemStack shulker = new ItemStack(Items.RED_SHULKER_BOX);
+        shulker.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(
+                List.of(new ItemStack(Items.DIAMOND, 1), new ItemStack(Items.DIRT, 2))));
+        ShulkerSellEngine.Plan plan = new ShulkerSellEngine(config).plan(shulker);
+        assertTrue(plan.hasSale());
+        assertEquals(Items.RED_SHULKER_BOX, plan.updatedShulker().getItem());
+        List<ItemStack> remaining = contentsOf(plan.updatedShulker());
+        assertEquals(1, remaining.size());
+        assertEquals(Items.DIRT, remaining.get(0).getItem());
+    }
+
+    @Test
     void invalidOrNonShulkerItemsAreRejectedBeforeAnyMutation() {
-        SellConfig config = config("{\"minecraft:diamond\":\"12.50\"}");
+        EconomyShopConfig config = config("[{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"}]");
         ShulkerSellEngine engine = new ShulkerSellEngine(config);
 
         ShulkerSellEngine.Plan nonShulker = engine.plan(new ItemStack(Items.DIAMOND, 2));

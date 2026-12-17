@@ -21,6 +21,7 @@ def optionalModules = [
         'quest'   : 'rankquest-quest',
         'rank'    : 'rankquest-rank',
         'shop'    : 'rankquest-shop',
+        'economyshop': 'rankquest-economyshop',
         'top'     : 'rankquest-top',
         'truyna'  : 'rankquest-truyna',
         'taixiu'  : 'rankquest-taixiu',

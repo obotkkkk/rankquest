@@ -1,4 +1,4 @@
-package com.rankquest.shop;
+package com.rankquest.economyshop;
 
 import com.rankquest.util.PointAmount;
 import net.minecraft.core.NonNullList;
@@ -17,24 +17,20 @@ import java.util.Objects;
 /**
  * Lập kế hoạch bán vật phẩm bên trong Shulker Box mà không sửa ItemStack gốc.
  *
- * <p>Quy tắc:</p>
  * <ul>
- *   <li>Chỉ bán các ItemStack con có giá bán &gt; 0 trong cấu hình.</li>
+ *   <li>Chỉ bán ItemStack con "sạch" có giá bán &gt; 0 trong cấu hình.</li>
  *   <li>Mọi vật phẩm không bán được được giữ nguyên, kể cả Data Components.</li>
- *   <li>Bản thân Shulker Box (kể cả lồng bên trong) không bao giờ bị bán.</li>
- *   <li>Shulker Box lồng nhau được xử lý đệ quy tối đa {@link #MAX_NESTING_DEPTH} lớp;
- *       lớp sâu hơn được giữ nguyên.</li>
- *   <li>Kế hoạch chỉ trả về bản copy đã cập nhật; caller chỉ được ghi vào inventory
- *       sau khi giao dịch Point đã thành công và bền vững.</li>
+ *   <li>Bản thân Shulker Box (kể cả lồng bên trong) không bao giờ bị bán/xóa.</li>
+ *   <li>Shulker Box lồng nhau xử lý đệ quy tối đa {@link #MAX_NESTING_DEPTH} lớp.</li>
  * </ul>
  */
 public final class ShulkerSellEngine {
     public static final int MAX_NESTING_DEPTH = 8;
     private static final int CONTAINER_SLOTS = 27;
 
-    private final SellConfig config;
+    private final EconomyShopConfig config;
 
-    public ShulkerSellEngine(SellConfig config) {
+    public ShulkerSellEngine(EconomyShopConfig config) {
         this.config = Objects.requireNonNull(config, "config");
     }
 
@@ -61,7 +57,7 @@ public final class ShulkerSellEngine {
         if (shulker == null || shulker.isEmpty() || shulker.getCount() <= 0) {
             return Plan.invalid("Shulker box không hợp lệ.");
         }
-        if (!SellCommands.isShulker(shulker)) {
+        if (!SellSupport.isShulker(shulker)) {
             return Plan.invalid("Vật phẩm không phải Shulker Box.");
         }
         try {
@@ -93,7 +89,7 @@ public final class ShulkerSellEngine {
                 result.remainingSlots.add(ItemStack.EMPTY);
                 continue;
             }
-            if (SellCommands.isShulker(inner)) {
+            if (SellSupport.isShulker(inner)) {
                 ItemStack nested = inner.copy();
                 if (depth + 1 < MAX_NESTING_DEPTH) {
                     ContentPlan nestedPlan = processContainer(nested, depth + 1);
@@ -108,13 +104,12 @@ public final class ShulkerSellEngine {
                 continue;
             }
 
-            String id = SellCommands.registryId(inner);
-            BigDecimal price = config.priceFor(id);
+            BigDecimal price = config.sellPriceForShulkerContent(inner);
             if (price != null && price.signum() > 0) {
                 int count = inner.getCount();
                 result.total = result.total.add(price.multiply(BigDecimal.valueOf(count)));
                 result.soldCount += count;
-                result.soldByItem.merge(id, count, Integer::sum);
+                result.soldByItem.merge(SellSupport.registryId(inner), count, Integer::sum);
                 result.remainingSlots.add(ItemStack.EMPTY);
                 result.changed = true;
             } else {

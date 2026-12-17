@@ -1,4 +1,4 @@
-package com.rankquest.shop;
+package com.rankquest.economyshop;
 
 import org.junit.jupiter.api.Test;
 
@@ -11,13 +11,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SellTest {
-    private SellConfig config(String json) {
-        return SellConfig.fromJson(json);
+    private EconomyShopConfig config(String itemsJson) {
+        return EconomyShopConfig.fromJson("{\"schemaVersion\":1,\"categories\":[{\"id\":\"test\","
+                + "\"name\":\"Test\",\"icon\":\"minecraft:chest\",\"items\":" + itemsJson + "}]}");
     }
 
     @Test
     void pricedItemUsesExactDecimalAndCount() {
-        SellConfig config = config("{\"schemaVersion\":1,\"items\":{\"minecraft:diamond\":\"12.50\"}}");
+        EconomyShopConfig config = config("[{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"}]");
         SellEngine engine = new SellEngine(config);
 
         SellEngine.Plan plan = engine.plan(List.of(new SellEngine.Entry("minecraft:diamond", 4)));
@@ -28,7 +29,7 @@ class SellTest {
 
     @Test
     void unpricedItemIsReturnedAndProducesNoSale() {
-        SellConfig config = config("{\"items\":{\"minecraft:diamond\":\"12.50\"}}");
+        EconomyShopConfig config = config("[{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"}]");
         SellEngine engine = new SellEngine(config);
         List<SellEngine.Entry> entries = List.of(new SellEngine.Entry("minecraft:dirt", 64));
 
@@ -41,7 +42,9 @@ class SellTest {
 
     @Test
     void shulkerKeepsUnsellableItemsAndSellsOnlyPricedItems() {
-        SellConfig config = config("{\"items\":{\"minecraft:diamond\":\"12.50\",\"minecraft:emerald\":\"10.00\"}}");
+        EconomyShopConfig config = config("["
+                + "{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"},"
+                + "{\"item\":\"minecraft:emerald\",\"buy\":\"40\",\"sell\":\"10.00\"}]");
         SellEngine engine = new SellEngine(config);
         List<SellEngine.Entry> shulkerContents = List.of(
                 new SellEngine.Entry("minecraft:diamond", 2),
@@ -52,14 +55,14 @@ class SellTest {
                 (name, amount, key) -> true, "shulker-test");
 
         assertTrue(outcome.ok());
-        assertEquals(new BigDecimal("35"), outcome.total());
+        assertEquals(0, new BigDecimal("35").compareTo(outcome.total()));
         assertEquals(3, outcome.soldCount());
         assertEquals(3, outcome.returnedCount());
     }
 
     @Test
     void failedTransactionDoesNotReportACompletedSaleOrLoss() {
-        SellConfig config = config("{\"items\":{\"minecraft:diamond\":\"12.50\"}}");
+        EconomyShopConfig config = config("[{\"item\":\"minecraft:diamond\",\"buy\":\"50\",\"sell\":\"12.50\"}]");
         SellEngine engine = new SellEngine(config);
         List<SellEngine.Entry> inventory = new ArrayList<>(
                 List.of(new SellEngine.Entry("minecraft:diamond", 2)));
@@ -75,29 +78,22 @@ class SellTest {
 
     @Test
     void normalShopBuyConfigUsesExactDecimal() {
-        SellConfig config = config("{\"items\":{\"minecraft:diamond\":\"12.50\"},"
-                + "\"buy\":{\"minecraft:diamond\":\"50.00\",\"minecraft:cobblestone\":\"0.20\"}}");
+        EconomyShopConfig config = config("["
+                + "{\"item\":\"minecraft:diamond\",\"buy\":\"50.00\",\"sell\":\"12.50\"},"
+                + "{\"item\":\"minecraft:cobblestone\",\"buy\":\"0.20\",\"sell\":\"0.05\"}]");
 
-        assertEquals(0, new BigDecimal("50").compareTo(config.buyPriceFor("minecraft:diamond")));
-        assertEquals(0, new BigDecimal("0.20").compareTo(config.buyPriceFor("minecraft:cobblestone")));
-        assertEquals(2, config.buyPrices().size());
+        assertEquals(0, new BigDecimal("50").compareTo(
+                config.category("test").items().get(0).buyPrice()));
+        assertEquals(0, new BigDecimal("0.20").compareTo(
+                config.category("test").items().get(1).buyPrice()));
+        assertEquals(2, config.category("test").items().size());
     }
 
     @Test
     void normalShopCategoriesContainConfiguredItems() {
-        SellConfig config = config("{\"buy\":{\"minecraft:diamond\":\"50.00\"},"
-                + "\"categories\":{\"Khoáng sản\":[\"minecraft:diamond\"]}}");
+        EconomyShopConfig config = config("[{\"item\":\"minecraft:diamond\",\"buy\":\"50.00\"}]");
 
-        assertEquals(List.of("minecraft:diamond"), config.categories().get("Khoáng sản"));
-    }
-
-    @Test
-    void normalShopCategoryExposesConfiguredBuyItem() {
-        SellConfig config = config("{\"items\":{\"minecraft:diamond\":\"12.50\"},"
-                + "\"buy\":{\"minecraft:dirt\":\"0.10\"},"
-                + "\"categories\":{\"Nông sản\":[\"minecraft:dirt\"]}}");
-
-        assertEquals(0, new BigDecimal("0.10").compareTo(config.buyPriceFor("minecraft:dirt")));
-        assertEquals(List.of("minecraft:dirt"), config.categories().get("Nông sản"));
+        assertEquals(List.of("minecraft:diamond"),
+                config.category("test").items().stream().map(ShopItemDef::itemId).toList());
     }
 }

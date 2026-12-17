@@ -8,7 +8,8 @@
 - cung cấp sẵn Set Shop Rank (mở trực tiếp GUI `/rank`) và Shop VIP (mở thẳng
   GUI mua vé/rank VIP);
 - giữ nguyên các lệnh và tính năng hiện có của module shop (`/shopvip`,
-  `/sell`, `/sellgui`, `/ah`, `/bounty`).
+  `/ah`, `/bounty`). Phần mua/bán vật phẩm (`/itemshop`, `/sell`, `/sellgui`,
+  `/sellall`) đã chuyển sang module `rankquest-economyshop`.
 
 ## Lệnh `/shopgui`
 
@@ -206,26 +207,11 @@ Không có class nào của module mở rộng bị `rankquest-shop` tham chiế
 - Toàn bộ GUI, giá Point, quyền lợi rank, cơ chế mua và tích hợp RankManager của
   Shop VIP được giữ nguyên.
 
-## Bán Shulker Box
+## Mua bán vật phẩm
 
-`/sell` khi đang cầm Shulker Box và `/sellgui` khi đặt Shulker Box vào đều xử lý nội dung
-đệ quy theo policy sau:
-
-- Đọc `DataComponents.CONTAINER` bằng `ItemContainerContents.copyInto` (giữ đúng slot
-  và toàn bộ Data Components của từng ItemStack).
-- Chỉ bán các ItemStack con có giá bán `> 0` trong `shop/sell.json`; tính Point theo
-  `BigDecimal` và cộng qua `EconomyManager.addDecimalSync` (có ghi `transactions` và
-  `economy_history` với reason `shop.sell.shulker` / `shop.sell.gui`).
-- Vật phẩm không bán được được giữ nguyên bên trong Shulker Box. Bản thân Shulker Box
-  (kể cả lồng nhau) không bao giờ bị bán hoặc xóa; nếu bán hết nội dung, box rỗng vẫn
-  được trả lại cho người chơi.
-- Shulker Box lồng nhau được xử lý đệ quy tối đa 8 lớp; lớp sâu hơn được giữ nguyên.
-- Toàn bộ dữ liệu được lập kế hoạch/validate trước, chưa sửa inventory. Point chỉ được
-  ghi durable sau khi mọi bước validate thành công; inventory/GUI chỉ bị sửa sau khi
-  giao dịch Point commit thành công. Nếu giao dịch lỗi, vật phẩm không đổi.
-- Khi bán từ `/sellgui`, Shulker Box đã cập nhật được trả về túi người chơi; nếu túi
-  đầy, box/item được drop tại chỗ thay vì bị xóa. Có khóa theo người chơi để chặn
-  double-click xử lý trùng và trả Point hai lần.
+Các lệnh `/itemshop`, `/sell`, `/sellgui`, `/sellall` và cấu hình `shop.json`
+đã chuyển sang module [`rankquest-economyshop`](../economyshop/README.md).
+Module shop không còn xử lý mua/bán vật phẩm và không chứa `sell.json`.
 
 ## Kiểm thử
 

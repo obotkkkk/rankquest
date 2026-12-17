@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.8.3
+
+- Thêm module `rankquest-economyshop` (jar riêng) thay thế phần mua/bán vật phẩm của
+  `rankquest-shop`:
+  - Đăng ký Shop Hub slot 2 (`eco-shop`, ô 3) và slot 3 (`eco-sell`, ô 4); slot 4 để trống.
+  - `/itemshop`: danh mục -> danh sách vật phẩm (28 ô/trang) -> chọn số lượng và xác nhận
+    mua bằng Point; hỗ trợ sách phù phép tối đa vanilla và thuốc.
+  - `/sellgui`: 45 ô đặt đồ, thanh điều khiển hiển thị tổng tạm tính và nút Bán; chỉ bán
+    khi bấm nút; đóng GUI/ngắt kết nối/chết/mở menu khác đều trả lại đồ.
+  - `/sell`, `/sellall hand|inventory|<item>`; một khóa theo người chơi cho mọi giao dịch.
+  - Chỉ bán item sạch; Shulker Box bán nội dung có giá, giữ nguyên item không bán được và
+    bán thân box; giữ màu/custom name/lore/components.
+  - Cấu hình `economyshop/shop.json` mặc định đầy đủ 10 danh mục, 469 vật phẩm, giá theo
+    mốc cũ + quy tắc `sell ≈ 20–25% buy`; kiểm tra ID/trùng lặp/giá và test chống arbitrage
+    theo recipe vanilla.
+  - `/rq economyshop reload` chỉ dành cho admin.
+- Gỡ khỏi `rankquest-shop`: `/sell`, `/sellgui`, `SellConfig`, `SellEngine`, `SellGui`,
+  `SellCommands`, `ShulkerSellEngine`, `NormalShopGui`, `NormalShopCategory`, `sell.json`
+  và test liên quan.
+
 ## 1.8.2
 
 - Bán Shulker Box đệ quy trong `/sell` và `/sellgui`: chỉ bán item con có giá, giữ

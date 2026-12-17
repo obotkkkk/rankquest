@@ -1,0 +1,234 @@
+package com.rankquest.economyshop;
+
+import com.rankquest.api.RankQuestAPI;
+import com.rankquest.economy.EconomyManager;
+import com.rankquest.util.NameKey;
+import com.rankquest.util.PointAmount;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** Các lệnh bán: /sell, /sellall. Mọi giao dịch dùng chung khóa theo người chơi. */
+public final class SellCommands {
+    public static final String REASON_SELL = "shop.sell.eco";
+    public static final String REASON_BUY = "shop.buy.eco";
+    public static final String REASON_REFUND = "shop.refund.eco";
+
+    private static final org.slf4j.Logger LOGGER =
+            org.slf4j.LoggerFactory.getLogger("RankQuest");
+
+    private SellCommands() {
+    }
+
+    // ---------------- /sell ----------------
+
+    public static void sellHeld(ServerPlayer player) {
+        ItemStack held = player.getMainHandItem();
+        if (held.isEmpty()) {
+            player.sendSystemMessage(Component.literal("§cHãy cầm vật phẩm cần bán trên tay."));
+            return;
+        }
+        String name = player.getName().getString();
+        if (!ShopLocks.tryLock(player)) {
+            player.sendSystemMessage(Component.literal("§eGiao dịch đang được xử lý, vui lòng chờ."));
+            return;
+        }
+        boolean handedOff = false;
+        try {
+            EconomyShopConfig config = EconomyShop.config();
+            ItemStack original = held.copy();
+            if (SellSupport.isShulker(held)) {
+                ShulkerSellEngine.Plan plan = new ShulkerSellEngine(config).plan(held);
+                if (!plan.valid()) {
+                    player.sendSystemMessage(Component.literal("§c" + plan.error()));
+                    return;
+                }
+                if (!plan.hasSale()) {
+                    player.sendSystemMessage(Component.literal(
+                            "§cShulker box không chứa vật phẩm có giá bán."));
+                    return;
+                }
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player.getInventory().setChanged();
+                List<ItemStack> failure = List.of(original);
+                List<ItemStack> success = new ArrayList<>();
+                if (plan.updatedShulker() != null && !plan.updatedShulker().isEmpty()) {
+                    success.add(plan.updatedShulker());
+                }
+                String idem = "shop.sell.eco:" + NameKey.of(name) + ":shulker:"
+                        + UUID.randomUUID();
+                handedOff = scheduleCredit(player, plan.total(), plan.soldCount(),
+                        "shulker " + SellSupport.registryId(original), failure, success, idem);
+                if (!handedOff) {
+                    SellSupport.returnOrDrop(player, original);
+                    player.sendSystemMessage(Component.literal("§cHệ thống kinh tế chưa sẵn sàng."));
+                }
+                return;
+            }
+            BigDecimal price = config.sellPriceForClean(held);
+            if (price == null || price.signum() <= 0) {
+                player.sendSystemMessage(Component.literal("§cVật phẩm này không có giá bán."));
+                return;
+            }
+            int count = held.getCount();
+            BigDecimal total = price.multiply(BigDecimal.valueOf(count));
+            ItemStack removed = held.copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.getInventory().setChanged();
+            String idem = "shop.sell.eco:" + NameKey.of(name) + ":hand:"
+                    + count + ":" + UUID.randomUUID();
+            handedOff = scheduleCredit(player, total, count,
+                    SellSupport.registryId(removed) + " x" + count,
+                    List.of(removed), List.of(), idem);
+            if (!handedOff) {
+                SellSupport.returnOrDrop(player, removed);
+                player.sendSystemMessage(Component.literal("§cHệ thống kinh tế chưa sẵn sàng."));
+            }
+        } finally {
+            if (!handedOff) {
+                ShopLocks.unlock(name);
+            }
+        }
+    }
+
+    // ---------------- /sellall ----------------
+
+    public static void sellAll(ServerPlayer player, String target) {
+        EconomyShopConfig config = EconomyShop.config();
+        String normalized = target == null ? "" : target.trim().toLowerCase(java.util.Locale.ROOT);
+        String targetItemId = null;
+        if (normalized.equals("inventory")) {
+            targetItemId = null;
+        } else if (normalized.equals("hand")) {
+            ItemStack held = player.getMainHandItem();
+            if (held.isEmpty()) {
+                player.sendSystemMessage(Component.literal("§cHãy cầm vật phẩm cần bán trên tay."));
+                return;
+            }
+            if (!SellSupport.isShulker(held) && config.sellPriceForClean(held) == null) {
+                player.sendSystemMessage(Component.literal("§cVật phẩm này không có giá bán."));
+                return;
+            }
+            targetItemId = SellSupport.registryId(held);
+        } else {
+            String candidate = normalized.contains(":") ? normalized : "minecraft:" + normalized;
+            Identifier loc = Identifier.tryParse(candidate);
+            if (loc == null || BuiltInRegistries.ITEM.get(loc).isEmpty()) {
+                player.sendSystemMessage(Component.literal("§cVật phẩm không tồn tại: " + target));
+                return;
+            }
+            targetItemId = candidate;
+        }
+
+        String name = player.getName().getString();
+        if (!ShopLocks.tryLock(player)) {
+            player.sendSystemMessage(Component.literal("§eGiao dịch đang được xử lý, vui lòng chờ."));
+            return;
+        }
+        boolean handedOff = false;
+        try {
+            var inventory = player.getInventory();
+            var items = inventory.getNonEquipmentItems();
+            ShulkerSellEngine shulkerEngine = new ShulkerSellEngine(config);
+            List<ItemStack> failureBuffer = new ArrayList<>();
+            List<ItemStack> successReturn = new ArrayList<>();
+            BigDecimal total = BigDecimal.ZERO;
+            int sold = 0;
+
+            for (int i = 0; i < items.size(); i++) {
+                ItemStack stack = items.get(i);
+                if (stack.isEmpty()) continue;
+                String id = SellSupport.registryId(stack);
+                if (targetItemId != null && !id.equals(targetItemId)) continue;
+
+                if (SellSupport.isShulker(stack)) {
+                    ShulkerSellEngine.Plan plan = shulkerEngine.plan(stack);
+                    if (plan.hasSale()) {
+                        failureBuffer.add(stack.copy());
+                        if (plan.updatedShulker() != null && !plan.updatedShulker().isEmpty()) {
+                            successReturn.add(plan.updatedShulker());
+                        }
+                        total = total.add(plan.total());
+                        sold += plan.soldCount();
+                        items.set(i, ItemStack.EMPTY);
+                    }
+                    continue;
+                }
+                BigDecimal price = config.sellPriceForClean(stack);
+                if (price != null && price.signum() > 0) {
+                    int count = stack.getCount();
+                    failureBuffer.add(stack.copy());
+                    total = total.add(price.multiply(BigDecimal.valueOf(count)));
+                    sold += count;
+                    items.set(i, ItemStack.EMPTY);
+                }
+            }
+            if (sold == 0) {
+                player.sendSystemMessage(Component.literal("§cKhông có vật phẩm nào bán được."));
+                return;
+            }
+            inventory.setChanged();
+            String idem = "shop.sell.eco:" + NameKey.of(name) + ":all:"
+                    + sold + ":" + UUID.randomUUID();
+            handedOff = scheduleCredit(player, total, sold,
+                    "sellall(" + normalized + ")", failureBuffer, successReturn, idem);
+            if (!handedOff) {
+                SellSupport.returnBuffer(player, failureBuffer);
+                player.sendSystemMessage(Component.literal("§cHệ thống kinh tế chưa sẵn sàng."));
+            }
+        } finally {
+            if (!handedOff) {
+                ShopLocks.unlock(name);
+            }
+        }
+    }
+
+    // ---------------- giao dịch chung ----------------
+
+    private static boolean scheduleCredit(ServerPlayer player, BigDecimal total, int soldCount,
+                                          String label, List<ItemStack> failureBuffer,
+                                          List<ItemStack> successReturn, String idem) {
+        if (!RankQuestAPI.isReady() || !RankQuestAPI.database().isReady()) {
+            return false;
+        }
+        String name = player.getName().getString();
+        RankQuestAPI.database().async("economyshop.sell", () -> {
+            EconomyManager.DecimalResult result = RankQuestAPI.economy().addDecimalSync(
+                    name, total, REASON_SELL, idem, name);
+            var server = RankQuestAPI.server();
+            if (server == null) {
+                LOGGER.error("[RankQuest] Không có server trả kết quả bán cho {}", name);
+                ShopLocks.unlock(name);
+                return;
+            }
+            server.execute(() -> {
+                try {
+                    if (!result.ok()) {
+                        SellSupport.returnBuffer(player, failureBuffer);
+                        player.sendSystemMessage(Component.literal(
+                                "§cGiao dịch thất bại, vật phẩm đã được trả lại."));
+                        return;
+                    }
+                    if (successReturn != null && !successReturn.isEmpty()) {
+                        SellSupport.returnBuffer(player, successReturn);
+                    }
+                    RankQuestAPI.database().audit(name, REASON_SELL, label,
+                            "total=" + total.toPlainString() + " idem=" + idem, "OK");
+                    player.sendSystemMessage(Component.literal("§aĐã bán §e" + soldCount
+                            + "§a vật phẩm được §e" + PointAmount.format(total) + " Point"));
+                } finally {
+                    ShopLocks.unlock(name);
+                }
+            });
+        });
+        return true;
+    }
+}
