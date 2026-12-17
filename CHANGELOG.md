@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.8.5
+
+- Sửa TOP cấp/thu rank:
+  - Đồng bộ snapshot + cấp/thu rank chạy hoàn toàn trên thread DB (không còn `db.sync`
+    trên server thread, tránh timeout 15s làm mất cấp/thu rank).
+  - Nếu module rank chưa sẵn sàng lúc startup, TOP retry mỗi giây thay vì bỏ qua tới
+    lần refresh sau.
+  - Log rõ lỗi khi cấp/thu rank thất bại; `RankQuestAPI.topRankHook` được đánh dấu
+    `volatile` để thread DB thấy ngay.
+  - Thêm `TopRankSync` + test cho các trường hợp cấp mới, rơi top (thu trước khi cấp),
+    đổi hạng và giữ nguyên hạng.
+- Sửa Tài Xỉu bị khóa phiên sau thời gian offline/phiên trống quá hạn:
+  - `renewEmptySession` nhảy qua đủ số chu kỳ để `lockAt > now` ngay lập tức thay vì
+    cộng 1 duration mỗi giây (trước đây offline càng lâu càng kẹt khóa cược).
+  - Thêm test hồi quy offline 1 giờ: phiên mở lại ngay và đặt cược được.
+
 ## 1.8.4
 
 - Sửa lỗi số dư Point cũ không hiển thị ở `/point`, `/itemshop` và giao dịch shop sau khi

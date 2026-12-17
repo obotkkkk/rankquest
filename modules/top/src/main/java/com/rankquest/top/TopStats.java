@@ -32,31 +32,52 @@ public final class TopStats {
     public record Snapshot(Map<String, List<Entry>> tops, Map<String, String> holders) {
     }
 
-    /** Đọc đủ TOP và holder trong một task DB duy nhất; không dùng sync trên server thread. */
+    /** Đọc đủ TOP và holder trong một task DB duy nhất; callback chạy trên server thread. */
     public void snapshotAsync(java.util.function.Consumer<Snapshot> callback) {
         db.async("top.snapshot", () -> {
-            Map<String, List<Entry>> tops = new ConcurrentHashMap<>();
-            Map<String, String> holders = new ConcurrentHashMap<>();
             try {
-                for (String category : List.of("point", "kill", "mine", "breed", "farm", "fish")) {
-                    tops.put(category, topOnDbThread(category, 3));
-                }
-                try (PreparedStatement ps = db.connection().prepareStatement(
-                        "SELECT category, position, player_name FROM top_holders")) {
-                    try (ResultSet rs = ps.executeQuery()) {
-                        while (rs.next()) {
-                            holders.put(rs.getString(1) + ":" + rs.getInt(2), rs.getString(3));
-                        }
-                    }
-                }
+                Snapshot snapshot = captureSnapshot();
                 var server = RankQuestAPI.server();
                 if (server != null) {
-                    server.execute(() -> callback.accept(new Snapshot(Map.copyOf(tops), Map.copyOf(holders))));
+                    server.execute(() -> callback.accept(snapshot));
                 }
             } catch (SQLException e) {
                 LOGGER.error("[RankQuest] loi doc snapshot top: {}", e.toString());
             }
         });
+    }
+
+    /**
+     * Đọc snapshot và gọi callback ngay trên thread DB. Dùng khi callback cần ghi DB
+     * đồng bộ (vd. cấp/thu rank top) mà không được block server thread.
+     */
+    public void snapshotOnDbThread(java.util.function.Consumer<Snapshot> callback) {
+        db.async("top.snapshot", () -> {
+            try {
+                callback.accept(captureSnapshot());
+            } catch (SQLException e) {
+                LOGGER.error("[RankQuest] loi doc snapshot top: {}", e.toString());
+            } catch (RuntimeException e) {
+                LOGGER.error("[RankQuest] loi xu ly snapshot top: {}", e.toString());
+            }
+        });
+    }
+
+    private Snapshot captureSnapshot() throws SQLException {
+        Map<String, List<Entry>> tops = new ConcurrentHashMap<>();
+        Map<String, String> holders = new ConcurrentHashMap<>();
+        for (String category : List.of("point", "kill", "mine", "breed", "farm", "fish")) {
+            tops.put(category, topOnDbThread(category, 3));
+        }
+        try (PreparedStatement ps = db.connection().prepareStatement(
+                "SELECT category, position, player_name FROM top_holders")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    holders.put(rs.getString(1) + ":" + rs.getInt(2), rs.getString(3));
+                }
+            }
+        }
+        return new Snapshot(Map.copyOf(tops), Map.copyOf(holders));
     }
 
     private List<Entry> topOnDbThread(String category, int limit) throws SQLException {

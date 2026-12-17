@@ -395,10 +395,25 @@ public final class TaiXiuEngine {
     private AdvanceResult renewEmptySession(TaiXiuRepository.SessionRecord session,
                                             TaiXiuConfig config, long now) throws Exception {
         long duration = Math.multiplyExact((long) config.session.durationSeconds, 1_000L);
-        long nextClosesAt = Math.addExact(session.closesAt(), duration);
-        long nextLockAt = Math.addExact(session.lockAt(), duration);
+        // Khi server offline lau, lockAt/closesAt co the da qua rat lau. Phai nhay qua
+        // du so chu ky de phien mo lai ngay (lockAt > now), khong cong tung duration
+        // mot moi giay lam phien bi khoa hang phut/hang gio.
+        long lockWindow = Math.max(0L, Math.subtractExact(session.closesAt(), session.lockAt()));
+        long steps = Math.max(1L, Math.floorDiv(now - session.lockAt(), duration) + 1L);
+        long nextLockAt;
+        long nextClosesAt;
+        try {
+            long shift = Math.multiplyExact(steps, duration);
+            nextLockAt = Math.addExact(session.lockAt(), shift);
+            nextClosesAt = Math.addExact(session.closesAt(), shift);
+        } catch (ArithmeticException overflow) {
+            nextClosesAt = Math.addExact(now, duration);
+            nextLockAt = Math.subtractExact(nextClosesAt, lockWindow);
+        }
+        final long finalLockAt = nextLockAt;
+        final long finalClosesAt = nextClosesAt;
         boolean renewed = repository.inTransaction(
-                () -> repository.renewOpenSession(session.id(), nextClosesAt, nextLockAt));
+                () -> repository.renewOpenSession(session.id(), finalClosesAt, finalLockAt));
         if (!renewed) {
             return new AdvanceResult(AdvanceStatus.IDLE, session.id(), 0);
         }

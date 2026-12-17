@@ -68,6 +68,52 @@ class TaiXiuEngineTest {
     }
 
     @Test
+    void emptySessionCatchesUpAfterLongOfflineAndAcceptsBets(@TempDir java.nio.file.Path dir)
+            throws Exception {
+        DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
+        db.init();
+        try {
+            TaiXiuRepository repository = readyRepository(db);
+            EconomyManager economy = new EconomyManager(db);
+            db.sync(() -> economy.addDirect("Jok", 1_000, "test.seed", "test:seed:jok", "test"));
+            TaiXiuConfig config = shortConfig(true);
+            AtomicLong clock = new AtomicLong(1_000_000L);
+            PointLedger ledger = (name, amount, reason, key, actor) ->
+                    economy.addDirect(name, amount, reason, key, actor).ok();
+            TaiXiuEngine engine = new TaiXiuEngine(repository, ledger, () -> config,
+                    TaiXiuEventPublisher.DISABLED, TaiXiuNotifier.NOOP, new DisplayBus(),
+                    clock::get, new FixedSecureRandom());
+            BetService bets = new BetService(repository, ledger, () -> config, name -> true,
+                    TaiXiuNotifier.NOOP, new DisplayBus(), clock::get, (name, detail) -> { });
+
+            assertEquals(TaiXiuEngine.AdvanceStatus.OPENED, db.sync(engine::advance).status());
+            var first = db.sync(repository::latestSession).orElseThrow();
+
+            // Server offline 1 gio sau khi phien trong da khoa cua cu.
+            long offlineNow = first.lockAt() + 3_600_000L;
+            clock.set(offlineNow);
+            assertEquals(TaiXiuEngine.AdvanceStatus.RENEWED_EMPTY, db.sync(engine::advance).status());
+            var renewed = db.sync(repository::latestSession).orElseThrow();
+            assertEquals(first.id(), renewed.id());
+            assertTrue(renewed.lockAt() > offlineNow, "phai mo lai cua cuoc ngay sau khi catch-up");
+            assertEquals(1_000L, renewed.closesAt() - renewed.lockAt());
+            assertTrue(renewed.lockAt() - offlineNow <= 10_000L,
+                    "khong duoc cong tung chu ky mot, phai nhay thang qua");
+
+            // Tick tiep theo khong duoc renew tiep.
+            assertEquals(TaiXiuEngine.AdvanceStatus.IDLE, db.sync(engine::advance).status());
+            assertEquals(renewed.lockAt(), db.sync(repository::latestSession).orElseThrow().lockAt());
+
+            // Sau catch-up van dat cuoc duoc ngay truoc khi khoa.
+            clock.set(renewed.lockAt() - 100L);
+            assertEquals(BetService.Status.ACCEPTED,
+                    db.sync(() -> bets.bet("Jok", "TAI", 100)).status());
+        } finally {
+            db.close();
+        }
+    }
+
+    @Test
     void payoutRetryAfterPointCommitDoesNotPayTwiceAndTaxIsCorrect(@TempDir java.nio.file.Path dir)
             throws Exception {
         DatabaseManager db = new DatabaseManager(dir.resolve("rankquest"));
