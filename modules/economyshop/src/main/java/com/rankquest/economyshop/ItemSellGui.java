@@ -313,34 +313,33 @@ public final class ItemSellGui {
                 handedOff = true;
                 final int finalSold = sold;
                 final BigDecimal finalTotal = total;
-                RankQuestAPI.database().async("economyshop.sell.gui", () -> {
-                    var result = RankQuestAPI.economy().addDecimalSync(
-                            name, finalTotal, SellCommands.REASON_SELL, idem, name);
-                    var server = RankQuestAPI.server();
-                    if (server == null) {
-                        LOGGER.error("[RankQuest] Không có server trả kết quả bán cho {}", name);
-                        ShopLocks.unlock(name);
-                        return;
-                    }
-                    server.execute(() -> {
+                ShopPayments.sellAsync(player, "gui x" + finalSold, finalSold, finalTotal, idem,
+                        result -> {
                         try {
                             if (!result.ok()) {
                                 SellSupport.returnBuffer(player, failureBuffer);
-                                player.sendSystemMessage(Component.literal(
-                                        "§cGiao dịch thất bại, vật phẩm đã được trả lại."));
+                                player.sendSystemMessage(Component.literal("§c" + (result.error() == null
+                                        ? "Giao dịch thất bại, vật phẩm đã được trả lại."
+                                        : result.error())));
                                 return;
                             }
                             SellSupport.returnBuffer(player, successReturn);
                             RankQuestAPI.database().audit(name, SellCommands.REASON_SELL,
                                     "gui x" + finalSold,
-                                    "total=" + finalTotal.toPlainString() + " idem=" + idem, "OK");
-                            player.sendSystemMessage(Component.literal("§aĐã bán §e" + finalSold
-                                    + "§a vật phẩm được §e" + PointAmount.format(finalTotal) + " Point"));
+                                    "total=" + finalTotal.toPlainString()
+                                            + " tax=" + result.taxAmount().toPlainString()
+                                            + " idem=" + idem, "OK");
+                            String message = "§aĐã bán §e" + finalSold + "§a vật phẩm được §e"
+                                    + PointAmount.format(result.receivedBySeller()) + " Point";
+                            if (result.taxAmount().signum() > 0) {
+                                message = message + " §7(đã trừ thuế §c"
+                                        + PointAmount.format(result.taxAmount()) + " Point§7)";
+                            }
+                            player.sendSystemMessage(Component.literal(message));
                         } finally {
                             ShopLocks.unlock(name);
                             refreshTotal(this);
                         }
-                    });
                 });
             } finally {
                 if (!handedOff) {

@@ -1,5 +1,56 @@
 # Changelog
 
+## 1.9.0
+
+Nâng `rankquest-core` thành **nền tảng dịch vụ dùng chung** cho mọi module hiện tại và sau này
+(Tax, EconomyShop, Pet, Auction, Trading, Banking, Quest, Progression), đồng thời giữ nguyên
+toàn bộ hành vi cũ.
+
+- **TransactionService** (`RankQuestAPI.transactions()`): mọi giao dịch Point đi qua một cửa duy
+  nhất — atomic trong một transaction SQLite, **idempotency key** chống trả tiền hai lần, kiểm tra
+  số dư trước khi ghi, lịch sử tập trung ở `core_transactions`, rollback sạch khi lỗi, sự kiện
+  `Before/Completed/Failed/BalanceChanged`, có biến thể async trên DB thread.
+- **TaxService** (`RankQuestAPI.taxes()`): thuế runtime theo danh mục (`shop_buy`, `shop_sell`,
+  `player_trade`, `auction`, `transfer`, `reward`, danh mục tự đăng ký) với percentage/fixed,
+  sàn/trần, per-item, phía chịu thuế (payer/receiver), miễn thuế theo người chơi hoặc permission,
+  bật/tắt toàn cục và từng danh mục, ghi đè lưu DB, `TaxResult` có cấu trúc. Mặc định mua 3%,
+  bán 1%, chuyển Point 2%, đấu giá 5%, thưởng 0% (file `config/rankquest/tax.json`).
+- **EconomyService** (`RankQuestAPI.economyService()`): tài khoản có loại (`PLAYER_WALLET`,
+  `BANK_ACCOUNT`, `SERVER_TREASURY`, `TAX_TREASURY`, `SYSTEM_ACCOUNT`), đọc số dư, nạp/rút/chuyển
+  đều qua TransactionService; bảng `core_accounts` (đã tạo sẵn quỹ thuế `tax-treasury`).
+- **EventBus** (`RankQuestAPI.events()`): sự kiện Core có pre-event **huỷ được**, listener lỗi không
+  làm hỏng giao dịch, chặn đệ quy; sự kiện cho transaction, thuế, shop (mua/bán), pet, module.
+- **ModuleService** (`RankQuestAPI.modules()`): đăng ký module kèm version/API, kiểm tra dependency
+  bắt buộc/tuỳ chọn, lifecycle `onRegistered/onServerReady/onServerStopping`, service registry
+  chia sẻ giữa module, lưu trạng thái ở `core_modules`.
+- **Pet API + storage** (`RankQuestAPI.pets()`): đăng ký `PetType`/`PetAbility`, tạo pet (pet đầu
+  tiên tự active, giới hạn số pet), XP + lên cấp theo cấu hình, thuộc tính riêng, cooldown ability,
+  dữ liệu ở `core_pets`; sẵn sàng cho module pet sau này.
+- **PlayerService / StorageService / SchedulerService**: tra cứu online/offline name ↔ UUID, khoá
+  đọc/ghi bền vững, chạy task trên server thread / DB thread / delay theo tick.
+- **Migration schema v13** (chỉ append, có backup): `core_accounts`, `core_transactions`,
+  `core_tax_overrides`, `core_tax_exemptions`, `core_tax_history`, `core_pets`, `core_modules`.
+  Bảng Point cũ giữ nguyên nên module chưa nâng cấp vẫn chạy.
+- **Lệnh admin mới**: `/core tax info|reload|enable|disable|set|increase|decrease|reset|exemption
+  add|remove` và `/core economy info|balance|transactions` (yêu cầu admin RankQuest, có audit log,
+  tab-complete danh mục + tên người chơi).
+- **EconomyShop dùng Core tax/transaction**: mua/bán ở `/itemshop`, `/sellgui`, `/sell`,
+  `/sellhand`, `/sellall`, hoàn tiền và đấu giá đều qua `TransactionService` — **không tự tính
+  thuế lần nữa** (không double-tax), giá mua luôn > giá bán như cũ. Màn mua hiện thêm dòng
+  *Tổng tiền hàng / Thuế / Phải trả* trước khi xác nhận; bán hiện số thuế đã trừ. Khi thuế tắt
+  (mặc định trong `tax.json` cho từng danh mục) số Point y như 1.8.9.
+- **Tài liệu**: thêm mục 7 trong `CORE.md` (API, ví dụ code, lệnh admin, migration) và trang wiki
+  mới [Thuế giao dịch](docs/thue.html) (nav + thẻ ở trang chủ, ghi chú thuế trong `docs/shop.html`).
+- **Sửa thứ tự nạp**: Fabric không bảo đảm entrypoint của `rankquest-core` chạy trước module
+  khác (thực tế `rankquest-thachdau` chạy trước và crash `RankQuest core chua khoi tao`).
+  `RankQuestAPI` giờ tự gọi `RankQuestMod.bootstrap()` khi có module hỏi API quá sớm; Core
+  khởi tạo đúng một lần (idempotent, có khoá) nên không đăng ký trùng lệnh/sự kiện.
+  Đã chạy thử dev server: 10 module nạp đủ, `Done (0.494s)`, không còn lỗi.
+- **Test**: `TaxServiceTest` (9), `TransactionServiceTest` (12), `PetServiceTest` (8),
+  `ModuleAndEventTest` (10) ở Core và `ShopTaxIntegrationTest` (7) ở EconomyShop; cập nhật
+  `ApiVersionTest` (API 3) và `MigrationCompatTest` (schema v13 + dữ liệu cũ còn nguyên).
+  `./gradlew build` xanh, toàn bộ test pass.
+
 ## 1.8.9
 
 - `/sellgui`: thêm nút **"← Quay lại menu /shop"** (slot 45, hàng điều khiển). Bấm nút này

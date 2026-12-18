@@ -133,7 +133,8 @@ class MigrationCompatTest {
         DatabaseManager db = new DatabaseManager(configDir);
         db.init();
         assertTrue(db.isReady());
-        assertEquals(12, db.version(), "schema cu phai duoc nang len len v12");
+        assertEquals(DatabaseManager.latestSchemaVersion(), db.version(),
+                "schema cu phai duoc nang len phien ban hien tai");
 
         int balance = db.sync(() -> {
             try (var ps = db.connection().prepareStatement(
@@ -154,6 +155,17 @@ class MigrationCompatTest {
         assertEquals(1, counts[1]);
         assertEquals(1, counts[2]);
         assertEquals(1, counts[3]);
+
+        // v13 bo sung ha tang Core services, du lieu cu khong bi mat
+        assertEquals(0, count(db, "core_transactions"));
+        assertEquals(0, count(db, "core_pets"));
+        assertEquals(1, db.sync(() -> {
+            try (var st = db.connection().createStatement();
+                 var rs = st.executeQuery(
+                         "SELECT COUNT(*) FROM core_accounts WHERE account_id='tax-treasury'")) {
+                return rs.next() ? rs.getInt(1) : -1;
+            }
+        }), "tai khoan quy thue phai duoc tao san");
 
         db.close();
     }

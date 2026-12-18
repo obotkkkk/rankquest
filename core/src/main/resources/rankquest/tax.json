@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "enabled": false,
+  "rounding": "HALF_UP",
+  "currency": {
+    "id": "point",
+    "name": "Point",
+    "decimals": 2
+  },
+  "defaults": {
+    "shop_buy": {
+      "enabled": true,
+      "mode": "percentage",
+      "rate": 3.0,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "payer"
+    },
+    "shop_sell": {
+      "enabled": true,
+      "mode": "percentage",
+      "rate": 1.0,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "receiver"
+    },
+    "player_trade": {
+      "enabled": true,
+      "mode": "percentage",
+      "rate": 2.0,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "payer"
+    },
+    "auction": {
+      "enabled": true,
+      "mode": "percentage",
+      "rate": 5.0,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "receiver"
+    },
+    "transfer": {
+      "enabled": false,
+      "mode": "percentage",
+      "rate": 0.0,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "payer"
+    },
+    "reward": {
+      "enabled": false,
+      "mode": "percentage",
+      "rate": 0.0,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "receiver"
+    }
+  },
+  "exemptions": {
+    "permissions": [
+      "rankquest.tax.exempt"
+    ],
+    "players": []
+  }
+}

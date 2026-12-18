@@ -154,6 +154,41 @@ public final class ServerBankManager {
         }
     }
 
+    /** Doc so du quy tren thread DB (khong xep hang lai). */
+    public BigDecimal balanceDecimalDirect() {
+        try {
+            return readDecimal(db.connection());
+        } catch (SQLException e) {
+            LOGGER.error("[RankQuest] khong doc duoc quy may chu: {}", e.toString());
+            return BigDecimal.ZERO;
+        }
+    }
+
+    /**
+     * Dieu chinh quy trong transaction cua caller (KHONG commit, KHONG xep hang).
+     * Dung boi TransactionService; tra ve null neu ket qua am hoac idempotency key dung lai.
+     */
+    public DecimalResult adjustWithinTransaction(Connection conn, BigDecimal delta, String reason,
+                                                 String idemKey, String actor) throws SQLException {
+        if (delta == null) {
+            throw new IllegalArgumentException("delta khong duoc null");
+        }
+        if (idemKey != null && !idemKey.isBlank()) {
+            BigDecimal replay = findReplay(conn, idemKey);
+            if (replay != null) {
+                return DecimalResult.ok(replay);
+            }
+        }
+        BigDecimal before = readDecimal(conn);
+        BigDecimal after = before.add(delta);
+        if (after.signum() < 0) {
+            return DecimalResult.fail(before, "Quy may chu khong du");
+        }
+        validateLongBalance(after);
+        write(conn, before, after, delta, reason, idemKey, actor, System.currentTimeMillis());
+        return DecimalResult.ok(after);
+    }
+
     private DecimalResult setDirect(BigDecimal value, String reason,
                                     String idemKey, String actor) throws SQLException {
         Connection conn = db.connection();

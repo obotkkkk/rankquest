@@ -327,6 +327,118 @@ public final class DatabaseManager {
                     "CREATE INDEX IF NOT EXISTS idx_server_bank_tx_reason ON server_bank_transaction(reason, id)",
                     "CREATE INDEX IF NOT EXISTS idx_server_bank_log_created ON server_bank_log(created_at, id)",
                     "INSERT OR IGNORE INTO server_bank(id,balance_decimal,balance,updated_at) VALUES (1,'0',0,0)"
+            },
+            // ---- v13: ha tang Core services (tai khoan, giao dich, thue, pet, module) ----
+            new String[]{
+                    """
+                    CREATE TABLE IF NOT EXISTS core_accounts (
+                        account_id      TEXT PRIMARY KEY,
+                        account_type    TEXT NOT NULL,
+                        owner           TEXT,
+                        currency        TEXT NOT NULL DEFAULT 'point',
+                        balance_decimal TEXT NOT NULL DEFAULT '0',
+                        created_at      INTEGER NOT NULL,
+                        updated_at      INTEGER NOT NULL
+                    )
+                    """,
+                    "CREATE INDEX IF NOT EXISTS idx_core_accounts_owner ON core_accounts(owner, account_type)",
+                    "INSERT OR IGNORE INTO core_accounts(account_id, account_type, owner, currency, "
+                            + "balance_decimal, created_at, updated_at) "
+                            + "VALUES ('tax-treasury','TAX_TREASURY',NULL,'point','0',0,0)",
+                    """
+                    CREATE TABLE IF NOT EXISTS core_transactions (
+                        id                    TEXT PRIMARY KEY,
+                        type                  TEXT NOT NULL,
+                        tax_category          TEXT,
+                        reason                TEXT,
+                        source_account        TEXT,
+                        target_account        TEXT,
+                        amount_decimal        TEXT NOT NULL,
+                        tax_decimal           TEXT NOT NULL DEFAULT '0',
+                        final_amount_decimal  TEXT NOT NULL,
+                        source_before_decimal TEXT,
+                        source_after_decimal  TEXT,
+                        target_before_decimal TEXT,
+                        target_after_decimal  TEXT,
+                        currency              TEXT NOT NULL DEFAULT 'point',
+                        idempotency_key       TEXT,
+                        actor                 TEXT,
+                        metadata              TEXT,
+                        created_at            INTEGER NOT NULL
+                    )
+                    """,
+                    "CREATE UNIQUE INDEX IF NOT EXISTS ux_core_tx_idem "
+                            + "ON core_transactions(idempotency_key) WHERE idempotency_key IS NOT NULL",
+                    "CREATE INDEX IF NOT EXISTS idx_core_tx_created ON core_transactions(created_at, id)",
+                    "CREATE INDEX IF NOT EXISTS idx_core_tx_source ON core_transactions(source_account, created_at)",
+                    "CREATE INDEX IF NOT EXISTS idx_core_tx_target ON core_transactions(target_account, created_at)",
+                    """
+                    CREATE TABLE IF NOT EXISTS core_tax_overrides (
+                        category    TEXT PRIMARY KEY,
+                        enabled     INTEGER,
+                        mode        TEXT,
+                        rate        TEXT,
+                        fixed_tax   TEXT,
+                        min_tax     TEXT,
+                        max_tax     TEXT,
+                        tax_side    TEXT,
+                        per_item    INTEGER,
+                        updated_at  INTEGER NOT NULL,
+                        updated_by  TEXT
+                    )
+                    """,
+                    """
+                    CREATE TABLE IF NOT EXISTS core_tax_exemptions (
+                        scope      TEXT NOT NULL,
+                        value      TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        PRIMARY KEY (scope, value)
+                    )
+                    """,
+                    """
+                    CREATE TABLE IF NOT EXISTS core_tax_history (
+                        id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+                        transaction_id        TEXT,
+                        category              TEXT NOT NULL,
+                        base_amount_decimal   TEXT NOT NULL,
+                        rate                  TEXT,
+                        tax_amount_decimal    TEXT NOT NULL,
+                        exempt                INTEGER NOT NULL DEFAULT 0,
+                        exemption_reason      TEXT,
+                        account_key           TEXT,
+                        created_at            INTEGER NOT NULL
+                    )
+                    """,
+                    "CREATE INDEX IF NOT EXISTS idx_core_tax_history_created ON core_tax_history(created_at)",
+                    """
+                    CREATE TABLE IF NOT EXISTS core_pets (
+                        pet_id      TEXT PRIMARY KEY,
+                        owner_uuid  TEXT NOT NULL,
+                        owner_name  TEXT NOT NULL COLLATE NOCASE,
+                        pet_type    TEXT NOT NULL,
+                        level       INTEGER NOT NULL DEFAULT 1,
+                        experience  TEXT NOT NULL DEFAULT '0',
+                        rarity      TEXT,
+                        active      INTEGER NOT NULL DEFAULT 0,
+                        attributes  TEXT,
+                        abilities   TEXT,
+                        metadata    TEXT,
+                        created_at  INTEGER NOT NULL,
+                        updated_at  INTEGER NOT NULL
+                    )
+                    """,
+                    "CREATE INDEX IF NOT EXISTS idx_core_pets_owner ON core_pets(owner_uuid, active)",
+                    "CREATE INDEX IF NOT EXISTS idx_core_pets_name ON core_pets(owner_name)",
+                    """
+                    CREATE TABLE IF NOT EXISTS core_modules (
+                        module_id     TEXT PRIMARY KEY,
+                        version       TEXT,
+                        api_version   INTEGER,
+                        required_deps TEXT,
+                        optional_deps TEXT,
+                        registered_at INTEGER NOT NULL
+                    )
+                    """
             }
     );
 
@@ -461,6 +573,11 @@ public final class DatabaseManager {
         } catch (IOException | SQLException e) {
             LOGGER.warn("[RankQuest] khong backup duoc DB truoc migration: {}", e.toString());
         }
+    }
+
+    /** Phien ban schema moi nhat ma build nay ho tro (dung cho test va chan doan). */
+    public static int latestSchemaVersion() {
+        return MIGRATIONS.size();
     }
 
     public int version() throws SQLException {

@@ -266,9 +266,18 @@ public final class ItemShopGui {
         setQuantityButton(inv, actions, 16, "§a+16", 16, state, player);
         setQuantityButton(inv, actions, 17, "§a+64", 64, state, player);
 
+        BigDecimal payable = ShopPayments.expectedBuyTotal(player.getName().getString(),
+                def.itemId(), state.amount, total);
+        BigDecimal tax = payable.subtract(total);
+        List<String> confirmLore = new ArrayList<>();
+        confirmLore.add("§7Tổng tiền hàng: §e" + PointAmount.format(total) + " Point");
+        if (tax.signum() > 0) {
+            confirmLore.add("§7Thuế: §c" + PointAmount.format(tax) + " Point");
+        }
+        confirmLore.add("§7Phải trả: §e" + PointAmount.format(payable) + " Point");
+        confirmLore.add("§7Số lượng: §f" + state.amount);
         inv.setItem(20, ShopGuiUtil.button(Items.LIME_CONCRETE, "§a✔ Xác nhận mua",
-                "§7Tổng tiền: §e" + PointAmount.format(total) + " Point",
-                "§7Số lượng: §f" + state.amount));
+                confirmLore.toArray(new String[0])));
         inv.setItem(24, ShopGuiUtil.button(Items.RED_CONCRETE, "§c✘ Hủy",
                 "§7Quay lại danh mục"));
         inv.setItem(18, ShopGuiUtil.button(Items.ARROW, "§e« Quay lại",
@@ -369,41 +378,40 @@ public final class ItemShopGui {
             handedOff = true;
             final int finalAmount = amount;
             final ShopItemDef finalDef = def;
-            RankQuestAPI.database().async("economyshop.buy", () -> {
-                var result = RankQuestAPI.economy().subtractDecimalSync(
-                        name, total, "shop.buy.eco", idem, name);
-                var server = RankQuestAPI.server();
-                if (server == null) {
-                    LOGGER.error("[RankQuest] Không có server để giao vật phẩm cho {}", name);
-                    return;
-                }
-                server.execute(() -> {
-                    try {
-                        if (!result.ok()) {
-                            player.sendSystemMessage(Component.literal(
-                                    "§cKhông mua được: "
-                                            + (result.error() == null ? "giao dịch thất bại" : result.error())));
-                            if (isOnline(player)) {
-                                openBuy(player, state);
-                            }
-                            return;
+            // Mọi giao dịch mua đi qua TransactionService của Core (thuế + lịch sử + atomic).
+            ShopPayments.buyAsync(player, finalDef.itemId(), finalAmount, total, idem, result -> {
+                try {
+                    if (!result.ok()) {
+                        player.sendSystemMessage(Component.literal(
+                                "§cKhông mua được: "
+                                        + (result.error() == null ? "giao dịch thất bại" : result.error())));
+                        if (isOnline(player)) {
+                            openBuy(player, state);
                         }
-                        if (!isOnline(player)) {
-                            refundOffline(name, total, finalDef, finalAmount, idem);
-                            return;
-                        }
-                        boolean dropped = deliver(player, baseStack, finalAmount);
-                        RankQuestAPI.database().audit(name, "shop.buy.eco",
-                                finalDef.itemId() + " x" + finalAmount,
-                                "total=" + total.toPlainString() + " idem=" + idem, "OK");
-                        player.sendSystemMessage(Component.literal("§aĐã mua §e" + finalAmount + " §f"
-                                + displayName(finalDef) + "§a với §e" + PointAmount.format(total)
-                                + " Point" + (dropped ? " §e(túi đầy, đồ rơi xuống đất)" : "")));
-                        openCategoryItems(player, finalDef.categoryId(), state.page);
-                    } finally {
-                        ShopLocks.unlock(name);
+                        return;
                     }
-                });
+                    if (!isOnline(player)) {
+                        refundOffline(name, result.paidByBuyer(), finalDef, finalAmount, idem);
+                        return;
+                    }
+                    boolean dropped = deliver(player, baseStack, finalAmount);
+                    RankQuestAPI.database().audit(name, "shop.buy.eco",
+                            finalDef.itemId() + " x" + finalAmount,
+                            "total=" + total.toPlainString()
+                                    + " tax=" + result.taxAmount().toPlainString()
+                                    + " idem=" + idem, "OK");
+                    String message = "§aĐã mua §e" + finalAmount + " §f" + displayName(finalDef)
+                            + "§a với §e" + PointAmount.format(total) + " Point";
+                    if (result.taxAmount().signum() > 0) {
+                        message = message + " §7(thuế §c"
+                                + PointAmount.format(result.taxAmount()) + " Point§7)";
+                    }
+                    player.sendSystemMessage(Component.literal(message
+                            + (dropped ? " §e(túi đầy, đồ rơi xuống đất)" : "")));
+                    openCategoryItems(player, finalDef.categoryId(), state.page);
+                } finally {
+                    ShopLocks.unlock(name);
+                }
             });
         } finally {
             if (!handedOff) {
@@ -428,23 +436,21 @@ public final class ItemShopGui {
         return dropped;
     }
 
-    private static void refundOffline(String name, BigDecimal total, ShopItemDef def,
+    private static void refundOffline(String name, BigDecimal charged, ShopItemDef def,
                                       int amount, String buyIdem) {
         String refundIdem = "shop.refund.eco:" + buyIdem;
         if (!RankQuestAPI.isReady() || !RankQuestAPI.database().isReady()) {
             LOGGER.error("[RankQuest] KHÔNG HOÀN ĐƯỢC Point cho {} ({} x{}, {} Point): DB chưa sẵn sàng",
-                    name, def.itemId(), amount, total.toPlainString());
+                    name, def.itemId(), amount, charged.toPlainString());
             return;
         }
-        RankQuestAPI.database().async("economyshop.refund", () -> {
-            var refund = RankQuestAPI.economy().addDecimalSync(
-                    name, total, "shop.refund.eco", refundIdem, "system");
+        ShopPayments.refundAsync(name, charged, refundIdem, refund -> {
             LOGGER.warn("[RankQuest] Người chơi {} đã thoát trước khi nhận {} x{} — hoàn {} Point ({})",
-                    name, def.itemId(), amount, total.toPlainString(),
+                    name, def.itemId(), amount, charged.toPlainString(),
                     refund.ok() ? "OK" : refund.error());
             RankQuestAPI.database().audit("system", "shop.refund.eco",
                     def.itemId() + " x" + amount,
-                    "total=" + total.toPlainString() + " buyId=" + buyIdem,
+                    "total=" + charged.toPlainString() + " buyId=" + buyIdem,
                     refund.ok() ? "OK" : "FAIL");
         });
     }

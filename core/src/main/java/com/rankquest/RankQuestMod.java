@@ -1,22 +1,40 @@
 package com.rankquest;
 
 import com.rankquest.api.RankQuestAPI;
+import com.rankquest.bank.ServerBankManager;
+import com.rankquest.api.event.EventBus;
 import com.rankquest.command.CommandRegistry;
+import com.rankquest.command.CoreAdminCommands;
 import com.rankquest.command.CoreCommands;
 import com.rankquest.config.ConfigManager;
 import com.rankquest.db.DatabaseManager;
+import com.rankquest.economy.DefaultEconomyService;
 import com.rankquest.economy.EconomyManager;
+import com.rankquest.event.SimpleEventBus;
+import com.rankquest.module.ModuleManager;
 import com.rankquest.permission.PermissionManager;
+import com.rankquest.pet.CorePetService;
+import com.rankquest.pet.PetConfig;
+import com.rankquest.player.PlayerManager;
+import com.rankquest.scheduler.SchedulerManager;
+import com.rankquest.storage.AccountStore;
+import com.rankquest.storage.StorageManager;
+import com.rankquest.tax.TaxManager;
+import com.rankquest.transaction.TransactionManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * rankquest-core: config, permission, SQLite, kinh te Point (P1+), API cho cac module phu.
- * Cac mod khac (quest, rank, top, gacha, cosmetic...) doc qua RankQuestAPI.
+ * rankquest-core: config, permission, SQLite, kinh te Point, va cac service tap trung
+ * (transaction, tax, event, module, player, pet, storage, scheduler).
+ *
+ * <p>Cac module phu chi doc qua {@link RankQuestAPI}; khong tu mo DB, khong tu tinh thue
+ * hay tu cong/tru so du.</p>
  */
 public final class RankQuestMod implements ModInitializer {
 
@@ -29,6 +47,17 @@ public final class RankQuestMod implements ModInitializer {
     private final PermissionManager permissions;
     private final DatabaseManager database;
     private final EconomyManager economy;
+    private final ServerBankManager bank;
+
+    private SimpleEventBus eventBus;
+    private SchedulerManager scheduler;
+    private ModuleManager modules;
+    private TaxManager taxes;
+    private TransactionManager transactions;
+    private DefaultEconomyService economyService;
+    private PlayerManager players;
+    private CorePetService pets;
+    private StorageManager storage;
 
     public RankQuestMod() {
         var configDir = FabricLoader.getInstance().getConfigDir().resolve("rankquest");
@@ -36,14 +65,46 @@ public final class RankQuestMod implements ModInitializer {
         this.permissions = new PermissionManager(config);
         this.database = new DatabaseManager(configDir);
         this.economy = new EconomyManager(database);
+        this.bank = new ServerBankManager(database);
     }
 
     public static RankQuestMod get() {
         return instance;
     }
 
+    private static final Object BOOT_LOCK = new Object();
+    private static volatile boolean initializing;
+
+    /**
+     * Khoi tao Core ngay lap tuc neu chua co. Dung khi module khac goi API truoc entrypoint
+     * cua rankquest-core (Fabric khong bao dam thu tu entrypoint giua cac mod).
+     */
+    public static void bootstrap() {
+        synchronized (BOOT_LOCK) {
+            if (RankQuestAPI.isReady() || initializing) {
+                return;
+            }
+            new RankQuestMod().onInitialize();
+        }
+    }
+
     @Override
     public void onInitialize() {
+        synchronized (BOOT_LOCK) {
+            if (RankQuestAPI.isReady()) {
+                // mot module khac da kich hoat khoi tao truoc - khong dang ky lai
+                return;
+            }
+            initializing = true;
+            try {
+                initializeLocked();
+            } finally {
+                initializing = false;
+            }
+        }
+    }
+
+    private void initializeLocked() {
         instance = this;
 
         config.load();
@@ -51,19 +112,64 @@ public final class RankQuestMod implements ModInitializer {
         database.init();
 
         RankQuestAPI.init(config, permissions, database, economy);
+        wireServices();
 
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> RankQuestAPI.setServer(server));
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            RankQuestAPI.setServer(server);
+            modules.fireServerReady();
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             CoreCommands.register(dispatcher);
+            CoreAdminCommands.register();
             CommandRegistry.install(dispatcher);
         });
 
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            scheduler.tick(server.getTickCount());
+            if (server.getTickCount() % 200 == 0) {
+                pets.pruneCooldowns();
+            }
+        });
+
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-            LOGGER.info("[RankQuest] server stopping - flush DB ({} tac vu dang cho)", database.pendingTasks());
+            LOGGER.info("[RankQuest] server stopping - flush DB ({} tac vu dang cho)",
+                    database.pendingTasks());
+            modules.fireServerStopping();
             database.close();
         });
 
-        LOGGER.info("[RankQuest] core khoi dong xong (schema v2, economy san sang)");
+        LOGGER.info("[RankQuest] core khoi dong xong (api v{}, schema v{}, {} service)",
+                RankQuestAPI.API_VERSION, storage.schemaVersion(), 9);
+    }
+
+    /** Tao va dang ky cac service tap trung sau khi DB san sang. */
+    private void wireServices() {
+        eventBus = new SimpleEventBus();
+        scheduler = new SchedulerManager(database);
+        modules = new ModuleManager(database, eventBus);
+        taxes = new TaxManager(database, eventBus);
+        AccountStore accounts = new AccountStore(database, economy, bank);
+        transactions = new TransactionManager(database, economy, bank, taxes, eventBus, scheduler,
+                taxes.currency().id());
+        economyService = new DefaultEconomyService(database, accounts, transactions, taxes);
+        players = new PlayerManager(database);
+        pets = new CorePetService(database, eventBus, scheduler, PetConfig.load());
+        storage = new StorageManager(database);
+
+        RankQuestAPI.initServices(eventBus, modules, taxes, transactions, economyService,
+                players, pets, storage, scheduler);
+
+        // Module rank (hoac module khac) co the goi taxes.setPermissionResolver(...)
+        // de cap node quyen mien thue; mac dinh chi danh sach players trong config/DB
+        // duoc mien thue.
+        LOGGER.info("[RankQuest] core services ready (tax {}, currency {}, {} danh muc thue)",
+                taxes.globallyEnabled() ? "BAT" : "TAT",
+                taxes.currency().displayName(), taxes.categories().size());
+    }
+
+    /** Cac service noi bo (dung cho test/chan doan). */
+    public EventBus events() {
+        return eventBus;
     }
 }

@@ -5,12 +5,12 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.8.9**. Each artifact has its own GitHub
+The current source version is **1.9.0**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
 | --- | --- | --- |
-| `rankquest-core` | Shared API, permissions, configuration, SQLite storage, and Point economy | [Core 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-core-v1.2.0) (unchanged) |
+| `rankquest-core` | Service layer: economy, atomic transactions, runtime tax, events, modules, pets, storage, scheduler, permissions, SQLite | Source build |
 | `rankquest-quest` | Daily and weekly quests | [Quest 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-quest-v1.2.0) (unchanged) |
 | `rankquest-rank` | Server ranks and tickets | [Rank 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-rank-v1.2.0) (unchanged) |
 | `rankquest-top` | Player statistics and leaderboards | [Top 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-top-v1.2.0) (unchanged) |
@@ -54,6 +54,18 @@ Shop commands:
 - `/ah` - Auction House; `/ah sell [point] [amount]`, `/ah claim`, `/ah cancel [id]`.
 - `/rq bank xem|them|rut|dat [point]` - quỹ server dùng chung, chỉ admin. Kill Bounty
   (`/bounty`, `/ah kill`) đã bị gỡ khỏi module shop; truy nã dùng `rankquest-truyna`.
+
+Core service commands (admin, module `rankquest-core`):
+
+- `/core tax info|reload|enable|disable|set|increase|decrease|reset|exemption add|remove` -
+  xem và chỉnh thuế giao dịch lúc chạy (mặc định: mua 3%, bán 1%, chuyển Point 2%, đấu giá 5%).
+- `/core economy info|balance <tên>|transactions [số dòng]` - quỹ server, quỹ thuế, số dư và
+  lịch sử giao dịch tập trung (`core_transactions`).
+- Thuế/giá mặc định nằm ở `config/rankquest/tax.json` + `config/rankquest/pets.json`;
+  ghi đè lúc chạy lưu trong DB nên restart không mất.
+- API cho module: `RankQuestAPI.taxes()`, `.transactions()`, `.economyService()`, `.events()`,
+  `.modules()`, `.players()`, `.pets()`, `.storage()`, `.scheduler()` (API version 3,
+  xem [CORE.md](CORE.md) mục 7).
 
 Lottery commands (`rankquest-veso`):
 

@@ -25,6 +25,7 @@
     <a href="top.html">Xếp hạng</a>
     <a href="truyna.html">Truy Nã</a>
     <a href="veso.html">Vé số</a>
+    <a href="thue.html">Thuế</a>
     <a class="active" href="shop.html">Cửa hàng</a>
   </nav>
 </header>
@@ -190,6 +191,11 @@
   <p>Bảng dưới đây là bản chụp giá mua và giá bán đang cấu hình trên máy chủ, tải trực tiếp từ
     <code>shop.json</code> đặt cạnh trang này. Có ô tìm kiếm, lọc theo danh mục và sắp xếp theo giá.
     Giá thật khi giao dịch luôn do server quyết định — bảng này chỉ để tham khảo.</p>
+  <div class="note">
+    Giá trong bảng là <strong>giá gốc</strong>, chưa gồm thuế. Khi mua, thuế người mua (mặc định 3%)
+    được cộng thêm và hiện rõ ở ô xác nhận; khi bán, thuế người bán (mặc định 1%) trừ vào tiền nhận.
+    Xem chi tiết ở <a href="thue.html">Thuế giao dịch</a>.
+  </div>
   <div id="bang-gia" data-src="shop.json"></div>
   <script src="shop-prices.js" defer></script>
 

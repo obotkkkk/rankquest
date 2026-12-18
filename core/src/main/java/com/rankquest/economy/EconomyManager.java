@@ -327,6 +327,64 @@ public final class EconomyManager {
         return applyDirect(playerName, amount, reason, idemKey, actor);
     }
 
+    /** Doc so du tren thread DB (khong xep hang lai) - dung cho TransactionService. */
+    public BigDecimal balanceDecimalDirect(String playerName) {
+        try {
+            return readDecimalBalance(db.connection(), NameKey.of(playerName));
+        } catch (SQLException e) {
+            LOGGER.error("[RankQuest] khong doc duoc so du cua {}: {}", playerName, e.toString());
+            return BigDecimal.ZERO;
+        }
+    }
+
+    /**
+     * Ghi vi nguoi choi trong transaction cua caller (KHONG commit, KHONG xep hang).
+     * Dung boi TransactionService de giu du lieu diem tap trung trong EconomyManager.
+     *
+     * @param delta so du thay doi (duong = cong, am = tru)
+     * @return so du moi, hoac null neu so du am / loi idempotency
+     */
+    public BigDecimal applyDecimalWithinTransaction(Connection conn, String playerName, BigDecimal delta,
+                                                    String reason, String idemKey, String actor)
+            throws SQLException {
+        String key = NameKey.of(playerName);
+        if (key.isEmpty()) {
+            throw new IllegalArgumentException("ten nguoi choi khong hop le");
+        }
+        if (delta == null) {
+            throw new IllegalArgumentException("delta khong duoc null");
+        }
+        // Cho phep delta am (tru tien) - PointAmount.normalize chi dung cho so duong.
+        BigDecimal change = delta.stripTrailingZeros();
+        if (idemKey != null && !idemKey.isBlank()) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT player_name, amount_decimal FROM transactions WHERE idempotency_key=?")) {
+                ps.setString(1, idemKey);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        String existingPlayer = rs.getString(1);
+                        String existingAmount = rs.getString(2);
+                        if (!key.equals(existingPlayer) || (existingAmount != null
+                                && new BigDecimal(existingAmount).compareTo(change) != 0)) {
+                            return null; // key dung cho giao dich khac
+                        }
+                        return readDecimalBalance(conn, key); // da ap dung truoc do
+                    }
+                }
+            }
+        }
+        BigDecimal before = readDecimalBalance(conn, key);
+        BigDecimal after = before.add(change);
+        if (after.signum() < 0) {
+            return null;
+        }
+        long now = System.currentTimeMillis() / 1000L;
+        touchPlayer(conn, key, now);
+        upsertDecimalBalance(conn, key, after, now);
+        insertDecimalTransaction(conn, key, change, after, reason, idemKey, now, actor);
+        return after;
+    }
+
     /** Tru toi da bang so du hien co (dung cho phat quest): khong bao gio am. */
     public Result subtractUpToDirect(String playerName, int amount, String reason, String idemKey, String actor) {
         String key = NameKey.of(playerName);

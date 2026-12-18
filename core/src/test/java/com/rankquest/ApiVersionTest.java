@@ -11,11 +11,12 @@ class ApiVersionTest {
 
     @Test
     void apiVersionVaRequireApi() {
-        assertEquals(2, RankQuestAPI.API_VERSION);
+        assertEquals(3, RankQuestAPI.API_VERSION);
         RankQuestAPI.requireApi(1);
         RankQuestAPI.requireApi(2);
+        RankQuestAPI.requireApi(3);
         IllegalStateException error =
-                assertThrows(IllegalStateException.class, () -> RankQuestAPI.requireApi(3));
-        assertTrue(error.getMessage().contains("toi thieu 3"));
+                assertThrows(IllegalStateException.class, () -> RankQuestAPI.requireApi(4));
+        assertTrue(error.getMessage().contains("toi thieu 4"));
     }
 }

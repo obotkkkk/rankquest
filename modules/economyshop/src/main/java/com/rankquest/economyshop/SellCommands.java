@@ -1,7 +1,6 @@
 package com.rankquest.economyshop;
 
 import com.rankquest.api.RankQuestAPI;
-import com.rankquest.economy.EconomyManager;
 import com.rankquest.util.NameKey;
 import com.rankquest.util.PointAmount;
 import net.minecraft.network.chat.Component;
@@ -243,34 +242,33 @@ public final class SellCommands {
             return false;
         }
         String name = player.getName().getString();
-        RankQuestAPI.database().async("economyshop.sell", () -> {
-            EconomyManager.DecimalResult result = RankQuestAPI.economy().addDecimalSync(
-                    name, total, REASON_SELL, idem, name);
-            var server = RankQuestAPI.server();
-            if (server == null) {
-                LOGGER.error("[RankQuest] Không có server trả kết quả bán cho {}", name);
-                ShopLocks.unlock(name);
-                return;
-            }
-            server.execute(() -> {
-                try {
-                    if (!result.ok()) {
-                        SellSupport.returnBuffer(player, failureBuffer);
-                        player.sendSystemMessage(Component.literal(
-                                "§cGiao dịch thất bại, vật phẩm đã được trả lại."));
-                        return;
-                    }
-                    if (successReturn != null && !successReturn.isEmpty()) {
-                        SellSupport.returnBuffer(player, successReturn);
-                    }
-                    RankQuestAPI.database().audit(name, REASON_SELL, label,
-                            "total=" + total.toPlainString() + " idem=" + idem, "OK");
-                    player.sendSystemMessage(Component.literal("§aĐã bán §e" + soldCount
-                            + "§a vật phẩm được §e" + PointAmount.format(total) + " Point"));
-                } finally {
-                    ShopLocks.unlock(name);
+        // Moi giao dich bán đi qua TransactionService của Core (thuế + lịch sử + idempotency).
+        ShopPayments.sellAsync(player, label, soldCount, total, idem, result -> {
+            try {
+                if (!result.ok()) {
+                    SellSupport.returnBuffer(player, failureBuffer);
+                    player.sendSystemMessage(Component.literal("§c" + (result.error() == null
+                            ? "Giao dịch thất bại, vật phẩm đã được trả lại."
+                            : result.error())));
+                    return;
                 }
-            });
+                if (successReturn != null && !successReturn.isEmpty()) {
+                    SellSupport.returnBuffer(player, successReturn);
+                }
+                RankQuestAPI.database().audit(name, REASON_SELL, label,
+                        "total=" + total.toPlainString()
+                                + " tax=" + result.taxAmount().toPlainString()
+                                + " idem=" + idem, "OK");
+                String message = "§aĐã bán §e" + soldCount + "§a vật phẩm được §e"
+                        + PointAmount.format(result.receivedBySeller()) + " Point";
+                if (result.taxAmount().signum() > 0) {
+                    message = message + " §7(đã trừ thuế §c"
+                            + PointAmount.format(result.taxAmount()) + " Point§7)";
+                }
+                player.sendSystemMessage(Component.literal(message));
+            } finally {
+                ShopLocks.unlock(name);
+            }
         });
         return true;
     }

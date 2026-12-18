@@ -411,3 +411,180 @@ public final class AchievementModule implements ModInitializer {
 ```
 
 Thêm vào `settings.gradle` + `rankquest: DEPENDS` trong `fabric.mod.json` là xong.
+
+---
+
+## 7. Lớp service dùng chung (v1.9.0)
+
+Từ 1.9.0, Core không chỉ là "API tiện ích" mà là **nền tảng dịch vụ** cho mọi module hiện tại và
+tương lai (Tax, EconomyShop, Pet, Auction, Trading, Banking, Quest, Progression). Nguyên tắc:
+
+1. **Không module nào tự trừ/cộng Point trực tiếp** — mọi giao dịch đi qua `TransactionService`.
+2. **Không module nào tự tính thuế** — hỏi `TaxService`.
+3. **Không module nào tự mở bảng DB riêng cho tiền/pet/module** — dùng `StorageService` của Core.
+4. Mọi service **lấy từ `RankQuestAPI`**, không `new` trong module.
+
+| Service | Accessor | Dùng để |
+|---|---|---|
+| `TransactionService` | `RankQuestAPI.transactions()` | chuyển Point atomic, idempotent, có thuế + lịch sử + rollback |
+| `TaxService` | `RankQuestAPI.taxes()` | cấu hình/tính thuế runtime theo danh mục |
+| `EconomyService` | `RankQuestAPI.economyService()` | số dư/tài khoản/nạp/rút theo `AccountRef` |
+| `EventBus` | `RankQuestAPI.events()` | sự kiện Core, có pre-event huỷ được |
+| `ModuleService` | `RankQuestAPI.modules()` | đăng ký module, dependency, service registry |
+| `PlayerService` | `RankQuestAPI.players()` | online/offline name ↔ UUID |
+| `PetService` | `RankQuestAPI.pets()` | pet: tạo, XP, level, ability |
+| `StorageService` | `RankQuestAPI.storage()` | khoá đọc/ghi bền vững + account store |
+| `SchedulerService` | `RankQuestAPI.scheduler()` | chạy trên server thread / DB thread / delay theo tick |
+
+`RankQuestAPI.API_VERSION` = **3** (1, 2 vẫn được `requireApi` chấp nhận nên module cũ không vỡ).
+
+### 7.1 Giao dịch: `TransactionService`
+
+```java
+TransactionResult result = RankQuestAPI.transactions().execute(
+        TransactionRequest.builder()
+                .from(AccountRef.playerWallet(name))     // null = hệ thống phát hành Point
+                .to(AccountRef.serverTreasury())         // null = huỷ Point (burn)
+                .amount(BigDecimal.valueOf(1344))        // giá gốc, CHƯA gồm thuế
+                .quantity(1)
+                .type(TransactionType.SHOP_BUY)
+                .taxCategory(TaxCategory.SHOP_BUY)       // Core tự tính + tự thu
+                .taxSide("payer")                        // ghi đè phía chịu thuế nếu cần
+                .reason("shop.buy.eco")
+                .idempotencyKey("shop.buy.eco:" + name + ":" + itemKey + ":" + UUID.randomUUID())
+                .actor(name)
+                .meta("item", itemId)
+                .build());
+
+if (!result.ok()) { /* result.error() là câu tiếng Việt, hiện thẳng cho người chơi */ }
+BigDecimal daTra  = result.paidBySource();     // gồm thuế
+BigDecimal daNhan = result.receivedByTarget();  // đã trừ thuế (nếu thuế phía người nhận)
+BigDecimal thue   = result.taxAmount();
+```
+
+Bảo đảm của Core (đã có test):
+
+- **Atomic**: trừ + cộng + thuế nằm trong **một** transaction SQLite; lỗi giữa đường thì rollback sạch.
+- **Idempotent**: cùng `idempotencyKey` trả lại đúng kết quả cũ, `result.replay() == true`,
+  không trừ tiền lần 2. Đây là lý do **mọi** module phải sinh key duy nhất cho mỗi lần mua.
+- **Không double-tax**: thuế được tính **một lần** trong `TransactionService`, module không tự cộng thêm.
+- **Kiểm tra số dư** trước khi ghi; thiếu tiền → `ok=false`, không có dòng nào trong lịch sử.
+- **Lịch sử**: `core_transactions` (tra cứu qua `getTransaction`, `history`, `playerHistory`).
+- **Sự kiện**: `BeforeTransactionEvent` (huỷ được), `TransactionCompletedEvent`,
+  `TransactionFailedEvent`, `BalanceChangedEvent`, `TaxCollectedEvent`.
+- **Async**: `executeAsync(request, callback)` chạy trên DB thread; callback về server thread.
+
+### 7.2 Thuế: `TaxService`
+
+Thuế có **danh mục** (`shop_buy`, `shop_sell`, `player_trade`, `auction`, `transfer`, `reward`,
+hoặc danh mục tự đăng ký `taxes.registerCategory("bang hoi")`). Mỗi danh mục có:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `enabled` | bật/tắt thuế cho danh mục |
+| `mode` | `PERCENTAGE` (%) hoặc `FIXED` (Point tuyệt đối) |
+| `rate` / `fixed` | tham số theo mode |
+| `minTax` / `maxTax` | sàn/trần (0 = không giới hạn) |
+| `perItem` | nhân thuế theo số lượng |
+| `side` | `PAYER` (người trả chịu), `RECEIVER` (người nhận chịu), `NONE` |
+
+```java
+TaxResult thue = RankQuestAPI.taxes().calculate(
+        new TaxContext(TaxCategory.SHOP_BUY, baseAmount, quantity,
+                AccountRef.playerWallet(name), AccountRef.serverTreasury(),
+                "minecraft:diamond", name, Map.of()));
+
+BigDecimal tongPhaiTra = thue.finalAmount();   // base + thuế nếu side=PAYER
+BigDecimal thucNhan    = thue.finalAmount();   // base - thuế nếu side=RECEIVER
+thue.exempt();   // người chơi thuộc diện miễn thuế (theo tên hoặc permission)
+```
+
+- Cấu hình mặc định: `config/rankquest/tax.json` (mua 3%, bán 1%, giao dịch người-người 2%,
+  đấu giá 5%; chuyển khoản/thưởng tắt). Sửa file rồi `/core tax reload`.
+- Ghi đè lúc chạy lưu ở bảng `core_tax_overrides` (không sửa file): `/core tax set|increase|decrease|reset`.
+- Miễn thuế: `taxes.addExemption(name)` (theo tên) hoặc `taxes.addPermissionExemption(node)`
+  + `taxes.exemptionResolver(...)` nếu module biết quyền của người chơi.
+- Mọi thay đổi phát `TaxRateChangedEvent`; mọi lần thu phát `TaxCalculatedEvent` / `TaxCollectedEvent`
+  và ghi `core_tax_history`.
+
+### 7.3 Tài khoản: `EconomyService`
+
+```java
+AccountRef vi      = AccountRef.playerWallet(name);
+AccountRef nganHang = AccountRef.bankAccount(name);   // dự phòng cho module banking
+AccountRef quySever = AccountRef.serverTreasury();     // = server_bank hiện tại
+AccountRef quyThue  = AccountRef.taxTreasury();
+
+BigDecimal soDu = RankQuestAPI.economyService().getBalance(vi);
+```
+
+`deposit/withdraw/transfer` đều là wrapper của `TransactionService` nên cũng atomic + idempotent.
+Các loại tài khoản khác (`BANK_ACCOUNT`, `SYSTEM_ACCOUNT`) nằm ở bảng `core_accounts`.
+
+### 7.4 Sự kiện: `EventBus`
+
+```java
+var sub = RankQuestAPI.events().subscribe(CoreEvents.BeforeShopPurchaseEvent.class, e -> {
+    if (biChan(e.playerName())) e.cancel("dang bi cam mua");
+});
+sub.unsubscribe();
+```
+
+Pre-event (`Before*`) huỷ được bằng `cancel(reason)`; post-event chỉ để nghe. Listener ném lỗi
+**không** làm hỏng giao dịch; đệ quy bị chặn ở độ sâu 8.
+
+### 7.5 Module: `ModuleService`
+
+```java
+RankQuestAPI.modules().register(ModuleDescriptor.builder("auction", "1.0.0")
+        .requires("rankquest-core")
+        .optional("rankquest-pet")
+        .lifecycle(new ModuleLifecycle() {
+            @Override public void onServerReady() { /* bật task định kỳ */ }
+            @Override public void onServerStopping() { /* dọn dẹp */ }
+        })
+        .build());
+```
+
+- Thiếu `requires` → đăng ký **thất bại** (trả `false`), thiếu `optional` thì vẫn chạy.
+- Service dùng chung: `registerService(id, Type.class, instance)` / `requireService(id, Type.class)`.
+- Trạng thái module được lưu ở bảng `core_modules` (module id, version, api, trạng thái nạp).
+
+### 7.6 Pet API (khung sẵn cho module pet)
+
+```java
+RankQuestAPI.pets().registerPetType(new PetType("wolf", "Sói", PetRarity.RARE, 100, List.of("bite")));
+Pet pet = RankQuestAPI.pets().createPet(uuid, name, "wolf", null);  // pet đầu tiên tự active
+RankQuestAPI.pets().addPetExperience(uuid, pet.petId(), 250);        // tự lên cấp + event
+RankQuestAPI.pets().updatePetData(uuid, pet.petId(), "color", "blue");
+```
+
+`Pet` chỉ là dữ liệu; hành vi nằm ở `PetAbility` do module pet đăng ký. Dữ liệu lưu ở `core_pets`.
+
+### 7.7 Lệnh admin
+
+| Lệnh | Việc |
+|---|---|
+| `/core tax info` | xem toàn bộ danh mục thuế đang áp dụng |
+| `/core tax set <danh mục> <phần trăm>` | đặt thuế % |
+| `/core tax set <danh mục> fixed <point>` | đặt thuế tuyệt đối |
+| `/core tax increase|decrease <danh mục> <số>` | cộng/trừ thuế hiện tại |
+| `/core tax enable|disable <danh mục>` | bật/tắt một danh mục |
+| `/core tax reset <danh mục>` | xoá ghi đè, quay về `tax.json` |
+| `/core tax exemption add|remove <tên>` | miễn thuế theo người chơi |
+| `/core tax reload` | nạp lại `tax.json` |
+| `/core economy info` | số dư quỹ server + quỹ thuế |
+| `/core economy balance <người chơi>` | số dư ví |
+| `/core economy transactions [số dòng]` | lịch sử giao dịch gần nhất |
+
+Tất cả đều yêu cầu admin RankQuest (OP **không** tự động là admin) và ghi audit log.
+
+### 7.8 Migration & tương thích ngược
+
+- Schema Core lên **v13** (thêm `core_accounts`, `core_transactions`, `core_tax_overrides`,
+  `core_tax_exemptions`, `core_tax_history`, `core_pets`, `core_modules`). Migration chỉ **append**,
+  có backup trước khi nâng, và có test `MigrationCompatTest` xác nhận dữ liệu cũ còn nguyên.
+- Bảng Point cũ (`points_balance`, `transactions`, `economy_history`, `server_bank`) **giữ nguyên**;
+  `EconomyManager` cũ vẫn dùng được → module chưa nâng cấp không vỡ.
+- `rankquest-economyshop` đã chuyển sang `TransactionService`/`TaxService`: **không** tự tính thuế,
+  giá mua/bán gốc không đổi, thuế mặc định tắt thì số Point y như trước 1.9.0.

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thuế giao dịch — Wiki người chơi RankQuest</title>
+<meta name="description" content="Thuế Point trong RankQuest được tính thế nào khi mua bán ở cửa hàng, chuyển Point, đấu giá và cách xem thuế trước khi trả tiền.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a href="thachdau.html">Thách đấu</a>
+    <a href="quest.html">Nhiệm vụ</a>
+    <a href="rank.html">Cấp bậc</a>
+    <a href="top.html">Xếp hạng</a>
+    <a href="truyna.html">Truy Nã</a>
+    <a href="veso.html">Vé số</a>
+    <a href="shop.html">Cửa hàng</a>
+    <a class="active" href="thue.html">Thuế</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Thuế giao dịch</h1>
+  <p class="lead">Mỗi giao dịch Point đều đi qua một bộ phận thu thuế duy nhất của server. Thuế
+    được tính <strong>một lần</strong>, hiện rõ trước khi bạn bấm xác nhận, và phần thuế đó chảy
+    vào <strong>quỹ thuế</strong> của server (không mất đi đâu cả).</p>
+
+  <h2>Thuế đang áp dụng</h2>
+  <table>
+    <thead>
+    <tr><th>Loại giao dịch</th><th>Mặc định</th><th>Ai chịu thuế</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>Mua vật phẩm ở cửa hàng (<code>/itemshop</code>)</td><td>3%</td><td>Người mua</td></tr>
+    <tr><td>Bán vật phẩm (<code>/sellgui</code>, <code>/sell</code>, <code>/sellhand</code>, <code>/sellall</code>)</td><td>1%</td><td>Người bán (trừ vào tiền nhận)</td></tr>
+    <tr><td>Chuyển Point giữa người chơi (<code>/pay</code>)</td><td>2%</td><td>Người chuyển</td></tr>
+    <tr><td>Đấu giá (<code>/ah</code>)</td><td>5%</td><td>Người bán (trừ vào tiền nhận)</td></tr>
+    <tr><td>Thưởng nhiệm vụ, Tài Xỉu, vé số, truy nã</td><td>0%</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Con số trên là mặc định của bản mod. Admin server có thể đổi bất cứ lúc nào mà
+    không cần khởi động lại; <code>/core tax info</code> (admin) luôn hiện mức đang áp dụng thật.</p>
+
+  <h2>Ví dụ thực tế</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Mua Kim Cương — giá 1.344 Point</h3>
+      <p class="muted">Thuế người mua 3% = 40,32 Point.</p>
+      <p><strong>Bạn trả: 1.384,32 Point.</strong></p>
+    </div>
+    <div class="card">
+      <h3>Bán Kim Cương — giá 1.300 Point</h3>
+      <p class="muted">Thuế người bán 1% = 13 Point.</p>
+      <p><strong>Bạn nhận: 1.287 Point.</strong></p>
+    </div>
+  </div>
+
+  <div class="note">
+    Giá mua luôn cao hơn giá bán của cùng một vật phẩm. Thuế <strong>không</strong> làm thay đổi
+    giá niêm yết — nó là một dòng riêng, nên bạn luôn so sánh được giá trị thật của vật phẩm.
+  </div>
+
+  <h2>Kiểm tra thuế trước khi trả tiền</h2>
+  <ul class="tight">
+    <li>Trong màn mua của <a href="shop.html">cửa hàng</a>, ô xác nhận ghi rõ
+      <em>Tổng tiền hàng</em>, <em>Thuế</em> và <em>Phải trả</em> — bạn thấy đủ ba con số trước khi click.</li>
+    <li>Khi bán, tin nhắn kết quả ghi số Point thực nhận và số thuế đã trừ (nếu có).</li>
+    <li>Thuế được tính trên <strong>giá gốc × số lượng</strong>; mua 16 stack thì thuế cũng nhân 16.</li>
+  </ul>
+
+  <h2>Được miễn thuế?</h2>
+  <p>Một số hạng thành viên hoặc sự kiện có thể được miễn thuế. Nếu bạn thuộc diện miễn, màn mua
+    không hiện dòng <em>Thuế</em> và bạn chỉ trả đúng giá niêm yết. Muốn biết chắc, hỏi admin hoặc
+    xem thông báo khi server mở sự kiện.</p>
+
+  <h2>Thuế đi đâu?</h2>
+  <p>Toàn bộ thuế vào <strong>quỹ thuế</strong> của server, tách khỏi quỹ thưởng. Nhờ vậy server
+    không bị “bơm” Point vô hạn khi người chơi mua bán liên tục, và admin nhìn được dòng tiền thật
+    bằng <code>/core economy info</code>.</p>
+
+  <h2>Lỗi thường gặp</h2>
+  <table>
+    <thead>
+    <tr><th>Hiện tượng</th><th>Cách hiểu</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>“Không mua được: không đủ Point”</td><td>Số dư tính cả thuế vẫn thiếu. Bán bớt đồ hoặc mua ít hơn.</td></tr>
+    <tr><td>Bấm mua hai lần rất nhanh</td><td>Hệ thống chống trùng: chỉ một giao dịch được thực hiện, không bị trừ hai lần.</td></tr>
+    <tr><td>Nhận ít hơn giá bán</td><td>Đó là phần thuế người bán — xem lại tin nhắn kết quả.</td></tr>
+    <tr><td>Mua xong bị mất kết nối</td><td>Giao dịch đã trừ tiền thì vật phẩm được hoàn lại hoặc trả Point, không mất cả hai.</td></tr>
+    </tbody>
+  </table>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>
