@@ -1,0 +1,16 @@
+base {
+    archivesName = 'rankquest-gachapet'
+}
+
+dependencies {
+    implementation project(':rankquest-core')
+}
+
+// Test runtime cần core output đã compile thay vì jar remap
+configurations.testRuntimeClasspath {
+    exclude group: 'com.rankquest'
+}
+
+dependencies {
+    testRuntimeOnly rootProject.project(':rankquest-core').sourceSets.main.output
+}

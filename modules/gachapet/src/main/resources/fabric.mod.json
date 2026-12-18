@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-gachapet",
+  "version": "${version}",
+  "name": "RankQuest Gacha Pet",
+  "description": "Gacha rương CS:GO + pet entity đi theo chủ + /pet GUI + Key mở khóa pet + tax modifier giảm thuế TNCN/shop.",
+  "authors": ["Jok"],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.rankquest.gachapet.GachaPet"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=3.0.0"
+  }
+}
