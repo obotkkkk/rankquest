@@ -31,6 +31,7 @@ public final class ItemSellGui {
 
     private static final int INPUT_SLOTS = 45;
     private static final int SIZE = 54;
+    private static final int BACK_SLOT = 45;
     private static final int INFO_SLOT = 49;
     private static final int SELL_SLOT = 53;
 
@@ -42,10 +43,11 @@ public final class ItemSellGui {
         SimpleContainer container = new SimpleContainer(SIZE);
         ItemStack pane = ShopGuiUtil.button(Items.GRAY_STAINED_GLASS_PANE, " ");
         for (int s = INPUT_SLOTS; s < SIZE; s++) {
-            if (s != INFO_SLOT && s != SELL_SLOT) {
+            if (s != INFO_SLOT && s != SELL_SLOT && s != BACK_SLOT) {
                 container.setItem(s, pane.copy());
             }
         }
+        container.setItem(BACK_SLOT, backButton());
         container.setItem(INFO_SLOT, totalItem(BigDecimal.ZERO, 0));
         container.setItem(SELL_SLOT, sellButton(BigDecimal.ZERO));
         UUID owner = player.getUUID();
@@ -65,6 +67,25 @@ public final class ItemSellGui {
         return ShopGuiUtil.button(Items.LIME_CONCRETE, "§a§lBÁN",
                 "§7Nhận §e" + PointAmount.format(total) + " Point",
                 "§7Chỉ bán khi bấm nút này");
+    }
+
+    private static ItemStack backButton() {
+        return ShopGuiUtil.button(Items.ARROW, "§e§l← Quay lại menu §f/shop",
+                "§7Mở lại Shop Hub",
+                "§7Vật phẩm đang đặt trong ô bán được trả lại túi");
+    }
+
+    /** Thoát GUI bán và mở lại Shop Hub; {@code removed()} đã trả hết đồ về túi. */
+    private static void backToShop(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        player.closeContainer();
+        try {
+            com.rankquest.shop.ShopHubGui.open(player);
+        } catch (Throwable t) {
+            LOGGER.warn("[RankQuest] Không mở lại được Shop Hub từ /sellgui: {}", t.toString());
+        }
     }
 
     record SellPreview(BigDecimal total, int count) {
@@ -129,6 +150,8 @@ public final class ItemSellGui {
             if (slotId >= INPUT_SLOTS && slotId < SIZE) {
                 if (slotId == SELL_SLOT && clickType == ClickType.PICKUP) {
                     sell(sp);
+                } else if (slotId == BACK_SLOT && clickType == ClickType.PICKUP) {
+                    backToShop(sp);
                 }
                 return; // chặn lấy item trang trí / nút điều khiển
             }

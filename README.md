@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.8.8**. Each artifact has its own GitHub
+The current source version is **1.8.9**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
@@ -46,7 +46,7 @@ Shop commands:
 - Module khác có thể đăng ký Shop vào slot 2..4 qua API trong `modules/shop/README.md`.
 - `/shopvip` - mở thẳng GUI mua VIP; `/shopvip list` - xem loại vé.
 - `/itemshop` - shop mua vật phẩm theo danh mục.
-- `/sellgui` - GUI bán vật phẩm; `/sell` / `/sellhand` bán đồ đang cầm;
+- `/sellgui` - GUI bán vật phẩm (có nút quay lại menu `/shop`); `/sell` / `/sellhand` bán đồ đang cầm;
   `/sellall [hand]` chỉ bán mọi stack **cùng loại** với vật phẩm đang cầm trên tay chính
   (tay trống/item không có giá -> báo lỗi, không bán gì). Tất cả đọc giá bán từ
   `economyshop/shop.json` (không đọc `shop/sell.json`). Shulker Box được bán đệ quy nội

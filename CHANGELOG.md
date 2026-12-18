@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.8.9
+
+- `/sellgui`: thêm nút **"← Quay lại menu /shop"** (slot 45, hàng điều khiển). Bấm nút này
+  sẽ trả toàn bộ vật phẩm đang đặt trong 45 ô bán về túi (qua `removed()`) rồi mở lại
+  Shop Hub, không cần đóng GUI thủ công; module shop vắng mặt thì chỉ đóng GUI an toàn.
+- Wiki GitHub Pages: thay `docs/shop.json` bằng **đúng bảng giá mặc định của module**
+  `rankquest-economyshop` (10 danh mục, 450 vật phẩm, giá mua/bán theo công thức 0.967)
+  thay cho bản admin upload trước đó, nên bảng giá trên wiki khớp với giá mod. Binding
+  `#bang-gia` / `data-src="shop.json"` + `shop-prices.js` giữ nguyên và đã kiểm tra parse
+  (450 dòng, 407 dòng có giá bán).
+
 ## 1.8.8
 
 - Thêm module mới `rankquest-veso` (vé số cào hằng ngày):

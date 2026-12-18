@@ -26,7 +26,7 @@ Shop Hub qua API `rankquest-shop>=1.8.0`.
 | Lệnh | Mô tả |
 | --- | --- |
 | `/itemshop` | Mở shop mua vật phẩm (danh mục -> vật phẩm -> chọn số lượng) |
-| `/sellgui` | Mở GUI bán 54 ô (45 ô đặt đồ + thanh điều khiển) |
+| `/sellgui` | Mở GUI bán 54 ô (45 ô đặt đồ + thanh điều khiển); slot 45 là nút "← Quay lại menu /shop" (trả đồ về túi rồi mở lại Shop Hub) |
 | `/sell` | Bán đồ đang cầm trên tay |
 | `/sellhand` | Bán đồ đang cầm trên tay (alias của `/sell`) |
 | `/sellall [hand]` | Bán mọi stack **cùng loại** với vật phẩm đang cầm trên tay chính (không tham số = `hand`); tay trống hoặc item không có giá thì báo lỗi và không bán gì |
