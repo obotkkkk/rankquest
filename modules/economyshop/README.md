@@ -29,11 +29,11 @@ Shop Hub qua API `rankquest-shop>=1.8.0`.
 | `/sellgui` | Mở GUI bán 54 ô (45 ô đặt đồ + thanh điều khiển) |
 | `/sell` | Bán đồ đang cầm trên tay |
 | `/sellhand` | Bán đồ đang cầm trên tay (alias của `/sell`) |
-| `/sellall hand\|inventory\|<item>` | Bán tất cả đồ cùng loại trên tay / toàn túi / một item ID (không tham số = `inventory`) |
+| `/sellall [hand]` | Bán mọi stack **cùng loại** với vật phẩm đang cầm trên tay chính (không tham số = `hand`); tay trống hoặc item không có giá thì báo lỗi và không bán gì |
 | `/rq economyshop reload` | Tải lại `economyshop/shop.json` (chỉ admin/console) |
 
-`/shop` và `/shopgui` vẫn thuộc `rankquest-shop`; `/shopvip`, `/rank`, `/ah`,
-`/bounty` giữ nguyên.
+`/shop` và `/shopgui` vẫn thuộc `rankquest-shop`; `/shopvip`, `/rank`, `/ah` giữ nguyên.
+Kill Bounty (`/bounty`) đã bị gỡ; truy nã dùng module `rankquest-truyna`.
 
 ## Cấu hình
 

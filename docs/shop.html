@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cửa hàng, bán item, đấu giá &amp; Kill Bounty — Wiki RankQuest</title>
-<meta name="description" content="Hướng dẫn /shop, /sell, /sellgui, Auction House /ah và treo thưởng Kill Bounty trong RankQuest.">
-<meta property="og:title" content="Cửa hàng, đấu giá &amp; truy sát — Wiki RankQuest">
-<meta property="og:description" content="Bán item, rao vật phẩm 7 ngày, mua bằng Point, treo bounty và nhận thưởng Kill Bounty.">
+<title>Cửa hàng, bán vật phẩm &amp; đấu giá — Wiki RankQuest</title>
+<meta name="description" content="Hướng dẫn /shop, /itemshop, /sell, /sellgui, /sellall, /sellhand và Auction House /ah trong RankQuest.">
+<meta property="og:title" content="Cửa hàng &amp; đấu giá — Wiki RankQuest">
+<meta property="og:description" content="Mua vật phẩm bằng Point, bán đồ theo loại đang cầm, rao vật phẩm 7 ngày và nhận tiền ngay.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://obotkkkk.github.io/rankquest/shop.html">
 <meta name="theme-color" content="#0f1115">
@@ -24,16 +24,18 @@
     <a href="rank.html">Cấp bậc</a>
     <a href="top.html">Xếp hạng</a>
     <a href="truyna.html">Truy Nã</a>
+    <a href="veso.html">Vé số</a>
     <a class="active" href="shop.html">Cửa hàng</a>
   </nav>
 </header>
 
 <main>
   <h1>Cửa hàng &amp; đấu giá</h1>
-  <p class="lead">Mở <code>/shop</code> để xem Shop VIP, cửa hàng vật phẩm thường và ô tiếp theo.
-    Các giao dịch Point đều lưu trên server, dùng số thập phân chính xác và chống xử lý trùng.</p>
+  <p class="lead">Mở <code>/shop</code> để vào Shop Hub gồm 5 ô: Shop Rank, Shop VIP, cửa hàng vật phẩm
+    thường, khu bán vật phẩm và một ô dự phòng. Mọi giao dịch Point đều lưu trên server,
+    dùng số thập phân chính xác và chống xử lý trùng.</p>
 
-  <h2>6 ô trong Shop Hub</h2>
+  <h2>5 ô trong Shop Hub</h2>
   <div class="grid">
     <div class="card">
       <h3>1. Shop Rank</h3>
@@ -42,14 +44,154 @@
     </div>
     <div class="card">
       <h3>2. Shop VIP</h3>
-      <p class="muted">Mua vé tạo cấp bậc riêng. Sau khi mua, vé xuất hiện trong kho/túi và
+      <p class="muted">Mua vé tạo cấp bậc riêng. Sau khi mua, vé nằm trong kho/túi và
         có thể chuột phải để nhập tên rank.</p>
       <p><code>/shopvip</code></p>
     </div>
     <div class="card">
-  <h2>Bảng giá vật phẩm</h2>
-      <div id="bang-gia" data-src="shop.json"></div>
-      <script src="shop-prices.js" defer></script>
+      <h3>3. Cửa hàng vật phẩm thường</h3>
+      <p class="muted">Mua vật phẩm theo danh mục bằng Point. Vật phẩm vào túi ngay;
+        mua theo lô 1, 16 hoặc 64 món.</p>
+      <p><code>/itemshop</code></p>
+    </div>
+    <div class="card">
+      <h3>4. Bán vật phẩm</h3>
+      <p class="muted">Mở GUI bán: đặt vật phẩm vào ô rồi xác nhận, server báo tổng Point trước khi bán.</p>
+      <p><code>/sellgui</code></p>
+    </div>
+    <div class="card">
+      <h3>5. Ô dự phòng</h3>
+      <p class="muted">Ô dành cho cửa hàng mới. Hiện hiển thị vật phẩm xám và không mở giao diện nào.</p>
+      <p><code>Sắp ra mắt</code></p>
+    </div>
+  </div>
+
+  <div class="note">
+    Đấu giá <code>/ah</code> và <code>/sellall</code> vẫn dùng được như lệnh riêng, không nằm trong Shop Hub.
+  </div>
+
+  <h2>Mua vật phẩm</h2>
+  <p>Danh sách vật phẩm và giá mua nằm trong <code>config/rankquest/economyshop/shop.json</code>
+    (mục <code>buy</code> của từng item). Giá có thể là số thập phân và không bị làm tròn sai lệch.</p>
+  <table>
+    <thead><tr><th>Thao tác</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Mở shop và click vật phẩm</td><td>Mở xác nhận mua 1 vật phẩm.</td></tr>
+      <tr><td>Xác nhận đủ Point</td><td>Trừ Point và thêm vật phẩm vào túi.</td></tr>
+      <tr><td>Không đủ Point</td><td>Không trừ Point, không nhận vật phẩm.</td></tr>
+      <tr><td>Túi đầy</td><td>Vật phẩm rơi xuống đất thay vì mất.</td></tr>
+      <tr><td>Click trùng/gửi nhanh</td><td>Chỉ xử lý một giao dịch cùng vật phẩm/người chơi.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Bán vật phẩm</h2>
+  <p>Giá bán nằm cùng file, mục <code>sell</code> của từng item. Chỉ vật phẩm có giá bán mới bán được;
+    vật phẩm đã đổi tên hoặc gắn dữ liệu riêng thì không được tính.</p>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Cách dùng</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/sell</code> · <code>/sellhand</code></td><td>Bán toàn bộ stack đang cầm trên tay chính.</td></tr>
+    <tr><td><code>/sellall</code></td><td>Bán mọi stack <strong>cùng loại</strong> với vật phẩm đang cầm trên tay chính.</td></tr>
+    <tr><td><code>/sellgui</code></td><td>Mở GUI, đặt vật phẩm vào rồi xác nhận bán.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Quy tắc /sellall</h3>
+  <ul class="tight">
+    <li>Chỉ bán đúng loại vật phẩm (cùng item ID) đang cầm trên tay chính.</li>
+    <li>Tay chính trống: server báo lỗi và không bán gì.</li>
+    <li>Vật phẩm đang cầm không có giá bán: server báo lỗi và không bán gì.</li>
+    <li>Không còn chế độ bán sạch cả túi — muốn bán loại khác hãy cầm loại đó lên tay.</li>
+  </ul>
+
+  <h3>Quy tắc chung khi bán</h3>
+  <ul class="tight">
+    <li>Vật phẩm có giá: cộng đúng số Point thập phân và bỏ vật phẩm khỏi tay/túi.</li>
+    <li>Giao dịch Point thất bại thì vật phẩm được trả lại, không bị mất.</li>
+    <li>Trong <code>/sellgui</code>, vật phẩm không hợp lệ được trả lại; chỉ vật phẩm hợp lệ mới được tính bán.</li>
+  </ul>
+
+  <h3>Bán Shulker Box</h3>
+  <p>Trong Shulker Box, chỉ vật phẩm có giá mới được lấy ra và cộng Point.
+    Vật phẩm không có giá được giữ nguyên trong Shulker.</p>
+  <ul class="tight">
+    <li>Shulker không được ghi lại vào túi nếu dữ liệu bên trong chưa cập nhật thành công.</li>
+    <li>Chỉ ghi vật phẩm ra/khỏi kho sau khi giao dịch Point đã hoàn tất.</li>
+    <li>Không mất vật phẩm nếu túi đầy hoặc giao dịch bị từ chối.</li>
+  </ul>
+
+  <h2>Rao bán vật phẩm trong Auction House</h2>
+  <p>Giá nhập bằng Point có thể dùng dấu phẩy thập phân, ví dụ <code>23324,234422</code>.
+    Giá <code>[point]</code> trong lệnh là tổng giá của toàn bộ lô, không phải giá mỗi vật phẩm.</p>
+  <pre><code>/ah sell &lt;point&gt; &lt;amount&gt;
+/ah sell 5000 16
+/ah</code></pre>
+  <ul class="tight">
+    <li>Cầm stack/vật phẩm cần bán trên tay.</li>
+    <li><code>amount</code> không được lớn hơn số vật phẩm đang cầm.</li>
+    <li>Một listing có thể chứa nhiều vật phẩm cùng type/NBT.</li>
+    <li>Tối đa 5 listing đang hoạt động cho một người chơi.</li>
+    <li>Listing tồn tại tối đa 604800 giây uptime server. Thời gian không trôi khi server tắt.</li>
+    <li>Người bán không thể mua listing của chính mình.</li>
+    <li>Bản listing bị khoá trong lúc mua/huỷ để tránh click trùng.</li>
+  </ul>
+
+  <h3>Mua, thuế và nhận vật phẩm</h3>
+  <table>
+    <thead>
+    <tr><th>Thao tác</th><th>Kết quả</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>Người mua có đủ Point</td><td>Listing chuyển sang SOLD; vật phẩm/số lượng được chuyển an toàn.</td></tr>
+    <tr><td>Thuế bán</td><td>5% tổng giá được cộng vào quỹ server dùng chung.</td></tr>
+    <tr><td>Người bán</td><td>Nhận tiền ngay: tổng giá trừ 5% thuế.</td></tr>
+    <tr><td>Không đủ Point</td><td>Không trừ Point và không thay đổi listing.</td></tr>
+    <tr><td>Listing hết hạn/huỷ</td><td>Vật phẩm được chuyển vào kho Ender Chest Auction của người bán.</td></tr>
+    </tbody>
+  </table>
+  <pre><code>/ah claim              nhận vật phẩm hết hạn hoặc đã huỷ
+/ah cancel &lt;listingId&gt;  huỷ listing của chính bạn
+/ah                     xem listing và kho nhận vật phẩm</code></pre>
+
+  <div class="note">
+    Mở <code>/ah</code> rồi click biểu tượng rương Ender Chest để mở/nhận vật phẩm đang chờ.
+    Nếu Ender Chest không đủ ô trống, phần còn lại vẫn được giữ trong kho AH để nhận lần sau.
+  </div>
+
+  <h2>Quỹ máy chủ</h2>
+  <p>Thuế đấu giá và tiền mua vé số đều vào quỹ máy chủ dùng chung. Admin xem và điều chỉnh quỹ bằng
+    <code>/rq bank</code>:</p>
+  <pre><code>/rq bank                 xem số dư quỹ
+/rq bank xem
+/rq bank them &lt;point&gt;
+/rq bank rut &lt;point&gt;
+/rq bank dat &lt;point&gt;</code></pre>
+
+  <h2>Các quy tắc bảo toàn</h2>
+  <ul class="tight">
+    <li>Point và vật phẩm giao dịch qua DB transaction; crash/restart không được nhân đôi.</li>
+    <li>Listing có trạng thái và khoá xử lý để chống hai click cùng lúc.</li>
+    <li>Mỗi listing chỉ được mua, huỷ hoặc hoàn một lần.</li>
+    <li>Thuế Auction 5% cộng vào quỹ server dùng chung.</li>
+    <li>Restart không kéo dài uptime Auction: thời gian chỉ trôi khi server đang bật.</li>
+  </ul>
+
+  <h2>Mẹo nhanh</h2>
+  <ul class="tight">
+    <li>Đặt giá Auction bằng tổng giá lô, ví dụ 16 diamond là 5000, không phải 5000 mỗi diamond.</li>
+    <li>Dùng <code>/ah claim</code> sau khi listing hết hạn hoặc bị huỷ.</li>
+    <li>Muốn bán nhiều loại: cầm từng loại lên tay rồi gõ <code>/sellall</code>, hoặc dùng <code>/sellgui</code>.</li>
+    <li>Dùng dấu phẩy để nhập Point thập phân trong game: <code>500,25</code>.</li>
+  </ul>
+  <h2>Bảng giá vật phẩm (mua / bán)</h2>
+  <p>Bảng dưới đây là bản chụp giá mua và giá bán đang cấu hình trên máy chủ, tải trực tiếp từ
+    <code>shop.json</code> đặt cạnh trang này. Có ô tìm kiếm, lọc theo danh mục và sắp xếp theo giá.
+    Giá thật khi giao dịch luôn do server quyết định — bảng này chỉ để tham khảo.</p>
+  <div id="bang-gia" data-src="shop.json"></div>
+  <script src="shop-prices.js" defer></script>
+
 </main>
 
 <footer>

@@ -208,4 +208,37 @@ class SellCommandsTest {
         assertEquals(0, new BigDecimal("1300").compareTo(
                 config.sellPriceForClean(new ItemStack(Items.DIAMOND))));
     }
+
+    @Test
+    void sellAllOnlyTargetsTheItemTypeInMainHand(@TempDir Path dir) throws Exception {
+        EconomyShopConfig config = configWithLegacyFile(dir.resolve("rankquest"));
+
+        SellCommands.SellAllChoice diamond = SellCommands.selectSellAll(
+                config, new ItemStack(Items.DIAMOND, 5));
+        assertEquals("minecraft:diamond", diamond.itemId(), "Chỉ bán đúng loại đang cầm");
+        assertEquals(null, diamond.error());
+
+        SellCommands.SellAllChoice emerald = SellCommands.selectSellAll(
+                config, new ItemStack(Items.EMERALD, 2));
+        assertEquals("minecraft:emerald", emerald.itemId());
+        assertFalse("minecraft:diamond".equals(emerald.itemId()),
+                "Không được bán lẫn các loại khác trong túi");
+
+        SellCommands.SellAllChoice emptyHand = SellCommands.selectSellAll(config, ItemStack.EMPTY);
+        assertEquals(null, emptyHand.itemId(), "Tay trống thì không bán gì");
+        assertNotNull(emptyHand.error());
+
+        SellCommands.SellAllChoice unsellable = SellCommands.selectSellAll(
+                config, new ItemStack(Items.DIRT, 64));
+        assertEquals(null, unsellable.itemId(), "Vật phẩm không có giá thì không bán");
+        assertNotNull(unsellable.error());
+
+        ItemStack named = new ItemStack(Items.DIAMOND, 2);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Tên riêng"));
+        assertEquals(null, SellCommands.selectSellAll(config, named).itemId());
+
+        // Shulker box vẫn được chọn (bán nội dung có giá bên trong)
+        assertEquals("minecraft:shulker_box", SellCommands.selectSellAll(
+                config, new ItemStack(Items.SHULKER_BOX)).itemId());
+    }
 }

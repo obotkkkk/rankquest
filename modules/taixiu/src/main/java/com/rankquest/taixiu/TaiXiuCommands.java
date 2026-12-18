@@ -71,8 +71,8 @@ public final class TaiXiuCommands {
                                                         IntegerArgumentType.getInteger(context, "die2"),
                                                         IntegerArgumentType.getInteger(context, "die3")))))))
                 .then(Commands.literal("void").executes(context -> voidCurrent(context.getSource())))
-                .then(bankCommands())
                 .then(webhookCommands()));
+        // /rq bank la lenh quy may chu duy nhat (khong con /rq taixiu bank).
         CommandRegistry.addRqGroup("bank", group -> group
                 .executes(context -> bank(context.getSource(), "xem", 0))
                 .then(Commands.literal("xem").executes(context -> bank(context.getSource(), "xem", 0)))
@@ -88,24 +88,6 @@ public final class TaiXiuCommands {
                         .then(Commands.argument("amount", LongArgumentType.longArg(0))
                                 .executes(context -> bank(context.getSource(), "dat",
                                         LongArgumentType.getLong(context, "amount"))))));
-    }
-
-    private static LiteralArgumentBuilder<CommandSourceStack> bankCommands() {
-        return Commands.literal("bank")
-                .executes(context -> bank(context.getSource(), "xem", 0))
-                .then(Commands.literal("xem").executes(context -> bank(context.getSource(), "xem", 0)))
-                .then(Commands.literal("them")
-                        .then(Commands.argument("amount", LongArgumentType.longArg(1))
-                                .executes(context -> bank(context.getSource(), "them",
-                                        LongArgumentType.getLong(context, "amount")))))
-                .then(Commands.literal("rut")
-                        .then(Commands.argument("amount", LongArgumentType.longArg(1))
-                                .executes(context -> bank(context.getSource(), "rut",
-                                        LongArgumentType.getLong(context, "amount")))))
-                .then(Commands.literal("dat")
-                        .then(Commands.argument("amount", LongArgumentType.longArg(0))
-                                .executes(context -> bank(context.getSource(), "dat",
-                                        LongArgumentType.getLong(context, "amount")))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> webhookCommands() {
@@ -426,6 +408,9 @@ public final class TaiXiuCommands {
         return 1;
     }
 
+    /** /rq bank - quy may chu dung chung cho moi module (khong con tag [Tai Xiu]). */
+    static final String BANK_PREFIX = "§8[§6ngân hàng§8] §r";
+
     private static int bank(CommandSourceStack source, String operation, long amount) {
         if (!requireAdmin(source, "bank." + operation)) {
             return 0;
@@ -435,7 +420,7 @@ public final class TaiXiuCommands {
             try {
                 long before = TaiXiuModule.repository().bankBalance();
                 if ("xem".equals(operation)) {
-                    reply(source, TaiXiuMessages.PREFIX + "§7Quỹ hiện tại: §e" + before + " Point.");
+                    reply(source, BANK_PREFIX + "§7Quỹ hiện tại: §e" + before + " Point.");
                     audit(actor, "bank.xem", "bank", "balance=" + before);
                     return;
                 }
@@ -454,10 +439,10 @@ public final class TaiXiuCommands {
                                 "admin:" + UUID.randomUUID(), actor,
                                 System.currentTimeMillis()));
                 audit(actor, "bank." + operation, "bank", "delta=" + delta + ",balance=" + after);
-                reply(source, TaiXiuMessages.PREFIX + "§aQuỹ mới: §e" + after + " Point.");
+                reply(source, BANK_PREFIX + "§aQuỹ mới: §e" + after + " Point.");
             } catch (Exception e) {
                 audit(actor, "bank." + operation, "bank", "FAILED");
-                reply(source, TaiXiuMessages.PREFIX + "§cKhông thể cập nhật quỹ.");
+                reply(source, BANK_PREFIX + "§cKhông thể cập nhật quỹ.");
             }
         });
         return 1;

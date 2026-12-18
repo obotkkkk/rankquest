@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.8.8
+
+- Thêm module mới `rankquest-veso` (vé số cào hằng ngày):
+  - Pool 400 vật phẩm hợp lệ/kiếm được (kiểm tra registry 1.21.11, không có item kỹ thuật).
+  - 00:00 (Asia/Ho_Chi_Minh) sinh dãy 7 mục tiêu mới và lưu `veso_daily` (khóa `yyyy-MM-dd`)
+    nên restart không sinh lại; `/rq veso reroll` cho admin sinh lại kèm audit log.
+  - `/veso` mở GUI mua vé: 20 Point/vé, không giới hạn số vé, Point vào `server_bank`.
+    Vé là Paper có CustomData `rq_veso_ticket`, `max_stack_size=1`, lore ngày phát hành/00:00.
+  - 7 vật phẩm ẩn của vé sinh ngay lúc mua và lưu `veso_tickets` (không reroll được khi cào).
+  - GUI cào 6x9: mục tiêu slot 10..16, 7 ô chưa cào slot 28..34, nút "Mở hết & Nhận thưởng"
+    slot 49; chặn toàn bộ pickup/drag/shift-click.
+  - So khớp multiset (thứ tự không quan trọng, trùng lặp tính đúng) và bảng thưởng
+    0/10/30/200/2.000/25.000/250.000/2.000.000 Point (trần 2.000.000, cấu hình được).
+  - Nhận thưởng: `claimed=1` atomic trước khi cộng Point, trả đủ Point, trừ quỹ máy chủ;
+    quỹ thiếu vẫn trả đủ, quỹ về 0, ghi WARN log chi tiết và cảnh báo admin đang online.
+  - Vé hết hạn 00:00 bị xoá khỏi túi khi vào server, khi kiểm tra định kỳ và khi chuột phải.
+  - Thêm test: pool 400 item theo registry, luật multiset/thưởng, lưu mục tiêu qua restart,
+    mua vé trừ Point + cộng quỹ, một lần nhận thưởng, thiếu quỹ, vé hết hạn.
+- Dọn dẹp và sửa lỗi:
+  - Gỡ bỏ Kill Bounty còn sót trong `rankquest-shop` (`/bounty`, `/ah kill`, GUI/repository/
+    engine/clock/migration và test) — không còn đăng ký `/ah` trùng với module shop; truy nã
+    vẫn do `rankquest-truyna` đảm nhiệm.
+  - Bỏ `/rq taixiu bank`, chỉ giữ `/rq bank` hợp nhất; đổi mọi tiền tố `[Tài Xỉu]` trong
+    output `/rq bank` (xem/thêm/rút/đặt) sang `[Ngân Hàng]`.
+  - Sửa rò màu ký hiệu cuối của rank tự tạo: áp `§r` + màu/format mặc định của vé trước
+    biểu tượng cuối nên mã màu người chơi đặt không lan sang icon.
+  - `/sellall` chỉ bán mọi stack cùng loại với vật phẩm đang cầm trên tay chính; tay trống
+    hoặc item không có giá thì báo lỗi rõ và không bán gì (bỏ chế độ bán sạch cả túi).
+- Wiki GitHub Pages: thêm trang `docs/veso.html`, cập nhật nav toàn bộ trang, viết lại
+  `docs/shop.html` theo 5 ô Shop Hub + nguồn giá `economyshop/shop.json` + `/sellall` mới,
+  bỏ Kill Bounty khỏi tài liệu.
+  - Giữ và nối lại bảng giá động `docs/shop-prices.js` + `docs/shop.json` vào `shop.html`
+    (`#bang-gia` / `data-src`), đặt trong `<main>` đúng cấu trúc để giá tải được sau mỗi
+    commit/release.
+  - Thêm workflow `.github/workflows/pages.yml` deploy `docs/`: kiểm tra mọi `href`/`src`/
+    `data-src` nội bộ tồn tại và `docs/*.json` parse được trước khi phát hành, nên asset
+    hoặc JSON hỏng sẽ chặn deploy thay vì làm trang lỗi.
+
 ## 1.8.7
 
 - Hợp nhất nguồn giá bán vào duy nhất `economyshop/shop.json`; `/sellgui`, `/sellhand`,

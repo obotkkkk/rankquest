@@ -1,0 +1,81 @@
+name: Deploy wiki (GitHub Pages)
+
+# Publish the static player wiki in docs/ to https://obotkkkk.github.io/rankquest/.
+# Only docs/ is published; the Gradle build never touches it, so a release push
+# cannot leave the site with missing or stale files.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify wiki assets are self-contained
+        run: |
+          set -euo pipefail
+          test -f docs/index.html
+          test -f docs/style.css
+          test -f docs/.nojekyll
+          # Mọi link/asset nội bộ phải trỏ tới file có thật trong docs/
+          missing=0
+          check() {
+            page="$1"; target="$2"
+            case "$target" in http*|mailto:*|""|\#*) return 0 ;; esac
+            if [ ! -f "docs/$target" ]; then
+              echo "::error file=$page::Liên kết hỏng tới $target"
+              missing=1
+            fi
+          }
+          for page in docs/*.html; do
+            for target in $(grep -o 'href="[^"#:]*\.\(html\|css\)"' "$page" | sed 's/href="//; s/"$//'); do
+              check "$page" "$target"
+            done
+            for target in $(grep -o 'src="[^"#:]*\.\(js\|css\)"' "$page" | sed 's/src="//; s/"$//'); do
+              check "$page" "$target"
+            done
+            for target in $(grep -o 'data-src="[^"#:]*\.json"' "$page" | sed 's/data-src="//; s/"$//'); do
+              check "$page" "$target"
+            done
+          done
+          # JSON phải parse được để trang giá không hiện lỗi
+          for json in docs/*.json; do
+            python3 -c "import json,sys;json.load(open(sys.argv[1],encoding='utf-8'))" "$json" \
+              || { echo "::error file=$json::JSON không hợp lệ"; missing=1; }
+          done
+          exit $missing
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload docs artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

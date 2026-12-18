@@ -4,9 +4,7 @@ import com.rankquest.api.RankQuestAPI;
 import com.rankquest.economy.EconomyManager;
 import com.rankquest.util.NameKey;
 import com.rankquest.util.PointAmount;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -20,6 +18,9 @@ import java.util.UUID;
  * Các lệnh bán: /sell, /sellhand, /sellall. Toàn bộ giá lấy từ
  * {@code economyshop/shop.json} qua {@link EconomyShop#config()}; không đọc
  * file giá bán cũ của module shop. Mọi giao dịch dùng chung khóa theo người chơi.
+ *
+ * <p>{@code /sellall} chỉ bán mọi stack cùng loại với vật phẩm đang cầm trên tay chính,
+ * không bán sạch cả túi.</p>
  */
 public final class SellCommands {
     public static final String REASON_SELL = "shop.sell.eco";
@@ -119,32 +120,55 @@ public final class SellCommands {
 
     // ---------------- /sellall ----------------
 
+    /** Ket qua chon loai vat pham cho /sellall: id can ban hoac thong bao loi. */
+    public record SellAllChoice(String itemId, String error) {
+        static SellAllChoice fail(String error) {
+            return new SellAllChoice(null, error);
+        }
+    }
+
+    /**
+     * Chon loai vat pham ma /sellall se ban: dung registry id cua vat pham dang cam.
+     * Tay trong hoac vat pham khong ban duoc -> loi, khong ban gi.
+     */
+    static SellAllChoice selectSellAll(EconomyShopConfig config, ItemStack held) {
+        if (held == null || held.isEmpty()) {
+            return SellAllChoice.fail(
+                    "§cTay chính đang trống - hãy cầm vật phẩm cần bán rồi gõ /sellall.");
+        }
+        if (config == null) {
+            return SellAllChoice.fail("§cCấu hình cửa hàng chưa sẵn sàng.");
+        }
+        if (!SellSupport.isShulker(held) && config.sellPriceForClean(held) == null) {
+            return SellAllChoice.fail("§cVật phẩm đang cầm không có giá bán: "
+                    + SellSupport.registryId(held) + ". Không bán gì cả.");
+        }
+        String id = SellSupport.registryId(held);
+        if (id == null || id.isBlank()) {
+            return SellAllChoice.fail("§cKhông xác định được loại vật phẩm đang cầm.");
+        }
+        return new SellAllChoice(id, null);
+    }
+
+    /**
+     * /sellall chỉ bán TOÀN BỘ vật phẩm cùng loại (cùng registry id) với vật phẩm đang cầm
+     * trên tay chính. Không còn chế độ bán sạch cả túi: tay trống hoặc vật phẩm không bán
+     * được thì báo lỗi và không bán gì.
+     */
     public static void sellAll(ServerPlayer player, String target) {
         EconomyShopConfig config = EconomyShop.config();
         String normalized = target == null ? "" : target.trim().toLowerCase(java.util.Locale.ROOT);
-        String targetItemId = null;
-        if (normalized.equals("inventory")) {
-            targetItemId = null;
-        } else if (normalized.equals("hand")) {
-            ItemStack held = player.getMainHandItem();
-            if (held.isEmpty()) {
-                player.sendSystemMessage(Component.literal("§cHãy cầm vật phẩm cần bán trên tay."));
-                return;
-            }
-            if (!SellSupport.isShulker(held) && config.sellPriceForClean(held) == null) {
-                player.sendSystemMessage(Component.literal("§cVật phẩm này không có giá bán."));
-                return;
-            }
-            targetItemId = SellSupport.registryId(held);
-        } else {
-            String candidate = normalized.contains(":") ? normalized : "minecraft:" + normalized;
-            Identifier loc = Identifier.tryParse(candidate);
-            if (loc == null || BuiltInRegistries.ITEM.get(loc).isEmpty()) {
-                player.sendSystemMessage(Component.literal("§cVật phẩm không tồn tại: " + target));
-                return;
-            }
-            targetItemId = candidate;
+        if (!normalized.isEmpty() && !normalized.equals("hand") && !normalized.equals("held")) {
+            player.sendSystemMessage(Component.literal("§c/sellall chỉ bán loại vật phẩm đang cầm trên tay. "
+                    + "Hãy cầm món đồ cần bán rồi gõ /sellall."));
+            return;
         }
+        SellAllChoice choice = selectSellAll(config, player.getMainHandItem());
+        if (choice.error() != null) {
+            player.sendSystemMessage(Component.literal(choice.error()));
+            return;
+        }
+        String targetItemId = choice.itemId();
 
         String name = player.getName().getString();
         if (!ShopLocks.tryLock(player)) {
@@ -165,7 +189,7 @@ public final class SellCommands {
                 ItemStack stack = items.get(i);
                 if (stack.isEmpty()) continue;
                 String id = SellSupport.registryId(stack);
-                if (targetItemId != null && !id.equals(targetItemId)) continue;
+                if (!targetItemId.equals(id)) continue;
 
                 if (SellSupport.isShulker(stack)) {
                     ShulkerSellEngine.Plan plan = shulkerEngine.plan(stack);
@@ -190,14 +214,15 @@ public final class SellCommands {
                 }
             }
             if (sold == 0) {
-                player.sendSystemMessage(Component.literal("§cKhông có vật phẩm nào bán được."));
+                player.sendSystemMessage(Component.literal(
+                        "§cKhông có vật phẩm nào cùng loại bán được trong túi."));
                 return;
             }
             inventory.setChanged();
             String idem = "shop.sell.eco:" + NameKey.of(name) + ":all:"
                     + sold + ":" + UUID.randomUUID();
             handedOff = scheduleCredit(player, total, sold,
-                    "sellall(" + normalized + ")", failureBuffer, successReturn, idem);
+                    "sellall(" + targetItemId + ")", failureBuffer, successReturn, idem);
             if (!handedOff) {
                 SellSupport.returnBuffer(player, failureBuffer);
                 player.sendSystemMessage(Component.literal("§cHệ thống kinh tế chưa sẵn sàng."));

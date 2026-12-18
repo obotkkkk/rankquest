@@ -268,4 +268,16 @@ class RankTest {
         assertEquals("r001", env.ranks().activeRankId("Jok"), "tu tra ve rank da mua");
         env.db().close();
     }
+
+    @Test
+    void customRankTrailingIconResetsColorFromPlayerText() {
+        TicketDef def = new TicketDef("vip-test", "Vé VIP", "VIP", 1000, "d", "❖",
+                3, 2, 20, 16, true, 1);
+        String prefix = def.prefixFor("§cRank§lCuaToi");
+
+        // Ky hieu cuoi phai duoc reset + to mau mac dinh cua ve, khong keo mau tu ten rank
+        assertTrue(prefix.endsWith("§r§d§l ❖§r"), "ky hieu cuoi phai reset mau: " + prefix);
+        assertTrue(prefix.contains("§cRank§lCuaToi§r"), "ten rank cua nguoi choi giu nguyen: " + prefix);
+        assertTrue(prefix.startsWith("§d§l❖ "), "ky hieu dau giu mau mac dinh: " + prefix);
+    }
 }

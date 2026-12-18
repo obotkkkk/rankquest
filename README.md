@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.8.7**. Each artifact has its own GitHub
+The current source version is **1.8.8**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
@@ -15,9 +15,10 @@ Release and downloadable JAR:
 | `rankquest-rank` | Server ranks and tickets | [Rank 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-rank-v1.2.0) (unchanged) |
 | `rankquest-top` | Player statistics and leaderboards | [Top 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-top-v1.2.0) (unchanged) |
 | `rankquest-truyna` | Player bounty feature | [Truy Nã 1.2.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-truyna-v1.2.0) (unchanged) |
-| `rankquest-shop` | Modular Shop Hub API (`/shopgui`), VIP rank shop, auction, bounty | Source build |
+| `rankquest-shop` | Modular Shop Hub API (`/shopgui`), VIP rank shop, auction house | Source build |
 | `rankquest-economyshop` | Item shop (`/itemshop`), sell GUI (`/sellgui`), `/sell`, `/sellhand`, `/sellall` | Source build |
 | `rankquest-taixiu` | Point-based Tài Xỉu game with a stable countdown bar, hidden-by-default seed, and optional webhooks | [Tài Xỉu 1.4.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-taixiu-v1.4.0) |
+| `rankquest-veso` | Daily scratch-off lottery (`/veso`): 7 hidden items vs 7 daily targets, up to 2,000,000 Point | Source build |
 
 Download the JAR and README asset from each release. Put the core JAR and the
 selected module JARs in the server's `mods/` directory. Feature modules require
@@ -46,9 +47,18 @@ Shop commands:
 - `/shopvip` - mở thẳng GUI mua VIP; `/shopvip list` - xem loại vé.
 - `/itemshop` - shop mua vật phẩm theo danh mục.
 - `/sellgui` - GUI bán vật phẩm; `/sell` / `/sellhand` bán đồ đang cầm;
-  `/sellall [hand|inventory|<item>]`. Tất cả đọc giá bán từ `economyshop/shop.json`
-  (không đọc `shop/sell.json`). Shulker Box được bán đệ quy nội dung có giá và giữ lại
-  item không bán được.
+  `/sellall [hand]` chỉ bán mọi stack **cùng loại** với vật phẩm đang cầm trên tay chính
+  (tay trống/item không có giá -> báo lỗi, không bán gì). Tất cả đọc giá bán từ
+  `economyshop/shop.json` (không đọc `shop/sell.json`). Shulker Box được bán đệ quy nội
+  dung có giá và giữ lại item không bán được.
 - `/ah` - Auction House; `/ah sell [point] [amount]`, `/ah claim`, `/ah cancel [id]`.
-- `/bounty` hoặc `/ah kill [player] [point]` - treo, nhận và huỷ Kill Bounty.
-- `/rq bank xem|them|rut|dat [point]` - quỹ server dùng chung, chỉ admin.
+- `/rq bank xem|them|rut|dat [point]` - quỹ server dùng chung, chỉ admin. Kill Bounty
+  (`/bounty`, `/ah kill`) đã bị gỡ khỏi module shop; truy nã dùng `rankquest-truyna`.
+
+Lottery commands (`rankquest-veso`):
+
+- `/veso` - mở GUI mua vé số (20 Point/vé, không giới hạn số vé, Point vào quỹ server).
+- Chuột phải vé trong túi - mở GUI cào 7 ô và đối chiếu 7 vật phẩm mục tiêu của ngày.
+- `/veso info` - xem dãy mục tiêu, bảng thưởng và số dư Point.
+- `/rq veso reload|reroll|status` - nạp lại cấu hình / sinh lại dãy mục tiêu hôm nay.
+- Vé chỉ dùng trong ngày: hết hạn 00:00 (Asia/Ho_Chi_Minh) và bị xoá khỏi túi tự động.

@@ -10,7 +10,6 @@ import net.fabricmc.api.ModInitializer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 
 public final class ShopModule implements ModInitializer {
     private static final ShopRegistry REGISTRY = RankQuestShop.getRegistry();
@@ -18,17 +17,12 @@ public final class ShopModule implements ModInitializer {
     private static AuctionRepository AUCTION;
     private static AuctionClock AUCTION_CLOCK;
     private static AuctionEngine AUCTION_ENGINE;
-    private static BountyRepository BOUNTY;
-    private static BountyEngine BOUNTY_ENGINE;
-    private static BountyClock BOUNTY_CLOCK;
-    private static long lastBountyUptime=-1L;
     private static long lastPersistedUptime=-1L;
 
     public static ShopRegistry registry() {
         return REGISTRY;
     }
     public static AuctionRepository auctionRepository() { return AUCTION; }
-    public static BountyRepository bountyRepository() { return BOUNTY; }
 
     @Override
     public void onInitialize() {
@@ -43,29 +37,7 @@ public final class ShopModule implements ModInitializer {
                 AUCTION_CLOCK.setPersistedSeconds(persisted);
             } catch(Exception ignored) {}
         });
-        BOUNTY_CLOCK = new BountyClock(0L);
-        BOUNTY_ENGINE = new BountyEngine(BOUNTY_CLOCK);
-        BOUNTY = new BountyRepository(RankQuestAPI.database(), BOUNTY_ENGINE);
-        BOUNTY.registerMigrations();
-        RankQuestAPI.database().async("bounty.clock.load", () -> {
-            try {
-                long persisted = BOUNTY.uptimeSeconds();
-                BOUNTY_CLOCK.setPersistedSeconds(persisted);
-            } catch (Exception ignored) {}
-        });
-        BountyCommands.register();
-        ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, killer, killed, damageSource) -> {
-            if (killer instanceof ServerPlayer killerPlayer && killed instanceof ServerPlayer killedPlayer
-                    && BOUNTY != null) {
-                RankQuestAPI.database().async("bounty.player-kill", () ->
-                        BOUNTY.completeByKill(killerPlayer.getName().getString(),
-                                killedPlayer.getName().getString(), System.currentTimeMillis()));
-            }
-        });
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            tickAuctionClock();
-            tickBountyClock();
-        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> tickAuctionClock());
 
         CommandRegistry.addPlayer(Commands.literal("shop")
                 .executes(ctx -> openShopGui(ctx.getSource())));
@@ -100,40 +72,6 @@ public final class ShopModule implements ModInitializer {
             try { AUCTION.persistUptime(uptime); AUCTION.expireDirect(uptime,System.currentTimeMillis()); }
             catch(Exception ignored) {}
         });
-    }
-
-    private static void tickBountyClock() {
-        if (BOUNTY_CLOCK == null || BOUNTY == null) return;
-        long uptime = BOUNTY_CLOCK.getAsLong();
-        if (uptime == lastBountyUptime) return;
-        if (uptime - lastBountyUptime < 1) return;
-        lastBountyUptime = uptime;
-        RankQuestAPI.database().async("bounty.clock", () -> {
-            try {
-                BOUNTY.persistUptime(uptime);
-                BOUNTY.expireDirect(uptime, System.currentTimeMillis());
-            } catch (Exception ignored) {}
-        });
-    }
-
-    private static int createBountyViaAh(CommandSourceStack source, String target, String pointRaw) {
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            com.rankquest.util.Message.line(source, "§cChỉ người chơi trong game mới treo Kill Bounty.");
-            return 1;
-        }
-        final java.math.BigDecimal reward;
-        try { reward = com.rankquest.util.PointAmount.parse(pointRaw); }
-        catch (IllegalArgumentException e) {
-            com.rankquest.util.Message.line(source, "§c" + e.getMessage());
-            return 1;
-        }
-        RankQuestAPI.database().async("bounty.create-ah", () -> {
-            BountyRepository.Operation op = BOUNTY.create(player.getName().getString(),
-                    target, reward, System.currentTimeMillis());
-            RankQuestAPI.server().execute(() ->
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(op.message())));
-        });
-        return 1;
     }
 
     private static int openAuction(CommandSourceStack source) {

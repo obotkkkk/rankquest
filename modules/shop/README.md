@@ -8,8 +8,10 @@
 - cung cấp sẵn Set Shop Rank (mở trực tiếp GUI `/rank`) và Shop VIP (mở thẳng
   GUI mua vé/rank VIP);
 - giữ nguyên các lệnh và tính năng hiện có của module shop (`/shopvip`,
-  `/ah`, `/bounty`). Phần mua/bán vật phẩm (`/itemshop`, `/sell`, `/sellgui`,
+  `/ah`). Phần mua/bán vật phẩm (`/itemshop`, `/sell`, `/sellgui`,
   `/sellall`) đã chuyển sang module `rankquest-economyshop`.
+- Kill Bounty (`/bounty`, `/ah kill`) đã được gỡ bỏ; tính năng truy nã do module
+  `rankquest-truyna` đảm nhiệm.
 
 ## Lệnh `/shopgui`
 

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vé số cào hằng ngày — Wiki người chơi RankQuest</title>
+<meta name="description" content="Cách chơi Vé số RankQuest: mua vé 20 Point, cào 7 ô và đối chiếu với 7 vật phẩm mục tiêu của ngày để nhận tới 2.000.000 Point.">
+<meta property="og:title" content="Vé số cào hằng ngày — Wiki RankQuest">
+<meta property="og:description" content="Mua vé 20 Point bằng /veso, cào 7 ô, trùng 7/7 nhận 2.000.000 Point. Vé chỉ dùng trong ngày, hết hạn lúc 00:00.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://obotkkkk.github.io/rankquest/veso.html">
+<meta name="theme-color" content="#0f1115">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a href="thachdau.html">Thách đấu</a>
+    <a href="quest.html">Nhiệm vụ</a>
+    <a href="rank.html">Cấp bậc</a>
+    <a href="top.html">Xếp hạng</a>
+    <a href="truyna.html">Truy Nã</a>
+    <a class="active" href="veso.html">Vé số</a>
+    <a href="shop.html">Cửa hàng</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Vé số cào hằng ngày</h1>
+  <p class="lead">Mỗi ngày server công bố <strong>7 vật phẩm mục tiêu</strong>. Bạn mua vé bằng Point,
+    cào 7 ô ẩn rồi đối chiếu với dãy mục tiêu đó. Trùng càng nhiều, thưởng càng lớn — tối đa
+    <strong>2.000.000 Point</strong> khi trùng đủ 7/7.</p>
+
+  <div class="note">
+    Vé chỉ có giá trị <strong>trong ngày mua</strong>. Đúng 00:00 (giờ máy chủ) vé cũ tự hết hạn và
+    bị xoá khỏi túi; dãy mục tiêu mới được tạo cho ngày mới.
+  </div>
+
+  <h2>Lệnh nhanh</h2>
+  <pre><code>/veso        mở GUI mua vé
+/veso info   xem dãy mục tiêu, giá vé và số dư
+/balance     kiểm tra Point trước khi mua</code></pre>
+
+  <h2>Mua vé</h2>
+  <ul class="tight">
+    <li>Mở <code>/veso</code>: GUI hiện dãy 7 vật phẩm mục tiêu của hôm nay và nút mua vé.</li>
+    <li>Giá mỗi vé: <strong>20 Point</strong>. Số Point này được cộng vào <strong>quỹ máy chủ</strong>.</li>
+    <li>Không giới hạn số vé mỗi người: mua bao nhiêu cũng được, miễn đủ Point.</li>
+    <li>Vé vào túi ngay khi mua; túi đầy thì server báo trước và không trừ Point.</li>
+  </ul>
+
+  <h2>Cào vé</h2>
+  <ol>
+    <li>Chuột phải vào vé trong túi để mở bảng cào 6×9.</li>
+    <li>Hàng trên là 7 vật phẩm mục tiêu của ngày; hàng dưới là 7 ô chưa cào.</li>
+    <li>Click từng ô để mở. Ô trùng mục tiêu sẽ sáng và ghi chú “Trùng khớp”.</li>
+    <li>Bấm <strong>“Mở hết &amp; Nhận thưởng”</strong> để mở nốt các ô còn lại và nhận Point ngay.</li>
+  </ol>
+  <p>7 vật phẩm của vé được tạo sẵn lúc mua vé và lưu trên server, nên không thể cào lại để đổi kết quả.</p>
+
+  <h2>Thứ tự và trùng lặp</h2>
+  <p>Thứ tự vật phẩm không quan trọng. Server so khớp theo số lần xuất hiện của từng vật phẩm
+    (multiset): vé có 2 diamond và mục tiêu có 1 diamond thì chỉ tính 1 lần trùng.</p>
+
+  <h2>Bảng thưởng</h2>
+  <table>
+    <thead><tr><th>Số ô trùng</th><th>Thưởng (Point)</th></tr></thead>
+    <tbody>
+      <tr><td>0 / 7</td><td>0</td></tr>
+      <tr><td>1 / 7</td><td>10</td></tr>
+      <tr><td>2 / 7</td><td>30</td></tr>
+      <tr><td>3 / 7</td><td>200</td></tr>
+      <tr><td>4 / 7</td><td>2.000</td></tr>
+      <tr><td>5 / 7</td><td>25.000</td></tr>
+      <tr><td>6 / 7</td><td>250.000</td></tr>
+      <tr><td>7 / 7</td><td><strong>2.000.000</strong></td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Bảng thưởng có thể được máy chủ chỉnh trong cấu hình; mức hiển thị trong game là mức thật.</p>
+
+  <h2>Hết hạn và nhận thưởng</h2>
+  <ul class="tight">
+    <li>Vé hết hạn đúng <strong>00:00</strong> theo giờ máy chủ (mặc định Asia/Ho_Chi_Minh).</li>
+    <li>Vé hết hạn bị xoá khỏi túi khi bạn vào server, khi kiểm tra túi định kỳ, hoặc khi chuột phải vào vé.</li>
+    <li>Mỗi vé chỉ nhận thưởng <strong>một lần</strong>; server đánh dấu “đã nhận” trước khi cộng Point.</li>
+    <li>Nếu quỹ máy chủ không đủ trả, bạn vẫn nhận <strong>đủ</strong> Point; admin online được cảnh báo ngay.</li>
+  </ul>
+
+  <h2>Vật phẩm mục tiêu</h2>
+  <p>Dãy mục tiêu được bốc ngẫu nhiên từ 400 vật phẩm thường gặp, có thể kiếm được trong game:
+    khoáng sản, nông sản, thực phẩm, mob drop, cá, khối đỏ, công cụ và đồ trang trí. Không có vật phẩm
+    kỹ thuật hay vật phẩm không kiếm được.</p>
+
+  <h2>Mẹo</h2>
+  <ul class="tight">
+    <li>Xem dãy mục tiêu trước bằng <code>/veso info</code> rồi mới mua vé nếu muốn.</li>
+    <li>Mua nhiều vé trong ngày để tăng cơ hội trùng nhiều ô.</li>
+    <li>Nhận thưởng ngay trong ngày — vé không dùng được sang ngày hôm sau.</li>
+  </ul>
+</main>
+
+<footer>
+  RankQuest · hướng dẫn dành cho người chơi ·
+  <a href="index.html">Trang chủ</a> ·
+  <a href="https://github.com/obotkkkk/rankquest">mã nguồn</a>
+</footer>
+</body>
+</html>

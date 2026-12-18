@@ -27,9 +27,15 @@ public record TicketDef(
         return new Perks(questSlots, cancelPerDay, rewardBonusPct);
     }
 
-    /** Tien to cho rank tu tao bang ve nay, vd: "§d§l❖ Tên Rank ❖§r". */
+    /**
+     * Tien to cho rank tu tao bang ve nay, vd: "§d§l❖ Tên Rank §r§d§l❖§r".
+     *
+     * <p>Reset {@code §r} + ap lai mau/format mac dinh cua ve truoc ky hieu cuoi, de neu
+     * nguoi choi dat ma mau trong ten rank thi bieu tuong cuoi khong bi doi mau theo.</p>
+     */
     public String prefixFor(String display) {
-        return "§" + color + "§l" + symbol + " " + display + " " + symbol + "§r";
+        String head = "§" + color + "§l" + symbol + " ";
+        return head + display + "§r§" + color + "§l " + symbol + "§r";
     }
 
     public String shortName() {

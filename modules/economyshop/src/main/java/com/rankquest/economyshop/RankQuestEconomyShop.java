@@ -44,11 +44,12 @@ public final class RankQuestEconomyShop implements ModInitializer {
         CommandRegistry.addPlayer(Commands.literal("sellhand")
                 .executes(ctx -> sellHeld(ctx.getSource())));
 
+        // /sellall: bán mọi stack cùng loại với vật phẩm đang cầm trên tay chính.
         CommandRegistry.addPlayer(Commands.literal("sellall")
-                .executes(ctx -> sellAll(ctx.getSource(), "inventory"))
+                .executes(ctx -> sellAll(ctx.getSource(), "hand"))
                 .then(Commands.argument("target", StringArgumentType.word())
                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                new String[]{"hand", "inventory"}, builder))
+                                new String[]{"hand"}, builder))
                         .executes(ctx -> sellAll(ctx.getSource(),
                                 StringArgumentType.getString(ctx, "target")))));
 

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-veso",
+  "version": "${version}",
+  "name": "RankQuest Vé Số",
+  "description": "Vé số cào hằng ngày: mua vé bằng Point, cào 7 ô và đối chiếu với dãy 7 vật phẩm mục tiêu của ngày.",
+  "authors": [
+    "Jok"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.rankquest.veso.VesoModule"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.1.0"
+  }
+}
