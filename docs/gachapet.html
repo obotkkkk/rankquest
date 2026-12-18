@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gacha Pet — Wiki người chơi RankQuest</title>
+<meta name="description" content="Hướng dẫn mở khóa pet, gacha rương CS:GO-style, buff stat và giảm thuế từ pet trong RankQuest.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Rank<span>Quest</span></div>
+  <nav>
+    <a href="index.html">Trang chủ</a>
+    <a href="core.html">Point</a>
+    <a href="taixiu.html">Tài Xỉu</a>
+    <a href="thachdau.html">Thách đấu</a>
+    <a href="quest.html">Nhiệm vụ</a>
+    <a href="rank.html">Cấp bậc</a>
+    <a href="top.html">Xếp hạng</a>
+    <a href="truyna.html">Truy Nã</a>
+    <a href="veso.html">Vé số</a>
+    <a href="shop.html">Cửa hàng</a>
+    <a href="gachapet.html">Pet</a>
+    <a href="thue.html">Thuế</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Gacha Pet</h1>
+  <p class="lead">Mở khóa thú cưng (pet) bằng Key thông qua hệ thống gacha rương kiểu CS:GO. Pet di theo bạn, không bao giờ chết, và có thể giảm thuế khi trang bị.</p>
+
+  <div class="note">
+    Tỷ lệ ra pet/quặng/điểm do máy chủ đặt và có thể thay đổi. Bảng này chỉ giải thích cách hoạt động.
+  </div>
+
+  <h2 id="pet-la-gi">Pet là gì?</h2>
+  <p>Pet là sinh vật AI đi theo bạn sau khi bạn trang bị chúng. Mỗi pet có một <strong>bậc</strong> riêng và tặng các hiệu ứng buff khác nhau:</p>
+  <table>
+    <thead>
+    <tr><th>Bậc</th><th>Số lượng</th><th>Phổ biến</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><span class="tag common">Thường (Common)</span></td><td>20 con</td><td>Dễ nhận nhất</td></tr>
+    <tr><td><span class="tag uncommon">Trung Bình (Uncommon)</span></td><td>20 con</td><td>Có xác suất nhận trung bình</td></tr>
+    <tr><td><span class="tag rare">Thượng Cổ (Rare)</span></td><td>20 con</td><td>Hiếm nhất, buff mạnh</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="bat-dau">Cách bắt đầu có pet</h2>
+  <ol>
+    <li>Mua hoặc nhận <strong>Pet Key</strong> (khóa pet) từ rương gacha / phần thưởng / admin.</li>
+    <li><strong>Chuột phải</strong> vào Pet Key trong túi đồ để mở GUI quay pet bậc tương ứng.</li>
+    <li>Nếu chưa sở hữu đủ pet của bậc đó → kết quả có thể là một pet mới.</li>
+    <li>Nếu đã sở hữu đầy 20 con của bậc → slot chuyển thành kính xanh, không quay được pet mới nữa.</li>
+  </ol>
+
+  <h2 id="gacha">Rương gacha</h2>
+  <p>Gõ <code>/gacha</code> để mở giao diện chọn rương. Có 3 rương với giá Point khác nhau:</p>
+  <table>
+    <thead>
+    <tr><th>Rương</th><th>Giá (Point)</th><th>Tỷ lệ pet</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>Rương 1 – Thường</td><td>Cấu hình bởi server (VD: 500P)</td><td>Ca nhất</td></tr>
+    <tr><td>Rương 2 – Trung Bình</td><td>Cấu hình bởi server (VD: 1 500P)</td><td>Trung bình</td></tr>
+    <tr><td>Rương 3 – Thượng Cổ</td><td>Cấu hình bởi server (VD: 5 000P)</td><td>Thấp nhất</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Cơ chế quay CS:GO-style</h3>
+  <p>Khi mua rương, thanh giữa màn hình sẽ chạy qua các kết quả rồi dừng lại. Kết quả gồm:</p>
+  <ul class="tight">
+    <li><strong>Key Pet</strong> → tự động mở khóa pet từ pool còn thiếu của bậc tương ứng.</li>
+    <li><strong>Thẻ Point</strong> → cộng thẳng Point vào ví (có trừ thuế TNCN).</li>
+    <li><strong>Quặng</strong> → vật phẩm quặng random.</li>
+    <li><strong>Rỗng</strong> → không nhận được gì.</li>
+  </ul>
+
+  <h2 id="gui-pet">Giao diện /pet</h2>
+  <p>Gõ <code>/pet</code> để xem tất cả pet đang sở hữu. Click chuột phải vào slot pet để:</p>
+  <ul class="tight">
+    <li><strong>Equip</strong> → kích hoạt pet đó, pet cũ được tháo tự động (max 1 pet trên người).</li>
+    <li><strong>Unequip</strong> → tháo pet ra khỏi người chơi.</li>
+  </ul>
+  <p>Pet đang active có viền vàng ⭐ + hiệu ứng particle khi equip.</p>
+
+  <h2 id="buff">Buff stat từ pet</h2>
+  <p>Mỗi pet có thể tặng nhiều loại buff khác nhau. Core tự áp dụng khi bạn relog hoặc đổi chiều không gian (Nether ↔ Overworld):</p>
+  <table>
+    <thead>
+    <tr><th>Buff</th><th>Hệ quả</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>tax_income_reduce_percent</code></td><td><strong>Giảm % thuế TNCN</strong> khi thu định kỳ</td></tr>
+    <tr><td><code>tax_shop_buy_reduce_percent</code></td><td>Giảm % thuế khi mua hàng trong shop</td></tr>
+    <tr><td><code>tax_shop_sell_reduce_percent</code></td><td>Giảm % thuế khi bán đồ cho shop</td></tr>
+    <tr><td><code>attack_power_percent</code></td><td>Tăng sức tấn công (+ damage modifier)</td></tr>
+    <tr><td><code>movement_speed_percent</code></td><td>Tăng tốc độ di chuyển</td></tr>
+    <tr><td><code>damage_reduction_percent</code></td><td>Giảm sát thương nhận vào (+ armor modifier)</td></tr>
+    <tr><td><code>health_regen_per_sec</code></td><td>Hồi máu mỗi giây (MobEffect Regeneration)</td></tr>
+    <tr><td><code>mining_efficiency_percent</code></td><td>Đào nhanh hơn (Dig Speed boost)</td></tr>
+    <tr><td><code>fishing_luck_percent</code></td><td>Tăng may mắn câu cá</td></tr>
+    <tr><td><code>xp_gain_percent</code></td><td>Lấy thêm kinh nghiệm</td></tr>
+    <tr><td><code>fortune_level</code></td><td>+1/+2 Fortune khi đào quặng</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card">
+    <h3>Ví dụ thực tế: Wolf (COMMON)</h3>
+    <ul class="tight">
+      <li>🐺 Vanilla entityType: <code>wolf</code></li>
+      <li>Giảm thuế TNCN: <strong>5%</strong></li>
+      <li>Không có combat buff</li>
+      <li>Lý tưởng cho người chơi ít điểm, muốn giảm thuế nhẹ</li>
+    </ul>
+  </div>
+
+  <h2 id="entity">Pet entity cơ học</h2>
+  <p>Pet được render dưới dạng mob vanilla đi theo bạn:</p>
+  <ul class="tight">
+    <li><strong>Bất tử</strong> – không nhận sát thương, không bao giờ chết.</li>
+    <li><strong>Không va chạm</strong> – không cản đường bạn đào block hay di chuyển (<code>noPhysics = true</code>).</li>
+    <li><strong>Tự teleport</strong> – nếu bạn đi quá xa (>48 blocks), pet sẽ teleport về vị trí hiện tại của bạn.</li>
+    <li>Spawn khi bạn equip, ẩn/kết nối theo phiên đăng nhập.</li>
+  </ul>
+
+  <h2 id="thuế">Pet giảm thuế như thế nào?</h2>
+  <p>Pet không giảm thuế trực tiếp mà đăng ký vào hệ thống <strong>TaxModifierProvider</strong> của Core:</p>
+  <ol>
+    <li>Bạn có pet active → đọc attribute <code>tax_*_reduce_percent</code>.</li>
+    <li>Core tính thuế từ giao dịch/mua bán/TNCN → gọi TaxModifierManager.</li>
+    <li>Modifier trả về mức giảm tối đa ≤ <strong>50%</strong> tổng thuế.</li>
+    <li>Thuế thực thu giảm xuống → phân bổ 70% quy server + 30% burn.</li>
+  </ol>
+
+  <div class="note warn">
+    Nhiều pet cùng lúc vẫn không vượt quá trần 50%. Modifier phải yêu cầu pet active (default: <code>requireActivePet = true</code>).
+  </div>
+
+  <h2 id="key-open">Mở Key Pet (GUI spin)</h2>
+  <p>Khi dùng chuột phải vào Pet Key trong túi:</p>
+  <ul class="tight">
+    <li>Pet Key thuộc bậc nào → chỉ quay pet bậc đó.</li>
+    <li>Pet nào đã sở hữu → tự động loại khỏi pool quay.</li>
+    <li>Nếu full pool (20/20) → slot thành kính xanh, hover hiển thị "Chúc mừng bạn đã sở hữu toàn bộ..."</li>
+    <li>Kết quả quay ngoài pet ra còn có thể là: rỗng hoặc item linh tinh.</li>
+  </ul>
+
+  <h2 id="commands">Lệnh dành cho người chơi</h2>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Việc nó làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/gacha</code></td><td>Mở rương gacha, chọn rương 1/2/3.</td></tr>
+    <tr><td><code>/gacha buy &lt;1|2|3&gt;</code></td><td>Mua rương cụ thể và bắt đầu quay CS:GO animation.</td></tr>
+    <tr><td><code>/pet</code></td><td>Mở danh sách pet đã sở hữu, click để trang bị/tháo.</td></tr>
+    <tr><td><code>/help pet</code></td><td>Xem hướng dẫn chi tiết (nếu server hỗ trợ Help OP).</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="admin">Lệnh admin (không cần thiết)</h2>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Việc nó làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/rq gachapet givekey &lt;player&gt; &lt;rarity&gt;</code></td><td>Đưa Pet Key vào túi người chơi ( COMMON / UNCOMMON / RARE ).</td></tr>
+    <tr><td><code>/rq gachapet reload</code></td><td>Tải lại cấu hình gacha + pet registry.</td></tr>
+    <tr><td><code>/rq gachapet resetpool</code></td><td>Reset trạng thái sở hữu toàn cầu (chỉ dùng cho test, cẩn thận!).</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="faq">Hỏi đáp nhanh</h2>
+
+  <h3>Tôi nhận được Pet Key nhưng không biết mở thế nào?</h3>
+  <p>Chuột phải (right-click) vào Pet Key trong túi đồ. Nó sẽ mở GUI quay pet bậc tương ứng.</p>
+
+  <h3>Pet của tôi bị mất?</h3>
+  <p>Pet không thể xóa khỏi database trừ khi bạn dùng lệnh admin. Nếu thấy biến mất: check <code>/pet</code> xem có còn trong list, kiểm tra log server (thường là bug client render).</p>
+
+  <h3>Tôi có 2 pet cùng lúc không?</h3>
+  <p>Không. Hệ thống chỉ cho phép <strong>tối đa 1 pet active</strong> trên mỗi player. Equip pet mới sẽ tự động unpet pet cũ.</p>
+
+  <h3>Thuế có giảm thật không?</h3>
+  <p>Có! Pet active gửi <code>tax_*_reduce_percent</code> vào Core. Tổng giảm tối đa ≤ <strong>50%</strong> theo config. Bạn có thể xem <code>/thue</code> để biết mình đã nộp bao nhiêu.</p>
+</main>
+
+<footer class="footer">
+  <p>RankQuest © Jok · Server-side Fabric mod · Minecraft 1.21.11</p>
+</footer>
+
+<!-- CSS inline for wiki page -->
+<style>
+body { background: #0f1115; color: #c8ccd0; font-family: 'Segoe UI', system-ui, sans-serif; max-width: 900px; margin: auto; }
+header.top { border-bottom: 1px solid #2b2f36; padding: 1rem 2rem; position: sticky; top: 0; z-index: 10; }
+header .brand { font-size: 1.5rem; font-weight: 700; }
+header .brand span { color: #58a6ff; }
+header nav a { margin-right: 1rem; text-decoration: none; color: #8b949e; }
+header nav a.active { color: #58a6ff; font-weight: 600; }
+header nav a:hover { color: #58a6ff; }
+main h1 { font-size: 2rem; margin-top: 2rem; }
+main h2 { font-size: 1.4rem; margin-top: 2rem; color: #58a6ff; }
+main h3 { font-size: 1.1rem; margin-top: 1.5rem; }
+main p { line-height: 1.7; }
+main ul { margin-left: 1rem; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+th, td { padding: 0.6rem 0.8rem; border: 1px solid #2b2f36; text-align: left; }
+th { background: #161b22; }
+code { background: #1c2128; padding: 0.15rem 0.3rem; border-radius: 4px; font-size: 0.9em; }
+.tag.common { color: #8b949e; background: #2b2f36; padding: 0.1rem 0.4rem; border-radius: 3px; }
+.tag.uncommon { color: #3fb950; background: #16241c; padding: 0.1rem 0.4rem; border-radius: 3px; }
+.tag.rare { color: #bc8cff; background: #201b2a; padding: 0.1rem 0.4rem; border-radius: 3px; }
+.note { background: #1c2128; border-left: 4px solid #58a6ff; padding: 1rem; margin: 1rem 0; }
+.note.warn { border-color: #f0883e; }
+.card { background: #161b22; padding: 1rem; border-radius: 8px; margin: 1rem 0; }
+.kbd-list code { display: block; margin: 0.5rem 0; }
+.footer { text-align: center; padding: 2rem 0; color: #484f58; font-size: 0.9rem; }
+</style>
+</body>
+</html>
