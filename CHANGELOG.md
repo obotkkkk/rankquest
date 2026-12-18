@@ -1,5 +1,47 @@
 # Changelog
 
+## 1.10.0
+
+Hệ thống thuế tập trung cho toàn bộ RankQuest: chuẩn hóa mức thuế, gộp mọi luồng thuế về
+`TaxService`, thêm **Pet Tax Modifier**, **RoutingPolicy (ServerBank/Burn)** và **thuế TNCN
+định kỳ 3 ngày trên số dư** kèm GUI `/thue`.
+
+- **Chuẩn hóa mức thuế** (đã rà soát toàn bộ source, không còn hệ thuế song song):
+  - Shop mua **0,5%** (người mua trả) / Shop bán **0,5%** (người bán chịu) trên tổng giá trị đơn.
+  - Tài Xỉu **0,5%** chỉ trên **lợi nhuận ròng** (`max(0, payout - tiền gốc)`); người thua không
+    đóng thuế, tiền gốc cược không bị đánh thuế. Engine Tài Xỉu dùng `TaxPort` mới: thuế do
+    Core tính + ghi sổ cái, `rules.taxPercent` cũ chỉ còn là fallback cho test thuần Java.
+  - `/pay` **0,5% khi chuyển từ 500.000** (người gửi chịu, người nhận nhận đủ), dưới ngưỡng miễn thuế.
+  - TNCN theo biểu lũy tiến: dưới 500.000 = 0%, 500.000–1.000.000 = 5%, 1.000.000–2.500.000 = 12%,
+    trên 2.500.000 = 18% (tính từng phần thu nhập).
+  - Phí đấu giá 5% được **phân loại là phí dịch vụ** (`auction_fee`, không phải thuế) nên Pet
+    không giảm được; các khoản đóng góp vào quỹ server (vé số 20 Point) vẫn là phí, không phải thuế.
+- **Thuế TNCN định kỳ 3 ngày**: xem số dư Point khi người chơi **vào server**, nếu đã đủ kỳ thì thu
+  một lần theo biểu lũy tiến, gửi thông báo trong game, lưu `core_income_tax` (idempotent theo
+  người chơi + kỳ, restart không thu lại). Nguời chơi mới được ân hạn trọn một chu kỳ.
+- **GUI `/thue`**: mỗi ô là **một lần thu thuế**; lore hiện ngày thu, kỳ thuế, số dư tính thuế,
+  thuế gốc, phần Pet giảm, số thực nộp và **số dư còn lại sau khi thu**. Kèm `/thue info`.
+- **Pet Tax Modifier API** (chuẩn bị cho module Pet, không phụ thuộc vòng):
+  `TaxModifier`, `TaxModifierProvider`, `TaxModifierService`, `registerModifierProvider(...)`,
+  `calculateWithModifiers(uuid, amount, category, source)`. Giảm theo **số thuế phải nộp**
+  (không phải giảm thuế suất), có `priority`, chỉ nhận modifier **của pet đang active / còn hiệu
+  lực**, chặn trần tổng giảm (mặc định **50%**, đổi bằng `/core tax modifier limit`), không bao
+  giờ để thuế âm và không áp dụng cho phí. Không cài Pet Module thì thuế vẫn chạy bình thường.
+- **RoutingPolicy**: thuế **thực thu** (sau Pet) được chia **70% vào quỹ server, 30% burn**
+  (`/core tax routing`); ledger ghi đủ `originalTax`, `reduction`, `finalTax`, `serverBank`,
+  `burn`, `modifierSources`, `transactionId` ở `core_tax_history` + `core_transactions`.
+- **Schema v14** (append-only): thêm cột thuế chi tiết cho `core_transactions`/`core_tax_history`,
+  bảng `core_tax_settings`, `core_income_tax`, `core_income_tax_state`, cột `minimum_amount`.
+- **Lệnh mới**: `/tax info|homnay|tuan|thang|lichsu`, `/thue`; admin `/core tax minimum`,
+  `/core tax routing`, `/core tax modifier ...`, `/core tax income interval|collect|sources`.
+- **Nâng cấp `tax.json` tự động** (v1/v2 → v3): bổ sung danh mục còn thiếu, áp mức thuế chuẩn
+  0,5% và bật thuế; giá trị admin tự đặt cho các mục khác (vd phí đấu giá) được giữ nguyên.
+- **Thông báo giao dịch** hiện thêm dòng "Pet giảm" khi thực sự được giảm thuế (Shop mua/bán).
+- **Test**: thêm `PetTaxModifierTest` (12), `IncomeTaxTest` (9), `TransferTaxTest` (5),
+  `TaxConfigUpgradeTest` (3); cập nhật `TransactionServiceTest`/`ShopTaxIntegrationTest` theo
+  routing 70/30 và Tài Xỉu theo `TaxPort`. Toàn bộ **410 test pass**, `./gradlew build` xanh,
+  dev server chạy schema v14 (`Done`), không lỗi.
+
 ## 1.9.0
 
 Nâng `rankquest-core` thành **nền tảng dịch vụ dùng chung** cho mọi module hiện tại và sau này

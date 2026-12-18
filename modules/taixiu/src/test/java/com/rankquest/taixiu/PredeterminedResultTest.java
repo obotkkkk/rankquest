@@ -162,6 +162,7 @@ class PredeterminedResultTest {
             repository = new TaiXiuRepository(db);
             repository.registerMigrations();
             config = new TaiXiuConfig();
+            config.rules.taxPercent = 5; // cong legacy
             config.session.durationSeconds = 10;
             config.session.lockBeforeEndSeconds = 1;
             config.session.nextSessionDelaySeconds = 0;

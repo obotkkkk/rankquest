@@ -95,7 +95,7 @@ public final class TaiXiuConfig {
     }
 
     public static final class Rules {
-        public int taxPercent = 5;
+        public int taxPercent = 0;
         public List<String> taxBypass = new ArrayList<>();
         public boolean disableSpecial = false;
     }

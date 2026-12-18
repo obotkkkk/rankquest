@@ -27,7 +27,7 @@ class TaiXiuConfigStoreTest {
         assertEquals(5, config.session.lockBeforeEndSeconds);
         assertEquals(100, config.bet.min);
         assertEquals(1_000_000, config.bet.max);
-        assertEquals(5, config.rules.taxPercent);
+        assertEquals(0, config.rules.taxPercent); // mac dinh 0: thue do Core TaxService lo
         assertEquals(10_000_000L, config.bank.initial);
         assertEquals(5_000_000L, config.limits.alertBet);
     }
@@ -74,7 +74,7 @@ class TaiXiuConfigStoreTest {
 
         TaiXiuConfig loaded = store.load();
 
-        assertEquals(5, loaded.rules.taxPercent);
+        assertEquals(0, loaded.rules.taxPercent);
         try (var files = Files.list(configDir)) {
             assertTrue(files.anyMatch(path ->
                     path.getFileName().toString().startsWith("config.broken-")));

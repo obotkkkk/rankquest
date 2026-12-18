@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thuế giao dịch — Wiki người chơi RankQuest</title>
-<meta name="description" content="Thuế Point trong RankQuest được tính thế nào khi mua bán ở cửa hàng, chuyển Point, đấu giá và cách xem thuế trước khi trả tiền.">
+<title>Thuế — Wiki người chơi RankQuest</title>
+<meta name="description" content="Thuế trong RankQuest: 0,5% khi mua bán ở shop, 0,5% thuế Tài Xỉu trên lợi nhuận rộng, 0,5% khi chuyển Point từ 500.000, thuế thu nhập cá nhân 3 ngày một lần và cách xem /thue.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,63 +26,108 @@
 </header>
 
 <main>
-  <h1>Thuế giao dịch</h1>
-  <p class="lead">Mỗi giao dịch Point đều đi qua một bộ phận thu thuế duy nhất của server. Thuế
-    được tính <strong>một lần</strong>, hiện rõ trước khi bạn bấm xác nhận, và phần thuế đó chảy
-    vào <strong>quỹ thuế</strong> của server (không mất đi đâu cả).</p>
+  <h1>Thuế</h1>
+  <p class="lead">Mỗi giao dịch Point đều đi qua một bộ phận thu thuế duy nhất của server, nên
+    không bao giờ bị đánh thuế hai lần. Thuế hiện rõ trước khi bạn xác nhận, và số thuế thực thu
+    được chia vào <strong>quỹ server</strong> hoặc <strong>burn</strong> (huỷ bớt Point) để nền
+    kinh tế không bị lạm phát.</p>
 
   <h2>Thuế đang áp dụng</h2>
   <table>
     <thead>
-    <tr><th>Loại giao dịch</th><th>Mặc định</th><th>Ai chịu thuế</th></tr>
+    <tr><th>Loại giao dịch</th><th>Thuế suất</th><th>Ai chịu</th><th>Cách tính</th></tr>
     </thead>
     <tbody>
-    <tr><td>Mua vật phẩm ở cửa hàng (<code>/itemshop</code>)</td><td>3%</td><td>Người mua</td></tr>
-    <tr><td>Bán vật phẩm (<code>/sellgui</code>, <code>/sell</code>, <code>/sellhand</code>, <code>/sellall</code>)</td><td>1%</td><td>Người bán (trừ vào tiền nhận)</td></tr>
-    <tr><td>Chuyển Point giữa người chơi (<code>/pay</code>)</td><td>2%</td><td>Người chuyển</td></tr>
-    <tr><td>Đấu giá (<code>/ah</code>)</td><td>5%</td><td>Người bán (trừ vào tiền nhận)</td></tr>
-    <tr><td>Thưởng nhiệm vụ, Tài Xỉu, vé số, truy nã</td><td>0%</td><td>—</td></tr>
+    <tr><td>Mua vật phẩm (<code>/itemshop</code>)</td><td>0,5%</td><td>Người mua</td><td>Tổng giá trị đơn hàng</td></tr>
+    <tr><td>Bán vật phẩm (<code>/sellgui</code>, <code>/sell</code>, <code>/sellhand</code>, <code>/sellall</code>)</td><td>0,5%</td><td>Người bán</td><td>Tổng tiền bán được</td></tr>
+    <tr><td>Thắng Tài Xỉu</td><td>0,5%</td><td>Người thắng</td><td>Chỉ trên <strong>lợi nhuận ròng</strong> (tiền thắng − tiền cược)</td></tr>
+    <tr><td>Chuyển Point <code>/pay</code></td><td>0,5%</td><td>Người gửi</td><td>Chỉ khi chuyển từ <strong>500.000</strong> trở lên</td></tr>
+    <tr><td>Trúng vé số</td><td>0,5%</td><td>Người trúng</td><td>Tiền thưởng</td></tr>
+    <tr><td>Thuế thu nhập cá nhân (TNCN)</td><td>0% → 18%</td><td>Chủ tài khoản</td><td>Trên số dư Point, mỗi <strong>3 ngày</strong> một lần</td></tr>
+    <tr><td>Phí đấu giá <code>/ah</code></td><td>5%</td><td>Người bán</td><td><strong>Phí dịch vụ</strong> của nhà đấu giá, không phải thuế</td></tr>
     </tbody>
   </table>
-  <p class="muted">Con số trên là mặc định của bản mod. Admin server có thể đổi bất cứ lúc nào mà
-    không cần khởi động lại; <code>/core tax info</code> (admin) luôn hiện mức đang áp dụng thật.</p>
 
   <h2>Ví dụ thực tế</h2>
   <div class="grid">
     <div class="card">
-      <h3>Mua Kim Cương — giá 1.344 Point</h3>
-      <p class="muted">Thuế người mua 3% = 40,32 Point.</p>
-      <p><strong>Bạn trả: 1.384,32 Point.</strong></p>
+      <h3>Mua món 1.000.000 Point</h3>
+      <p class="muted">Thuế 0,5% = 5.000 Point.</p>
+      <p><strong>Bạn trả 1.005.000 Point.</strong></p>
     </div>
     <div class="card">
-      <h3>Bán Kim Cương — giá 1.300 Point</h3>
-      <p class="muted">Thuế người bán 1% = 13 Point.</p>
-      <p><strong>Bạn nhận: 1.287 Point.</strong></p>
+      <h3>Bán được 1.000.000 Point</h3>
+      <p class="muted">Thuế 0,5% = 5.000 Point.</p>
+      <p><strong>Bạn nhận 995.000 Point.</strong></p>
+    </div>
+    <div class="card">
+      <h3>Thắng Tài Xỉu cược 1.000.000</h3>
+      <p class="muted">Nhận về gộp 2.000.000 → lợi nhuận ròng 1.000.000 → thuế 5.000.</p>
+      <p><strong>Bạn nhận 1.995.000 Point.</strong></p>
+    </div>
+    <div class="card">
+      <h3>Chuyển 1.000.000 Point</h3>
+      <p class="muted">Thuế 0,5% = 5.000 Point do người gửi trả.</p>
+      <p><strong>Người nhận đủ 1.000.000.</strong></p>
     </div>
   </div>
 
   <div class="note">
-    Giá mua luôn cao hơn giá bán của cùng một vật phẩm. Thuế <strong>không</strong> làm thay đổi
-    giá niêm yết — nó là một dòng riêng, nên bạn luôn so sánh được giá trị thật của vật phẩm.
+    Chuyển dưới 500.000 Point <strong>không</strong> chịu thuế. Người thua Tài Xỉu cũng không
+    đóng thuế, và tiền cược gốc không bao giờ bị đánh thuế — chỉ phần lãi mới tính.
   </div>
 
-  <h2>Kiểm tra thuế trước khi trả tiền</h2>
+  <h2>Thuế thu nhập cá nhân (TNCN)</h2>
+  <p>Cứ <strong>3 ngày</strong> (giờ thật) một lần, khi bạn vào server, hệ thống xem số dư Point
+    hiện tại và thu thuế theo biểu luỹ tiến — tính trên <em>từng phần</em> thu nhập:</p>
+  <table>
+    <thead>
+    <tr><th>Số dư tính thuế</th><th>Thuế suất của phần đó</th></tr>
+    </thead>
+    <tbody>
+    <tr><td>Đến 500.000</td><td>0%</td></tr>
+    <tr><td>500.000 – 1.000.000</td><td>5%</td></tr>
+    <tr><td>1.000.000 – 2.500.000</td><td>12%</td></tr>
+    <tr><td>Trên 2.500.000</td><td>18%</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Ví dụ: số dư 2.000.000 → 500.000 đầu không thuế, 500.000 tiếp theo 5% (25.000),
+    1.000.000 còn lại 12% (120.000) → tổng thuế 145.000 Point, còn lại 1.855.000 Point.</p>
   <ul class="tight">
-    <li>Trong màn mua của <a href="shop.html">cửa hàng</a>, ô xác nhận ghi rõ
-      <em>Tổng tiền hàng</em>, <em>Thuế</em> và <em>Phải trả</em> — bạn thấy đủ ba con số trước khi click.</li>
-    <li>Khi bán, tin nhắn kết quả ghi số Point thực nhận và số thuế đã trừ (nếu có).</li>
-    <li>Thuế được tính trên <strong>giá gốc × số lượng</strong>; mua 16 stack thì thuế cũng nhân 16.</li>
+    <li>Nếu số dư dưới 500.000 Point, bạn không phải đóng TNCN.</li>
+    <li>Người chơi mới được ân hạn trọn một chu kỳ 3 ngày đầu.</li>
+    <li>Vào lại server nhiều lần trong cùng kỳ không bị thu thêm lần nữa.</li>
+    <li>Khi bị thu, bạn nhận thông báo ngay trong game (số dư, thuế, số Point còn lại).</li>
   </ul>
 
-  <h2>Được miễn thuế?</h2>
-  <p>Một số hạng thành viên hoặc sự kiện có thể được miễn thuế. Nếu bạn thuộc diện miễn, màn mua
-    không hiện dòng <em>Thuế</em> và bạn chỉ trả đúng giá niêm yết. Muốn biết chắc, hỏi admin hoặc
-    xem thông báo khi server mở sự kiện.</p>
+  <h2>Xem lịch sử: <code>/thue</code></h2>
+  <p>Gõ <code>/thue</code> để mở giao diện: <strong>mỗi ô là một lần thu thuế</strong>. Di chuột
+    vào ô để đọc chi tiết:</p>
+  <ul class="tight">
+    <li>Ngày thu và kỳ thuế (từ ngày → đến ngày).</li>
+    <li>Số dư dùng để tính thuế.</li>
+    <li>Thuế gốc, phần được Pet giảm (nếu có), số thuế thực nộp.</li>
+    <li><strong>Số dư còn lại sau khi thu.</strong></li>
+  </ul>
+  <p>Các lệnh liên quan:</p>
+  <table>
+    <thead>
+    <tr><th>Lệnh</th><th>Việc nó làm</th></tr>
+    </thead>
+    <tbody>
+    <tr><td><code>/thue</code></td><td>Mở GUI lịch sử từng lần thu TNCN.</td></tr>
+    <tr><td><code>/thue info</code></td><td>Tóm tắt chu kỳ, biểu thuế, kỳ thu kế tiếp, tổng đã nộp.</td></tr>
+    <tr><td><code>/tax info</code></td><td>Thuế đã nộp hôm nay theo từng loại (Shop, Tài Xỉu, /pay, TNCN...).</td></tr>
+    <tr><td><code>/tax tuan</code> · <code>/tax thang</code></td><td>Thống kê 7 ngày / 30 ngày.</td></tr>
+    <tr><td><code>/tax lichsu</code></td><td>Danh sách khoản thuế gần đây.</td></tr>
+    </tbody>
+  </table>
 
-  <h2>Thuế đi đâu?</h2>
-  <p>Toàn bộ thuế vào <strong>quỹ thuế</strong> của server, tách khỏi quỹ thưởng. Nhờ vậy server
-    không bị “bơm” Point vô hạn khi người chơi mua bán liên tục, và admin nhìn được dòng tiền thật
-    bằng <code>/core economy info</code>.</p>
+  <h2>Pet giảm thuế</h2>
+  <p>Pet (khi được kích hoạt) có thể giảm một phần số thuế bạn phải nộp — ví dụ giảm 20% thuế
+    TNCN, hoặc giảm 10% thuế Shop. Đây là giảm trên <strong>số thuế</strong> chứ không phải giảm
+    thuế suất, và tổng mức giảm bị giới hạn (mặc định tối đa 50%). Khi được giảm, thông báo giao
+    dịch và GUI <code>/thue</code> đều hiện dòng <em>Pet giảm</em>.</p>
 
   <h2>Lỗi thường gặp</h2>
   <table>
@@ -90,10 +135,11 @@
     <tr><th>Hiện tượng</th><th>Cách hiểu</th></tr>
     </thead>
     <tbody>
-    <tr><td>“Không mua được: không đủ Point”</td><td>Số dư tính cả thuế vẫn thiếu. Bán bớt đồ hoặc mua ít hơn.</td></tr>
-    <tr><td>Bấm mua hai lần rất nhanh</td><td>Hệ thống chống trùng: chỉ một giao dịch được thực hiện, không bị trừ hai lần.</td></tr>
-    <tr><td>Nhận ít hơn giá bán</td><td>Đó là phần thuế người bán — xem lại tin nhắn kết quả.</td></tr>
-    <tr><td>Mua xong bị mất kết nối</td><td>Giao dịch đã trừ tiền thì vật phẩm được hoàn lại hoặc trả Point, không mất cả hai.</td></tr>
+    <tr><td>“Không mua được: số dư không đủ”</td><td>Số dư tính cả thuế vẫn thiếu. Bán bớt đồ hoặc mua ít hơn.</td></tr>
+    <tr><td>Bấm mua hai lần rất nhanh</td><td>Hệ thống chống trùng: chỉ một giao dịch được thực hiện.</td></tr>
+    <tr><td>Nhận ít hơn giá bán</td><td>Đó là 0,5% thuế người bán — xem tin nhắn kết quả.</td></tr>
+    <tr><td>Chuyển 400.000 mà không mất thuế</td><td>Đúng: dưới 500.000 Point được miễn thuế chuyển tiền.</td></tr>
+    <tr><td>Bị trừ Point khi vừa vào server</td><td>Đó là TNCN định kỳ 3 ngày — mở <code>/thue</code> xem chi tiết.</td></tr>
     </tbody>
   </table>
 </main>

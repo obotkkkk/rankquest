@@ -49,6 +49,7 @@ class WebhookMoneyIsolationTest {
             webhookConfig.url = "http://127.0.0.1:8080/hook";
             WebhookPayloadBuilder payloads = new WebhookPayloadBuilder(() -> webhookConfig);
             TaiXiuConfig gameConfig = new TaiXiuConfig();
+            gameConfig.rules.taxPercent = 5; // cong legacy
             gameConfig.session.autoStart = false;
             gameConfig.session.durationSeconds = 10;
             gameConfig.session.lockBeforeEndSeconds = 1;

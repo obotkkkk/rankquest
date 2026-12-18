@@ -170,10 +170,13 @@ class TransactionServiceTest {
         assertEquals(0, new BigDecimal("40.32").compareTo(result.taxAmount()));
         assertEquals(0, new BigDecimal("1384.32").compareTo(result.paidBySource()));
         assertEquals(0, new BigDecimal("3615.68").compareTo(env.economy().balanceDecimalSync("jok")));
-        assertEquals(0, new BigDecimal("101344").compareTo(env.bank().balanceDecimalSync()),
-                "shop nhan dung gia goc, khong gom thue");
-        assertEquals(0, new BigDecimal("40.32").compareTo(
-                env.eco().getBalance(AccountRef.taxTreasury())), "thue vao quy thue dung 1 lan");
+        // Routing 70/30: quy server nhan 70% thue, 30% burn, quy thue trung gian ve 0.
+        assertEquals(0, new BigDecimal("28.22").compareTo(result.taxServerBank()));
+        assertEquals(0, new BigDecimal("12.10").compareTo(result.taxBurn()));
+        assertEquals(0, new BigDecimal("101372.22").compareTo(env.bank().balanceDecimalSync()),
+                "quy server = gia goc + 70% thue");
+        assertEquals(0, BigDecimal.ZERO.compareTo(
+                env.eco().getBalance(AccountRef.taxTreasury())), "quy thue trung gian ve 0");
 
         // goi lai cung idempotency key -> khong thu thue lan 2
         env.tx().execute(TransactionRequest.builder()
@@ -186,8 +189,7 @@ class TransactionServiceTest {
                 .idempotencyKey("tx:shop:buy:1")
                 .build());
         assertEquals(0, new BigDecimal("3615.68").compareTo(env.economy().balanceDecimalSync("jok")));
-        assertEquals(0, new BigDecimal("40.32").compareTo(
-                env.eco().getBalance(AccountRef.taxTreasury())));
+        assertEquals(0, new BigDecimal("101372.22").compareTo(env.bank().balanceDecimalSync()));
         env.db().close();
     }
 
@@ -208,7 +210,10 @@ class TransactionServiceTest {
         assertTrue(result.ok(), result.error());
         assertEquals(0, new BigDecimal("13").compareTo(result.taxAmount()));
         assertEquals(0, new BigDecimal("1287").compareTo(env.economy().balanceDecimalSync("jok")));
-        assertEquals(0, new BigDecimal("13").compareTo(env.eco().getBalance(AccountRef.taxTreasury())));
+        assertEquals(0, new BigDecimal("9.10").compareTo(result.taxServerBank()));
+        assertEquals(0, new BigDecimal("3.90").compareTo(result.taxBurn()));
+        assertEquals(0, new BigDecimal("9.10").compareTo(env.bank().balanceDecimalSync()),
+                "70% thue vao quy server");
         env.db().close();
     }
 
@@ -348,19 +353,19 @@ class TransactionServiceTest {
     @Test
     void invalidAmountsAreRejected(@TempDir Path dir) {
         Env env = env(dir, false);
-        TransactionResult zero = env.tx().execute(TransactionRequest.builder()
-                .to(AccountRef.playerWallet("jok"))
-                .amount(BigDecimal.ZERO)
-                .reason("zero")
-                .build());
-        assertFalse(zero.ok());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () ->
+                TransactionRequest.builder()
+                        .to(AccountRef.playerWallet("jok"))
+                        .amount(BigDecimal.ZERO)
+                        .reason("zero")
+                        .build());
 
-        TransactionResult negative = env.tx().execute(TransactionRequest.builder()
-                .to(AccountRef.playerWallet("jok"))
-                .amount(new BigDecimal("-5"))
-                .reason("negative")
-                .build());
-        assertFalse(negative.ok());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () ->
+                TransactionRequest.builder()
+                        .to(AccountRef.playerWallet("jok"))
+                        .amount(new BigDecimal("-5"))
+                        .reason("negative")
+                        .build());
 
         // builder chan gui va nhan trung nhau
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () ->

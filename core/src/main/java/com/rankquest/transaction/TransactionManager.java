@@ -7,8 +7,11 @@ import com.rankquest.api.economy.TransactionService;
 import com.rankquest.api.event.CoreEvents;
 import com.rankquest.api.event.EventBus;
 import com.rankquest.api.scheduler.SchedulerService;
+import com.rankquest.api.tax.IncomeSource;
+import com.rankquest.api.tax.RoutingPolicy;
 import com.rankquest.api.tax.TaxContext;
 import com.rankquest.api.tax.TaxResult;
+import com.rankquest.api.tax.TaxRouting;
 import com.rankquest.api.tax.TaxService;
 import com.rankquest.api.tax.TaxSide;
 import com.rankquest.bank.ServerBankManager;
@@ -34,11 +37,11 @@ import java.util.function.Consumer;
  * <ol>
  *   <li>validate request + idempotency replay</li>
  *   <li>BeforeTransactionEvent (co the huy)</li>
- *   <li>TaxService.calculate</li>
+ *   <li>TaxService.calculate (co Pet modifier)</li>
  *   <li>kiem tra so du nguon</li>
- *   <li>ghi: nguon -, dich +, quy thue + (neu co)</li>
- *   <li>ghi core_transactions + core_tax_history</li>
- *   <li>commit -> phat event hoan tat / that bai</li>
+ *   <li>ghi: nguon -, dich +, quy thue +, phan bo sang quy server / burn</li>
+ *   <li>ghi core_transactions + core_tax_history (day du thue goc / giam / thuc thu)</li>
+ *   <li>commit -&gt; phat event hoan tat / that bai</li>
  * </ol>
  */
 public final class TransactionManager implements TransactionService {
@@ -72,7 +75,9 @@ public final class TransactionManager implements TransactionService {
         if (request == null) {
             return TransactionResult.fail("tx-none", BigDecimal.ZERO, "Yêu cầu giao dịch rỗng");
         }
-        if (request.amount() == null || request.amount().signum() <= 0) {
+        boolean taxOnly = request.precomputedTax() != null
+                && request.precomputedTax().signum() > 0;
+        if (request.amount() == null || (request.amount().signum() <= 0 && !taxOnly)) {
             TransactionResult result = TransactionResult.fail(request.transactionId(),
                     request.amount() == null ? BigDecimal.ZERO : request.amount(),
                     "Số tiền giao dịch phải lớn hơn 0");
@@ -166,11 +171,28 @@ public final class TransactionManager implements TransactionService {
         }
 
         String playerName = playerOf(request);
+        String incomeSource = request.metadata() == null ? null
+                : request.metadata().get("income_source");
         TaxContext ctx = new TaxContext(
                 request.taxCategory() == null ? "none" : request.taxCategory(),
                 request.amount(), request.quantity(), request.source(), request.target(),
-                request.type(), playerName, request.metadata());
-        TaxResult tax = taxes.calculate(ctx);
+                request.type(), playerName, withIncomeSource(request.metadata(), incomeSource));
+        TaxResult tax;
+        if (request.precomputedTax() != null) {
+            // Thue da tinh san (TNCN dinh ky): khong tinh lai, chi phan bo + ghi so cai.
+            // Thue goc / phan Pet giam duoc mang theo qua metadata de so cai day du.
+            BigDecimal precomputed = request.precomputedTax();
+            BigDecimal original = metadataDecimal(request.metadata(), "tax_original", precomputed);
+            BigDecimal reduction = metadataDecimal(request.metadata(), "tax_reduction",
+                    BigDecimal.ZERO);
+            List<String> modifiers = metadataList(request.metadata(), "tax_modifiers");
+            tax = new TaxResult(ctx.category(), request.amount(), BigDecimal.ZERO,
+                    com.rankquest.api.tax.TaxMode.FIXED, TaxSide.PAYER, precomputed,
+                    request.amount().add(precomputed), precomputed.signum() > 0, false, null,
+                    original, reduction, modifiers, incomeSource);
+        } else {
+            tax = taxes.calculate(ctx);
+        }
         TaxSide side = request.taxSideOverride() == null
                 ? tax.side() : TaxSide.parse(request.taxSideOverride());
         BigDecimal taxAmount = side == TaxSide.NONE || !tax.applied()
@@ -220,22 +242,27 @@ public final class TransactionManager implements TransactionService {
             }
             targetAfter = applied;
         }
-        BigDecimal taxAfter = null;
+        TaxRouting routed = new TaxRouting(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
         if (taxAmount.signum() > 0) {
             AccountRef treasury = AccountRef.taxTreasury();
             String taxIdem = idem == null || idem.isBlank() ? null : idem + ":tax";
-            taxAfter = accounts.applyDelta(db.connection(), treasury, taxAmount,
+            BigDecimal taxAfter = accounts.applyDelta(db.connection(), treasury, taxAmount,
                     "tax:" + ctx.category(), taxIdem, request.actor());
             if (taxAfter == null) {
                 throw new IllegalStateException("Không ghi được quỹ thuế");
             }
-            store.insertTax(db.connection(), request.transactionId(), ctx.category(),
-                    request.amount(), tax.rate(), taxAmount, false, null,
+            routed = routeTax(request, ctx, taxAmount, idem);
+            store.insertTaxDetailed(db.connection(), request.transactionId(), ctx.category(),
+                    playerName, incomeSource, request.amount(), tax.rate(),
+                    tax.originalTaxAmount(), tax.reductionAmount(), taxAmount, false, null,
+                    routed.serverBank(), routed.burn(), tax.modifierSources(),
                     request.source() == null ? refKey(request.target()) : refKey(request.source()),
                     System.currentTimeMillis());
         } else if (tax.exempt()) {
-            store.insertTax(db.connection(), request.transactionId(), ctx.category(),
-                    request.amount(), BigDecimal.ZERO, BigDecimal.ZERO, true, tax.exemptionReason(),
+            store.insertTaxDetailed(db.connection(), request.transactionId(), ctx.category(),
+                    playerName, incomeSource, request.amount(), BigDecimal.ZERO, BigDecimal.ZERO,
+                    BigDecimal.ZERO, BigDecimal.ZERO, true, tax.exemptionReason(), BigDecimal.ZERO,
+                    BigDecimal.ZERO, List.of(),
                     refKey(request.source() == null ? request.target() : request.source()),
                     System.currentTimeMillis());
         }
@@ -245,13 +272,38 @@ public final class TransactionManager implements TransactionService {
                 ctx.category(), request.reason(), refKey(request.source()), refKey(request.target()),
                 request.amount(), taxAmount, receivedByTarget, sourceBefore, sourceAfter,
                 targetBefore, targetAfter, currencyId, idem, request.actor(),
-                encodeMetadata(request.metadata()), now);
+                encodeMetadata(request.metadata()), now, tax.originalTaxAmount(),
+                tax.reductionAmount(), routed.serverBank(), routed.burn(), tax.modifierSources(),
+                incomeSource);
 
         return new TransactionResult(true, false, request.transactionId(), request.amount(),
                 taxAmount, paidBySource, receivedByTarget,
                 side == TaxSide.RECEIVER ? receivedByTarget : paidBySource,
                 sourceBefore, sourceAfter, targetBefore, targetAfter,
-                taxAmount.signum() > 0, null);
+                taxAmount.signum() > 0, null, tax.originalTaxAmount(), tax.reductionAmount(),
+                tax.modifierSources(), routed.serverBank(), routed.burn(), incomeSource);
+    }
+
+    /** Phan bo thue THUC THU vao quy server / burn (khong dung thue goc). */
+    private TaxRouting routeTax(TransactionRequest request, TaxContext ctx, BigDecimal taxAmount,
+                                String idem) throws Exception {
+        RoutingPolicy routing = taxes.routing();
+        TaxRouting routed = routing == null ? TaxRouting.allToBank(taxAmount)
+                : routing.route(ctx.category(), taxAmount);
+        AccountRef treasury = AccountRef.taxTreasury();
+        if (routed.serverBank().signum() > 0) {
+            String bankIdem = idem == null || idem.isBlank() ? null : idem + ":tax:bank";
+            accounts.applyDelta(db.connection(), treasury, routed.serverBank().negate(),
+                    "tax:route:bank", bankIdem, request.actor());
+            accounts.applyDelta(db.connection(), AccountRef.serverTreasury(), routed.serverBank(),
+                    "tax:route:bank", bankIdem == null ? null : bankIdem + ":in", request.actor());
+        }
+        if (routed.burn().signum() > 0) {
+            String burnIdem = idem == null || idem.isBlank() ? null : idem + ":tax:burn";
+            accounts.applyDelta(db.connection(), treasury, routed.burn().negate(),
+                    "tax:route:burn", burnIdem, request.actor());
+        }
+        return routed;
     }
 
     private TransactionResult replay(TransactionRecord existing) {
@@ -260,7 +312,8 @@ public final class TransactionManager implements TransactionService {
         BigDecimal finalAmount = existing.finalAmount();
         return new TransactionResult(true, true, existing.transactionId(), amount, tax,
                 amount.add(tax), finalAmount.subtract(tax), finalAmount,
-                null, null, null, null, tax.signum() > 0, null);
+                null, null, null, null, tax.signum() > 0, null, tax, BigDecimal.ZERO, List.of(),
+                BigDecimal.ZERO, BigDecimal.ZERO, null);
     }
 
     private void announce(TransactionRequest request, TransactionResult result) {
@@ -275,6 +328,9 @@ public final class TransactionManager implements TransactionService {
                 events.post(new CoreEvents.TaxCollectedEvent(request.taxCategory(),
                         result.originalAmount(), result.taxAmount(),
                         AccountRef.taxTreasury().key(), result.transactionId()));
+                events.post(new CoreEvents.TaxRoutedEvent(request.taxCategory(),
+                        result.taxAmount(), result.taxServerBank(), result.taxBurn(),
+                        result.transactionId()));
             }
         } else {
             events.post(new CoreEvents.TransactionFailedEvent(request,
@@ -289,6 +345,47 @@ public final class TransactionManager implements TransactionService {
         }
         events.post(new CoreEvents.BalanceChangedEvent(account.key(), before, after,
                 request.reason(), request.transactionId()));
+    }
+
+    private static BigDecimal metadataDecimal(Map<String, String> metadata, String key,
+                                              BigDecimal fallback) {
+        if (metadata == null) {
+            return fallback;
+        }
+        String raw = metadata.get(key);
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        try {
+            return new BigDecimal(raw.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private static List<String> metadataList(Map<String, String> metadata, String key) {
+        if (metadata == null) {
+            return List.of();
+        }
+        String raw = metadata.get(key);
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .toList();
+    }
+
+    private static Map<String, String> withIncomeSource(Map<String, String> metadata,
+                                                        String incomeSource) {
+        if (incomeSource == null || incomeSource.isBlank()) {
+            return metadata == null ? Map.of() : metadata;
+        }
+        java.util.LinkedHashMap<String, String> copy = new java.util.LinkedHashMap<>(
+                metadata == null ? Map.of() : metadata);
+        copy.put("income_source", IncomeSource.normalize(incomeSource));
+        return copy;
     }
 
     private static String playerOf(TransactionRequest request) {

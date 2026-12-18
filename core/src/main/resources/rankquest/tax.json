@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "enabled": false,
+  "version": 3,
+  "enabled": true,
   "rounding": "HALF_UP",
   "currency": {
     "id": "point",
@@ -8,37 +8,117 @@
     "decimals": 2
   },
   "defaults": {
-    "shop_buy": {
+    "income_tax": {
       "enabled": true,
-      "mode": "percentage",
-      "rate": 3.0,
+      "mode": "progressive",
+      "rate": 0.0,
       "fixed": "0",
       "min_tax": "0",
       "max_tax": "0",
       "per_item": false,
-      "tax_side": "payer"
+      "tax_side": "receiver",
+      "minimum_amount": "500000"
     },
-    "shop_sell": {
+    "shop_buy_tax": {
       "enabled": true,
       "mode": "percentage",
-      "rate": 1.0,
+      "rate": 0.5,
       "fixed": "0",
       "min_tax": "0",
       "max_tax": "0",
       "per_item": false,
-      "tax_side": "receiver"
+      "tax_side": "payer",
+      "minimum_amount": "0"
     },
-    "player_trade": {
+    "shop_sell_tax": {
       "enabled": true,
       "mode": "percentage",
-      "rate": 2.0,
+      "rate": 0.5,
       "fixed": "0",
       "min_tax": "0",
       "max_tax": "0",
       "per_item": false,
-      "tax_side": "payer"
+      "tax_side": "receiver",
+      "minimum_amount": "0"
     },
-    "auction": {
+    "tx_tax": {
+      "enabled": true,
+      "mode": "percentage",
+      "rate": 0.5,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "receiver",
+      "minimum_amount": "0"
+    },
+    "lottery_tax": {
+      "enabled": true,
+      "mode": "percentage",
+      "rate": 0.5,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "receiver",
+      "minimum_amount": "0"
+    },
+    "transfer_tax": {
+      "enabled": true,
+      "mode": "percentage",
+      "rate": 0.5,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "payer",
+      "minimum_amount": "500000"
+    },
+    "bank_transfer_tax": {
+      "enabled": false,
+      "mode": "percentage",
+      "rate": 0.5,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "payer",
+      "minimum_amount": "0"
+    },
+    "player_trade_tax": {
+      "enabled": false,
+      "mode": "percentage",
+      "rate": 0.5,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "payer",
+      "minimum_amount": "0"
+    },
+    "wealth_tax": {
+      "enabled": false,
+      "mode": "percentage",
+      "rate": 0.0,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "receiver",
+      "minimum_amount": "1000000"
+    },
+    "reward_tax": {
+      "enabled": false,
+      "mode": "percentage",
+      "rate": 0.0,
+      "fixed": "0",
+      "min_tax": "0",
+      "max_tax": "0",
+      "per_item": false,
+      "tax_side": "receiver",
+      "minimum_amount": "0"
+    },
+    "auction_fee": {
       "enabled": true,
       "mode": "percentage",
       "rate": 5.0,
@@ -46,28 +126,41 @@
       "min_tax": "0",
       "max_tax": "0",
       "per_item": false,
-      "tax_side": "receiver"
-    },
-    "transfer": {
-      "enabled": false,
-      "mode": "percentage",
-      "rate": 0.0,
-      "fixed": "0",
-      "min_tax": "0",
-      "max_tax": "0",
-      "per_item": false,
-      "tax_side": "payer"
-    },
-    "reward": {
-      "enabled": false,
-      "mode": "percentage",
-      "rate": 0.0,
-      "fixed": "0",
-      "min_tax": "0",
-      "max_tax": "0",
-      "per_item": false,
-      "tax_side": "receiver"
+      "tax_side": "receiver",
+      "minimum_amount": "0"
     }
+  },
+  "routing": {
+    "server_bank_percent": 70.0,
+    "burn_percent": 30.0
+  },
+  "pet_tax": {
+    "enabled": true,
+    "maximum_reduction": 50.0,
+    "require_active_pet": true,
+    "allow_categories": [
+      "income_tax",
+      "shop_buy_tax",
+      "shop_sell_tax",
+      "tx_tax",
+      "lottery_tax",
+      "transfer_tax",
+      "bank_transfer_tax",
+      "wealth_tax",
+      "custom_tax"
+    ]
+  },
+  "income_tax": {
+    "enabled": true,
+    "interval_days": 3,
+    "minimum_balance": "500000",
+    "sources": [],
+    "brackets": [
+      {"up_to": 500000, "rate": 0.0},
+      {"up_to": 1000000, "rate": 5.0},
+      {"up_to": 2500000, "rate": 12.0},
+      {"up_to": 0, "rate": 18.0}
+    ]
   },
   "exemptions": {
     "permissions": [

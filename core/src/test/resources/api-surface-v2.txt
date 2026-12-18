@@ -35,8 +35,11 @@ com.rankquest.api.RankQuestAPI#economyService():com.rankquest.api.economy.Econom
 com.rankquest.api.RankQuestAPI#events():com.rankquest.api.event.EventBus
 com.rankquest.api.RankQuestAPI#grantTopRank(java.lang.String,java.lang.String,java.lang.String,java.lang.String,com.rankquest.api.Perks):java.lang.String
 com.rankquest.api.RankQuestAPI#hasTopRankHook():boolean
+com.rankquest.api.RankQuestAPI#incomeTax():com.rankquest.tax.IncomeTaxService
 com.rankquest.api.RankQuestAPI#init(com.rankquest.config.ConfigManager,com.rankquest.permission.PermissionManager,com.rankquest.db.DatabaseManager,com.rankquest.economy.EconomyManager):void
+com.rankquest.api.RankQuestAPI#initIncomeTax(com.rankquest.tax.IncomeTaxService):void
 com.rankquest.api.RankQuestAPI#initServices(com.rankquest.api.event.EventBus,com.rankquest.api.module.ModuleService,com.rankquest.api.tax.TaxService,com.rankquest.api.economy.TransactionService,com.rankquest.api.economy.EconomyService,com.rankquest.api.player.PlayerService,com.rankquest.api.pet.PetService,com.rankquest.api.storage.StorageService,com.rankquest.api.scheduler.SchedulerService):void
+com.rankquest.api.RankQuestAPI#initServices(com.rankquest.api.event.EventBus,com.rankquest.api.module.ModuleService,com.rankquest.api.tax.TaxService,com.rankquest.api.economy.TransactionService,com.rankquest.api.economy.EconomyService,com.rankquest.api.player.PlayerService,com.rankquest.api.pet.PetService,com.rankquest.api.storage.StorageService,com.rankquest.api.scheduler.SchedulerService,com.rankquest.tax.IncomeTaxService):void
 com.rankquest.api.RankQuestAPI#isReady():boolean
 com.rankquest.api.RankQuestAPI#isServiceReady():boolean
 com.rankquest.api.RankQuestAPI#modules():com.rankquest.api.module.ModuleService
@@ -56,6 +59,7 @@ com.rankquest.api.RankQuestAPI#setRankLineProvider(java.util.function.Function):
 com.rankquest.api.RankQuestAPI#setServer(net.minecraft.server.MinecraftServer):void
 com.rankquest.api.RankQuestAPI#setTopRankHook(com.rankquest.api.RankQuestAPI$TopRankHook):void
 com.rankquest.api.RankQuestAPI#storage():com.rankquest.api.storage.StorageService
+com.rankquest.api.RankQuestAPI#taxManager():com.rankquest.tax.TaxManager
 com.rankquest.api.RankQuestAPI#taxes():com.rankquest.api.tax.TaxService
 com.rankquest.api.RankQuestAPI#transactions():com.rankquest.api.economy.TransactionService
 com.rankquest.api.RankQuestAPI$TopRankHook#grant(java.lang.String,java.lang.String,java.lang.String,java.lang.String,com.rankquest.api.Perks):java.lang.String

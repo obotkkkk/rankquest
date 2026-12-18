@@ -439,6 +439,65 @@ public final class DatabaseManager {
                         registered_at INTEGER NOT NULL
                     )
                     """
+            },
+            // ---- v14: thue mo rong (Pet modifier, routing, TNCN dinh ky) ----
+            new String[]{
+                    "ALTER TABLE core_transactions ADD COLUMN tax_original_decimal TEXT",
+                    "ALTER TABLE core_transactions ADD COLUMN tax_reduction_decimal TEXT",
+                    "ALTER TABLE core_transactions ADD COLUMN tax_bank_decimal TEXT",
+                    "ALTER TABLE core_transactions ADD COLUMN tax_burn_decimal TEXT",
+                    "ALTER TABLE core_transactions ADD COLUMN tax_modifiers TEXT",
+                    "ALTER TABLE core_transactions ADD COLUMN income_source TEXT",
+                    "ALTER TABLE core_tax_history ADD COLUMN original_tax_decimal TEXT",
+                    "ALTER TABLE core_tax_history ADD COLUMN reduction_decimal TEXT",
+                    "ALTER TABLE core_tax_history ADD COLUMN bank_decimal TEXT",
+                    "ALTER TABLE core_tax_history ADD COLUMN burn_decimal TEXT",
+                    "ALTER TABLE core_tax_history ADD COLUMN modifier_sources TEXT",
+                    "ALTER TABLE core_tax_history ADD COLUMN income_source TEXT",
+                    "ALTER TABLE core_tax_history ADD COLUMN player_name TEXT",
+                    "ALTER TABLE core_tax_overrides ADD COLUMN minimum_amount TEXT",
+                    "CREATE INDEX IF NOT EXISTS idx_core_tax_history_category "
+                            + "ON core_tax_history(category, created_at)",
+                    "CREATE INDEX IF NOT EXISTS idx_core_tax_history_player "
+                            + "ON core_tax_history(player_name, created_at)",
+                    """
+                    CREATE TABLE IF NOT EXISTS core_tax_settings (
+                        key        TEXT PRIMARY KEY,
+                        value      TEXT,
+                        updated_at INTEGER NOT NULL,
+                        updated_by TEXT
+                    )
+                    """,
+                    """
+                    CREATE TABLE IF NOT EXISTS core_income_tax (
+                        collection_id          TEXT PRIMARY KEY,
+                        player_name            TEXT NOT NULL COLLATE NOCASE,
+                        period_index           INTEGER NOT NULL,
+                        period_start           INTEGER NOT NULL,
+                        period_end             INTEGER NOT NULL,
+                        assessed_at            INTEGER NOT NULL,
+                        base_balance_decimal   TEXT NOT NULL,
+                        original_tax_decimal   TEXT NOT NULL,
+                        reduction_decimal      TEXT NOT NULL DEFAULT '0',
+                        final_tax_decimal      TEXT NOT NULL,
+                        balance_after_decimal  TEXT NOT NULL,
+                        modifier_sources       TEXT,
+                        brackets               TEXT,
+                        transaction_id         TEXT
+                    )
+                    """,
+                    "CREATE UNIQUE INDEX IF NOT EXISTS ux_core_income_tax_period "
+                            + "ON core_income_tax(player_name, period_index)",
+                    "CREATE INDEX IF NOT EXISTS idx_core_income_tax_player "
+                            + "ON core_income_tax(player_name, assessed_at)",
+                    """
+                    CREATE TABLE IF NOT EXISTS core_income_tax_state (
+                        player_name      TEXT PRIMARY KEY COLLATE NOCASE,
+                        first_seen_at    INTEGER NOT NULL,
+                        last_period      INTEGER NOT NULL,
+                        last_collected_at INTEGER
+                    )
+                    """
             }
     );
 

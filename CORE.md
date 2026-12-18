@@ -588,3 +588,99 @@ Tất cả đều yêu cầu admin RankQuest (OP **không** tự động là adm
   `EconomyManager` cũ vẫn dùng được → module chưa nâng cấp không vỡ.
 - `rankquest-economyshop` đã chuyển sang `TransactionService`/`TaxService`: **không** tự tính thuế,
   giá mua/bán gốc không đổi, thuế mặc định tắt thì số Point y như trước 1.9.0.
+
+---
+
+## 8. Thuế: chuẩn hóa mức thuế, Pet modifier, routing và TNCN (v1.10.0)
+
+### 8.1 Một luồng thuế duy nhất
+
+| Giao dịch | Danh mục | Mức mặc định | Cơ sở tính | Bên chịu |
+|---|---|---|---|---|
+| Shop mua | `shop_buy_tax` | 0,5% | tổng giá trị đơn | người mua (payer) |
+| Shop bán | `shop_sell_tax` | 0,5% | tổng tiền bán | người bán (receiver) |
+| Tài Xỉu | `tx_tax` | 0,5% | **lợi nhuận ròng** `max(0, payout - stake)` | người thắng |
+| `/pay` | `transfer_tax` | 0,5% từ **500.000** | số tiền chuyển | người gửi |
+| Vé số | `lottery_tax` | 0,5% | tiền thưởng | người trúng |
+| TNCN | `income_tax` | luỹ tiến 0/5/12/18% | số dư (định kỳ 3 ngày) | chủ ví |
+| Ngân hàng | `bank_transfer_tax` | 0,5% (tắt sẵn) | số tiền chuyển khoản | người gửi |
+| Tài sản | `wealth_tax` | tắt sẵn | số dư | chủ ví |
+| Đấu giá | `auction_fee` | 5% | giá bán | người bán — **phí dịch vụ** |
+
+Quy tắc: module **không** tự tính thuế, **không** tự trừ rồi gọi `TaxService` lần nữa.
+`TaxCategory.normalize` nhận cả tên cũ (`shop_buy`, `transfer`, `auction`...) nên config/JSON cũ
+vẫn chạy. Danh mục `auction_fee` bị đánh dấu `isFee()` nên **không** được Pet giảm.
+
+### 8.2 Tài Xỉu: thuế trên lợi nhuận ròng
+
+`modules/taixiu` dùng `TaxPort`:
+
+```java
+engine.setTaxPort(new CoreTaxPort());   // prod: Core TaxService + ghi sổ cái
+// test thuần Java: TaxPort.legacy(config) hoặc không set -> dùng rules.taxPercent
+```
+
+`CoreTaxPort.taxOnWin(stake, grossPayout, player)` tính `base = grossPayout - stake`,
+gọi `TaxService` với `tx_tax`, rồi `collect(...)` ghi giao dịch `tax_only` vào
+`TransactionService` với idempotency key `taixiu:tax:<session>:<player>`.
+
+### 8.3 Pet Tax Modifier
+
+```java
+// Pet Module (sau này) chỉ cần đăng ký provider:
+RankQuestAPI.taxes().registerModifierProvider("pet", new TaxModifierProvider() {
+    public String providerId() { return "pet"; }
+    public Collection<TaxModifier> getModifiers(UUID playerId) {
+        return List.of(new TaxModifier("pet:wolf:bite", TaxCategory.SHOP_BUY_TAX,
+                new BigDecimal("0.10"), 10, "pet:wolf", true, "wolf-id", true));
+    }
+    // getModifiers(String name, UUID id) neu can ten
+});
+```
+
+- Giảm theo **số thuế** (`tax * percent`), không đổi thuế suất; không bao giờ âm.
+- Chỉ nhận modifier `active`, đúng danh mục, không thuộc `isFee`, và (nếu
+  `pet_tax.require_active_pet`) thuộc **pet đang active** — Core lấy pet active qua
+  `PetService.activePetIdOf(uuid)`.
+- Chặn trần tổng: `pet_tax.maximum_reduction` (mặc định 50%), đổi bằng
+  `/core tax modifier limit <phần trăm>`; tắt bằng `/core tax modifier off`.
+- Không cài Pet Module → `providerIds()` rỗng → thuế bình thường, không lỗi.
+- `calculateWithModifiers(uuid, amount, category, source)` dùng cho module cần tự hỏi trước.
+- Provider ném lỗi bị bỏ qua + log WARN (không làm hỏng giao dịch).
+
+### 8.4 RoutingPolicy (ServerBank / Burn)
+
+```text
+Thuế gốc 100.000  ->  Pet giảm 20%  ->  thực thu 80.000
+80.000 x 70% = 56.000 vào server_bank
+80.000 x 30% = 24.000 burn (huỷ khỏi nền kinh tế)
+```
+
+`/core tax routing <bank%> <burn%>` (tổng phải 100%). Ledger lưu đủ: `originalTax`,
+`reduction`, `finalTax`, `serverBank`, `burn`, `modifierSources`, `transactionId`
+(`core_tax_history` + `core_transactions`). `/tax info` đọc lại đúng các con số này.
+
+### 8.5 TNCN định kỳ 3 ngày trên số dư
+
+- `TaxConfig.income_tax`: `interval_days` (3), `minimum_balance` (500.000), `brackets`
+  (500k/0%, 1M/5%, 2.5M/12%, trên 18%), `sources` (rỗng = không đánh TNCN tự động theo nguồn).
+- Thu khi người chơi **vào server** (`ServerPlayConnectionEvents.JOIN` → `IncomeTaxService.onJoin`).
+- Kỳ tính từ lần đầu thấy người chơi, nên đổi `interval_days` không làm thu 2 lần.
+- Idempotent theo `(người choi, kỳ)`: transaction key `tax.income:<player>:<index>` +
+  `UNIQUE(player_name, period_index)` ở `core_income_tax`.
+- Dữ liệu cho GUI `/thue` (mỗi ô = một lần thu): `IncomeTaxRecord` gồm ngày thu, kỳ, số dư tính
+  thuế, thuế gốc, Pet giảm, thực nộp, **số dư còn lại**.
+- Lệnh admin: `/core tax income interval <ngày>`, `collect <player>` (ép thu), `sources <nguồn>`.
+
+### 8.6 Nâng cấp `tax.json`
+
+File v1/v2 được nâng lên **v3** khi khởi động: bổ sung danh mục còn thiếu, áp mức thuế chuẩn
+0,5% cho Shop/Tài Xỉu/`/pay`/vé số, bật thuế toàn cục; các giá trị admin tự đặt cho mục khác
+(vd `auction_fee`) được giữ nguyên. `TaxConfig.load(Path)` cho phép test quá trình nâng cấp.
+
+### 8.7 Migration
+
+Schema **v14** (append-only): thêm cột thuế chi tiết (`tax_original_decimal`,
+`tax_reduction_decimal`, `tax_bank_decimal`, `tax_burn_decimal`, `tax_modifiers`,
+`income_source`, `player_name`, `minimum_amount`) và bảng `core_tax_settings`,
+`core_income_tax`, `core_income_tax_state`. Bảng Point cũ vẫn nguyên vẹn.

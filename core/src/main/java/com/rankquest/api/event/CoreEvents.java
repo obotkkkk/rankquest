@@ -130,6 +130,32 @@ public final class CoreEvents {
     public record TaxExemptedEvent(String category, String playerName, String reason) implements CoreEvent {
     }
 
+    /**
+     * Pet/Modifier da giam thue cho mot lan thu.
+     *
+     * @param playerName   nguoi duoc giam (co the null)
+     * @param category     danh muc thue
+     * @param originalTax  thue goc
+     * @param finalTax     thue thuc nop
+     * @param sources      modifier da dung (id)
+     */
+    public record TaxModifierAppliedEvent(String playerName, String category,
+                                          BigDecimal originalTax, BigDecimal finalTax,
+                                          java.util.List<String> sources) implements CoreEvent {
+    }
+
+    /** Thue thuc thu da duoc phan bo vao quy server / burn. */
+    public record TaxRoutedEvent(String category, BigDecimal finalTax, BigDecimal serverBank,
+                                 BigDecimal burn, String transactionId) implements CoreEvent {
+    }
+
+    /** Da thu thue thu nhap ca nhan dinh ky tren so du. */
+    public record IncomeTaxAssessedEvent(String playerName, String collectionId,
+                                         BigDecimal baseBalance, BigDecimal originalTax,
+                                         BigDecimal finalTax, BigDecimal balanceAfter,
+                                         long periodStart, long periodEnd) implements CoreEvent {
+    }
+
     // ===================== Shop =====================
 
     public static final class BeforeShopPurchaseEvent implements CoreEvent {

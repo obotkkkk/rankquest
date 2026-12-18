@@ -83,7 +83,46 @@ public final class CoreAdminCommands {
                                         .then(Commands.argument("player", StringArgumentType.word())
                                                 .suggests(Suggest.players())
                                                 .executes(ctx -> taxExemption(ctx.getSource(),
-                                                        StringArgumentType.getString(ctx, "player"), false))))))
+                                                        StringArgumentType.getString(ctx, "player"),
+                                                        false)))))
+                        .then(Commands.literal("minimum")
+                                .then(Commands.argument("category", StringArgumentType.word())
+                                        .suggests(CoreAdminCommands::suggestCategories)
+                                        .then(Commands.argument("amount", StringArgumentType.word())
+                                                .executes(ctx -> taxMinimum(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "category"),
+                                                        StringArgumentType.getString(ctx, "amount"))))))
+                        .then(Commands.literal("routing")
+                                .then(Commands.argument("bank_percent", StringArgumentType.word())
+                                        .then(Commands.argument("burn_percent", StringArgumentType.word())
+                                                .executes(ctx -> taxRouting(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "bank_percent"),
+                                                        StringArgumentType.getString(ctx, "burn_percent"))))))
+                        .then(Commands.literal("modifier")
+                                .executes(ctx -> taxModifierInfo(ctx.getSource()))
+                                .then(Commands.literal("on").executes(ctx -> taxModifierToggle(ctx.getSource(), true)))
+                                .then(Commands.literal("off").executes(ctx -> taxModifierToggle(ctx.getSource(), false)))
+                                .then(Commands.literal("limit")
+                                        .then(Commands.argument("percent", StringArgumentType.word())
+                                                .executes(ctx -> taxModifierLimit(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "percent"))))))
+                        .then(Commands.literal("income")
+                                .executes(ctx -> taxIncomeInfo(ctx.getSource()))
+                                .then(Commands.literal("interval")
+                                        .then(Commands.argument("days", IntegerArgumentType.integer(1, 365))
+                                                .executes(ctx -> taxIncomeInterval(ctx.getSource(),
+                                                        IntegerArgumentType.getInteger(ctx, "days")))))
+                                .then(Commands.literal("collect")
+                                        .then(Commands.argument("player", StringArgumentType.word())
+                                                .suggests(Suggest.players())
+                                                .executes(ctx -> taxIncomeCollect(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "player")))))
+                                .then(Commands.literal("sources")
+                                        .then(Commands.argument("source", StringArgumentType.word())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                        TaxCommands.incomeSources(), builder))
+                                                .executes(ctx -> taxIncomeSources(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "source")))))))
                 .then(Commands.literal("economy")
                         .executes(ctx -> economyInfo(ctx.getSource()))
                         .then(Commands.literal("info").executes(ctx -> economyInfo(ctx.getSource())))
@@ -256,6 +295,186 @@ public final class CoreAdminCommands {
         }
     }
 
+    private static int taxMinimum(CommandSourceStack source, String category, String amount) {
+        if (!isAdmin(source)) {
+            return Message.noPermission(source);
+        }
+        try {
+            BigDecimal value = PointAmount.parse(amount);
+            RankQuestAPI.taxes().setMinimumAmount(category, value, actor(source));
+            audit(source, "core.tax.minimum", category, "min=" + value.toPlainString());
+            Message.line(source, "§a✔ Ngưỡng tối thiểu thuế §e" + category + "§a = §f"
+                    + PointAmount.format(value));
+            return 1;
+        } catch (RuntimeException e) {
+            audit(source, "core.tax.minimum", category, "FAILED");
+            Message.line(source, "§c" + e.getMessage());
+            return 0;
+        }
+    }
+
+    private static int taxRouting(CommandSourceStack source, String bank, String burn) {
+        if (!isAdmin(source)) {
+            return Message.noPermission(source);
+        }
+        try {
+            BigDecimal bankPercent = new BigDecimal(bank.trim());
+            BigDecimal burnPercent = new BigDecimal(burn.trim());
+            com.rankquest.tax.TaxManager manager = RankQuestAPI.taxManager();
+            if (manager == null) {
+                Message.line(source, "§cCore chưa chạy TaxManager.");
+                return 0;
+            }
+            manager.setRoutingShares(bankPercent, burnPercent, actor(source));
+            audit(source, "core.tax.routing", null,
+                    "bank=" + bankPercent.toPlainString() + " burn=" + burnPercent.toPlainString());
+            Message.line(source, "§a✔ Phân bổ thuế: quỹ server §e"
+                    + bankPercent.stripTrailingZeros().toPlainString() + "%§a, burn §e"
+                    + burnPercent.stripTrailingZeros().toPlainString() + "%§a.");
+            return 1;
+        } catch (RuntimeException e) {
+            audit(source, "core.tax.routing", null, "FAILED");
+            Message.line(source, "§c" + e.getMessage());
+            return 0;
+        }
+    }
+
+    private static int taxModifierInfo(CommandSourceStack source) {
+        if (!isAdmin(source)) {
+            return Message.noPermission(source);
+        }
+        var modifiers = RankQuestAPI.taxes().modifiers();
+        Message.line(source, "§6§lGIẢM THUẾ BẰNG PET/MODIFIER");
+        Message.line(source, "§7Trạng thái: " + (modifiers.enabled() ? "§aBẬT" : "§cTẮT")
+                + " §8| §7trần giảm: §f"
+                + modifiers.maximumReduction().movePointRight(2).stripTrailingZeros().toPlainString()
+                + "%");
+        Message.line(source, "§7Provider: §f" + modifiers.providerIds());
+        Message.line(source, "§8• /core tax modifier on|off | limit <phần trăm>");
+        return 1;
+    }
+
+    private static int taxModifierToggle(CommandSourceStack source, boolean enabled) {
+        if (!isAdmin(source)) {
+            return Message.noPermission(source);
+        }
+        com.rankquest.tax.TaxManager manager = RankQuestAPI.taxManager();
+        if (manager == null) {
+            Message.line(source, "§cCore chưa chạy TaxManager.");
+            return 0;
+        }
+        manager.setModifierEnabled(enabled, actor(source));
+        audit(source, "core.tax.modifier", null, "enabled=" + enabled);
+        Message.line(source, "§a✔ Giảm thuế bằng Pet: " + (enabled ? "§aBẬT" : "§cTẮT"));
+        return 1;
+    }
+
+    private static int taxModifierLimit(CommandSourceStack source, String percent) {
+        if (!isAdmin(source)) {
+            return Message.noPermission(source);
+        }
+        try {
+            BigDecimal value = new BigDecimal(percent.trim());
+            com.rankquest.tax.TaxManager manager = RankQuestAPI.taxManager();
+            if (manager == null) {
+                Message.line(source, "§cCore chưa chạy TaxManager.");
+                return 0;
+            }
+            manager.setModifierMaximumReduction(value, actor(source));
+            audit(source, "core.tax.modifier.limit", null, "percent=" + value.toPlainString());
+            Message.line(source, "§a✔ Trần giảm thuế: §f"
+                    + value.stripTrailingZeros().toPlainString() + "%");
+            return 1;
+        } catch (RuntimeException e) {
+            Message.line(source, "§c" + e.getMessage());
+            return 0;
+        }
+    }
+
+    private static int taxIncomeInfo(CommandSourceStack source) {
+        if (!isAdmin(source)) {
+            return Message.noPermission(source);
+        }
+        TaxService taxes = RankQuestAPI.taxes();
+        Message.line(source, "§6§lTHUẾ THU NHẬP CÁ NHÂN (TNCN)");
+        Message.line(source, "§7Chu kỳ thu: §f" + taxes.incomeTaxIntervalDays() + " ngày/lần");
+        Message.line(source, "§7Biểu thuế: §f" + describeBrackets(taxes));
+        Message.line(source, "§7Nguồn thu nhập chịu thuế: §f"
+                + (taxes.taxableIncomeSources().isEmpty() ? "chưa bật (chỉ thu trên số dư)"
+                : taxes.taxableIncomeSources()));
+        Message.line(source, "§8• /core tax income interval <ngày> | collect <người chơi> "
+                + "| sources <nguồn>");
+        return 1;
+    }
+
+    private static String describeBrackets(TaxService taxes) {
+        StringBuilder out = new StringBuilder();
+        for (com.rankquest.api.tax.TaxBracket bracket : taxes.incomeBrackets()) {
+            if (out.length() > 0) {
+                out.append(" | ");
+            }
+            out.append(bracket.unbounded() ? "trên" : PointAmount.format(bracket.upTo()))
+                    .append(": ").append(bracket.ratePercent().stripTrailingZeros().toPlainString())
+                    .append('%');
+        }
+        return out.toString();
+    }
+
+    private static int taxIncomeInterval(CommandSourceStack source, int days) {
+        if (!isAdmin(source)) {
+            return Message.noPermission(source);
+        }
+        try {
+            RankQuestAPI.taxes().setIncomeTaxIntervalDays(days, actor(source));
+            audit(source, "core.tax.income.interval", null, "days=" + days);
+            Message.line(source, "§a✔ Chu kỳ TNCN: §f" + days + " ngày/lần");
+            return 1;
+        } catch (RuntimeException e) {
+            Message.line(source, "§c" + e.getMessage());
+            return 0;
+        }
+    }
+
+    private static int taxIncomeSources(CommandSourceStack source, String incomeSource) {
+        if (!isAdmin(source)) {
+            return Message.noPermission(source);
+        }
+        try {
+            java.util.List<String> current = new java.util.ArrayList<>(
+                    RankQuestAPI.taxes().taxableIncomeSources());
+            String normalized = com.rankquest.api.tax.IncomeSource.normalize(incomeSource);
+            if (current.contains(normalized)) {
+                current.remove(normalized);
+            } else {
+                current.add(normalized);
+            }
+            RankQuestAPI.taxes().setTaxableIncomeSources(current, actor(source));
+            audit(source, "core.tax.income.sources", null, String.join(",", current));
+            Message.line(source, "§a✔ Nguồn chịu TNCN: §f" + current);
+            return 1;
+        } catch (RuntimeException e) {
+            Message.line(source, "§c" + e.getMessage());
+            return 0;
+        }
+    }
+
+    private static int taxIncomeCollect(CommandSourceStack source, String player) {
+        if (!isAdmin(source)) {
+            return Message.noPermission(source);
+        }
+        if (!RankQuestAPI.isServiceReady() || RankQuestAPI.incomeTax() == null) {
+            Message.line(source, "§cDịch vụ TNCN chưa sẵn sàng.");
+            return 0;
+        }
+        String target = NameKey.of(player);
+        RankQuestAPI.incomeTax().assessAsync(target, result -> {
+            audit(source, "core.tax.income.collect", target,
+                    result.collected() ? "OK" : "SKIP");
+            Message.line(source, (result.collected() ? "§a✔ " : "§e• ") + result.message());
+        });
+        return 1;
+    }
+
     // ---------------- economy ----------------
 
     private static int economyInfo(CommandSourceStack source) {
@@ -345,11 +564,13 @@ public final class CoreAdminCommands {
         }
         String value = switch (policy.mode()) {
             case FIXED -> "§ffixed " + PointAmount.format(policy.fixed());
+            case PROGRESSIVE -> "§flũy tiến";
             case PERCENTAGE -> "§f" + policy.rate().stripTrailingZeros().toPlainString() + "%";
         };
-        String limits = "";
+        String limits = policy.minimumAmount().signum() > 0
+                ? " §8[từ " + PointAmount.format(policy.minimumAmount()) + "]" : "";
         if (policy.minTax().signum() > 0 || policy.maxTax().signum() > 0) {
-            limits = " §8[min " + policy.minTax().toPlainString() + ", max "
+            limits += " §8[min " + policy.minTax().toPlainString() + ", max "
                     + policy.maxTax().toPlainString() + "]";
         }
         return value + " §7(" + policy.side().name().toLowerCase(java.util.Locale.ROOT)

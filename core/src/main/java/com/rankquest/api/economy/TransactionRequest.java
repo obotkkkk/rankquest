@@ -26,6 +26,8 @@ public final class TransactionRequest {
     private final String idempotencyKey;
     private final String actor;
     private final Map<String, String> metadata;
+    /** Thue da tinh san boi TaxService (dung cho thue dinh ky, khong tinh lai). */
+    private final BigDecimal precomputedTax;
 
     private TransactionRequest(Builder b) {
         this.transactionId = b.transactionId == null || b.transactionId.isBlank()
@@ -41,6 +43,7 @@ public final class TransactionRequest {
         this.idempotencyKey = b.idempotencyKey;
         this.actor = b.actor;
         this.metadata = Map.copyOf(b.metadata);
+        this.precomputedTax = b.precomputedTax;
     }
 
     public static Builder builder() {
@@ -95,6 +98,14 @@ public final class TransactionRequest {
         return metadata;
     }
 
+    /**
+     * Thue da duoc TaxService tinh truoc (vd TNCN dinh ky). Khi co gia tri nay,
+     * TransactionManager khong tinh lai thue nhung van phan bo + ghi ledger day du.
+     */
+    public BigDecimal precomputedTax() {
+        return precomputedTax;
+    }
+
     public boolean systemMint() {
         return source == null;
     }
@@ -115,6 +126,7 @@ public final class TransactionRequest {
         private String reason = "";
         private String idempotencyKey;
         private String actor = "system";
+        private BigDecimal precomputedTax;
         private final Map<String, String> metadata = new LinkedHashMap<>();
 
         public Builder transactionId(String id) {
@@ -182,6 +194,16 @@ public final class TransactionRequest {
             return this;
         }
 
+        /**
+         * Thue da tinh san boi TaxService (vd TNCN dinh ky tren so du). Khong duoc dua
+         * gia tri nay tu client; chi Core/command server dung.
+         */
+        public Builder precomputedTax(BigDecimal value) {
+            this.precomputedTax = value == null ? null
+                    : (value.signum() < 0 ? BigDecimal.ZERO : value);
+            return this;
+        }
+
         public Builder meta(String key, String value) {
             if (key != null && !key.isBlank() && value != null) {
                 metadata.put(key, value);
@@ -191,6 +213,12 @@ public final class TransactionRequest {
 
         public TransactionRequest build() {
             Objects.requireNonNull(amount, "amount");
+            if (amount.signum() < 0) {
+                throw new IllegalArgumentException("so tien khong duoc am");
+            }
+            if (amount.signum() == 0 && (precomputedTax == null || precomputedTax.signum() <= 0)) {
+                throw new IllegalArgumentException("so tien giao dich phai lon hon 0");
+            }
             if (source == null && target == null) {
                 throw new IllegalArgumentException("giao dich phai co it nhat mot ben nhan hoac gui");
             }

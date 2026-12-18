@@ -226,15 +226,50 @@ public final class CoreCommands {
             return 1;
         }
 
+        // Mọi giao dịch Point đi qua TransactionService: thuế /pay (0,5% từ 500.000)
+        // do TaxService tính, không tự trừ ở đây.
+        if (RankQuestAPI.isServiceReady()) {
+            com.rankquest.api.economy.TransactionRequest request =
+                    com.rankquest.api.economy.TransactionRequest.builder()
+                            .from(com.rankquest.api.economy.AccountRef.playerWallet(sender))
+                            .to(com.rankquest.api.economy.AccountRef.playerWallet(target))
+                            .amount(amount)
+                            .type(com.rankquest.api.economy.TransactionType.TRANSFER)
+                            .taxCategory(com.rankquest.api.tax.TaxCategory.TRANSFER_TAX)
+                            .reason("player.pay")
+                            .idempotencyKey("pay:" + NameKey.of(sender) + ":" + NameKey.of(target)
+                                    + ":" + java.util.UUID.randomUUID())
+                            .actor(sender)
+                            .meta("income_source", com.rankquest.api.tax.IncomeSource.PLAYER_PAY)
+                            .build();
+            RankQuestAPI.transactions().executeAsync(request, result -> {
+                if (result.ok()) {
+                    String message = "§aĐã chuyển §e" + PointAmount.format(amount)
+                            + " Point §a cho §e" + target;
+                    if (result.taxCharged()) {
+                        message += " §7(thuế §c" + PointAmount.format(result.taxAmount())
+                                + " Point§7, tổng trừ §e"
+                                + PointAmount.format(result.paidBySource()) + " Point§7)";
+                    }
+                    Message.line(source, message + "§a. Số dư của bạn: §e"
+                            + PointAmount.format(result.sourceAfter()));
+                    var receiver = server == null ? null
+                            : server.getPlayerList().getPlayerByName(target);
+                    if (receiver != null) {
+                        receiver.sendSystemMessage(Component.literal("§aBạn nhận được §e"
+                                + PointAmount.format(result.receivedByTarget())
+                                + " Point §atừ §e" + sender + "§a."));
+                    }
+                } else {
+                    Message.line(source, "§cKhông chuyển được: §7" + result.error());
+                }
+            });
+            return 1;
+        }
         RankQuestAPI.economy().transferDecimalAsync(sender, target, amount, "player.pay", sender, result -> {
             if (result.ok()) {
                 Message.line(source, "§aĐã chuyển §e" + PointAmount.format(amount) + " Point §a cho §e" + target
                         + "§a. Số dư của bạn: §e" + PointAmount.format(result.balance()));
-                var receiver = server == null ? null : server.getPlayerList().getPlayerByName(target);
-                if (receiver != null) {
-                    receiver.sendSystemMessage(Component.literal("§aBạn nhận được §e" + PointAmount.format(amount)
-                            + " Point §atừ §e" + sender + "§a."));
-                }
             } else {
                 Message.line(source, "§cKhông chuyển được: §7" + result.error());
             }

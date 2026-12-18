@@ -61,6 +61,7 @@ class SimulationFourCombosTest {
 
     private static Result simulate(boolean renderer, boolean exposeSeed) throws Exception {
         TaiXiuConfig config = new TaiXiuConfig();
+        config.rules.taxPercent = 5; // cong legacy (Core TaxService thay o prod)
         config.session.durationSeconds = 60;
         config.session.lockBeforeEndSeconds = 5;
         config.fairness.exposeSeed = exposeSeed;

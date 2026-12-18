@@ -383,6 +383,7 @@ class TaiXiuEngineTest {
 
     private static TaiXiuConfig shortConfig(boolean autoStart) {
         TaiXiuConfig config = new TaiXiuConfig();
+        config.rules.taxPercent = 5; // cong legacy (Core TaxService thay o prod)
         config.session.durationSeconds = 10;
         config.session.lockBeforeEndSeconds = 1;
         config.session.autoStart = autoStart;

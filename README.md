@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.9.0**. Each artifact has its own GitHub
+The current source version is **1.10.0**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
@@ -57,8 +57,16 @@ Shop commands:
 
 Core service commands (admin, module `rankquest-core`):
 
-- `/core tax info|reload|enable|disable|set|increase|decrease|reset|exemption add|remove` -
-  xem và chỉnh thuế giao dịch lúc chạy (mặc định: mua 3%, bán 1%, chuyển Point 2%, đấu giá 5%).
+- `/thue` - GUI thuế TNCN: mỗi ô là một lần thu, lore có ngày thu, số thuế và số dư còn lại.
+- `/tax info|tuan|thang|lichsu` - thuế đã nộp theo từng loại, tổng gốc, Pet giảm, thực nộp,
+  phần vào ServerBank và phần đã burn.
+- `/core tax info|reload|enable|disable|set|increase|decrease|reset|exemption add|remove|minimum`
+  - xem và chỉnh thuế giao dịch lúc chạy. Mặc định mới: Shop mua/bán **0,5%**, Tài Xỉu **0,5%
+  trên lợi nhuận ròng**, `/pay` **0,5% từ 500.000**, vé số 0,5%, đấu giá 5% (phí dịch vụ).
+- `/core tax routing <quỹ server %> <burn %>` - phân bổ thuế thực thu (mặc định 70/30).
+- `/core tax modifier on|off|limit <phần trăm>` - bật/tắt và chặn trần giảm thuế bằng Pet (mặc định 50%).
+- `/core tax income interval <ngày>|collect <người chơi>|sources <nguồn>` - chu kỳ TNCN trên số dư
+  (mặc định 3 ngày/lần, thu khi người chơi vào server), ép thu và cấu hình nguồn thu nhập chịu thuế.
 - `/core economy info|balance <tên>|transactions [số dòng]` - quỹ server, quỹ thuế, số dư và
   lịch sử giao dịch tập trung (`core_transactions`).
 - Thuế/giá mặc định nằm ở `config/rankquest/tax.json` + `config/rankquest/pets.json`;

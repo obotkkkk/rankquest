@@ -149,9 +149,11 @@ class ShopTaxIntegrationTest {
                 .build());
         assertTrue(buy.ok(), buy.error());
         assertEquals(0, new BigDecimal("3615.68").compareTo(economy.balanceDecimalSync("jok")));
-        assertEquals(0, new BigDecimal("40.32").compareTo(
-                RankQuestAPI.economyService().getBalance(
-                        com.rankquest.api.economy.AccountRef.taxTreasury())));
+        // Routing 70/30: quy server nhan 70% thue, phan con lai burn.
+        assertEquals(0, new BigDecimal("28.22").compareTo(buy.taxServerBank()));
+        assertEquals(0, new BigDecimal("12.10").compareTo(buy.taxBurn()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(RankQuestAPI.economyService().getBalance(
+                com.rankquest.api.economy.AccountRef.taxTreasury())));
 
         var sell = core.transactions().execute(com.rankquest.api.economy.TransactionRequest.builder()
                 .to(com.rankquest.api.economy.AccountRef.playerWallet("jok"))
@@ -164,9 +166,8 @@ class ShopTaxIntegrationTest {
                 .build());
         assertTrue(sell.ok(), sell.error());
         assertEquals(0, new BigDecimal("4902.68").compareTo(economy.balanceDecimalSync("jok")));
-        assertEquals(0, new BigDecimal("53.32").compareTo(
-                RankQuestAPI.economyService().getBalance(
-                        com.rankquest.api.economy.AccountRef.taxTreasury())));
+        assertEquals(0, new BigDecimal("9.10").compareTo(sell.taxServerBank()));
+        assertEquals(0, new BigDecimal("3.90").compareTo(sell.taxBurn()));
     }
 
     @Test

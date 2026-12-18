@@ -56,6 +56,8 @@ public final class TaiXiuModule implements ModInitializer {
                 webhookConfigStore::current, new JdkHttpSender());
         engine = new TaiXiuEngine(repository, points, configStore::current, payloads,
                 notifier, display, System::currentTimeMillis, new SecureRandom());
+        // Thuế Tài Xỉu do Core TaxService tính (0,5% trên lợi nhuận ròng) + ghi sổ cái.
+        engine.setTaxPort(new CoreTaxPort());
         betService = new BetService(repository, points, configStore::current,
                 name -> RankQuestAPI.permissions().canParticipate(name),
                 notifier, display, System::currentTimeMillis,

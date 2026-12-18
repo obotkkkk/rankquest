@@ -34,7 +34,28 @@ public final class ShopPayments {
     /** Ket qua mot giao dich shop (da gom thue). */
     public record ShopResult(boolean ok, boolean legacy, String error, String transactionId,
                              BigDecimal baseAmount, BigDecimal taxAmount,
-                             BigDecimal paidByBuyer, BigDecimal receivedBySeller) {
+                             BigDecimal paidByBuyer, BigDecimal receivedBySeller,
+                             BigDecimal taxReduction, java.util.List<String> taxModifiers) {
+
+        public ShopResult {
+            taxReduction = taxReduction == null ? BigDecimal.ZERO : taxReduction;
+            taxModifiers = taxModifiers == null ? java.util.List.of()
+                    : java.util.List.copyOf(taxModifiers);
+        }
+
+        /** Tuong thich nguoc: ket qua khong co thong tin Pet. */
+        public ShopResult(boolean ok, boolean legacy, String error, String transactionId,
+                          BigDecimal baseAmount, BigDecimal taxAmount, BigDecimal paidByBuyer,
+                          BigDecimal receivedBySeller) {
+            this(ok, legacy, error, transactionId, baseAmount, taxAmount, paidByBuyer,
+                    receivedBySeller, BigDecimal.ZERO, java.util.List.of());
+        }
+
+        /** Co Pet/Modifier giam thue hay khong. */
+        public boolean taxReduced() {
+            return taxReduction.signum() > 0;
+        }
+
         static ShopResult fail(String error) {
             return new ShopResult(false, false, error, null, BigDecimal.ZERO, BigDecimal.ZERO,
                     BigDecimal.ZERO, BigDecimal.ZERO);
@@ -97,7 +118,8 @@ public final class ShopPayments {
                     }
                     callback.accept(new ShopResult(true, false, null, result.transactionId(),
                             baseAmount, result.taxAmount(), result.paidBySource(),
-                            result.receivedByTarget()));
+                            result.receivedByTarget(), result.taxReduction(),
+                            result.modifierSources()));
                 });
             });
         });
@@ -172,7 +194,8 @@ public final class ShopPayments {
                     RankQuestAPI.events().post(new CoreEvents.ShopSellEvent(name, itemLabel,
                             quantity, baseAmount, result.taxAmount(), result.transactionId()));
                     callback.accept(new ShopResult(true, false, null, result.transactionId(),
-                            baseAmount, result.taxAmount(), BigDecimal.ZERO, net));
+                            baseAmount, result.taxAmount(), BigDecimal.ZERO, net,
+                            result.taxReduction(), result.modifierSources()));
                 });
             });
         });

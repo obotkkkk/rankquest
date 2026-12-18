@@ -51,6 +51,11 @@ public interface PetService {
     /** Pet dang active (toi da 1 moi nguoi choi). */
     Optional<Pet> getActivePet(UUID ownerUuid);
 
+    /** Id pet dang duoc kich hoat (null neu khong co) - dung cho TaxService/Pet modifier. */
+    default String activePetIdOf(UUID ownerUuid) {
+        return getActivePet(ownerUuid).map(Pet::petId).orElse(null);
+    }
+
     boolean removePet(UUID ownerUuid, String petId);
 
     /** Dat pet active; pet khac cua cung chu se bi tat. */

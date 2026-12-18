@@ -20,19 +20,23 @@ public final class TransactionStore {
         this.db = db;
     }
 
-    /** Ghi mot dong giao dich day du (so du truoc/sau) - CHI thread DB. */
+    /** Ghi mot dong giao dich day du (so du truoc/sau + thue chi tiet) - CHI thread DB. */
     public void insertFull(Connection conn, String id, String type, String taxCategory, String reason,
                            String sourceAccount, String targetAccount, BigDecimal amount,
                            BigDecimal tax, BigDecimal finalAmount, BigDecimal sourceBefore,
                            BigDecimal sourceAfter, BigDecimal targetBefore, BigDecimal targetAfter,
                            String currency, String idempotencyKey, String actor, String metadata,
-                           long createdAt) throws SQLException {
+                           long createdAt, BigDecimal taxOriginal, BigDecimal taxReduction,
+                           BigDecimal taxBank, BigDecimal taxBurn, List<String> taxModifiers,
+                           String incomeSource) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO core_transactions(id, type, tax_category, reason, source_account, "
                         + "target_account, amount_decimal, tax_decimal, final_amount_decimal, "
                         + "source_before_decimal, source_after_decimal, target_before_decimal, "
-                        + "target_after_decimal, currency, idempotency_key, actor, metadata, created_at) "
-                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+                        + "target_after_decimal, currency, idempotency_key, actor, metadata, created_at, "
+                        + "tax_original_decimal, tax_reduction_decimal, tax_bank_decimal, "
+                        + "tax_burn_decimal, tax_modifiers, income_source) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
             ps.setString(1, id);
             ps.setString(2, type);
             ps.setString(3, taxCategory);
@@ -51,8 +55,35 @@ public final class TransactionStore {
             ps.setString(16, actor);
             ps.setString(17, metadata);
             ps.setLong(18, createdAt);
+            ps.setString(19, plain(taxOriginal));
+            ps.setString(20, plain(taxReduction));
+            ps.setString(21, plain(taxBank));
+            ps.setString(22, plain(taxBurn));
+            ps.setString(23, join(taxModifiers));
+            ps.setString(24, incomeSource);
             ps.executeUpdate();
         }
+    }
+
+    /** Tuong thich nguoc: khong co thong tin Pet/routing. */
+    public void insertFull(Connection conn, String id, String type, String taxCategory, String reason,
+                           String sourceAccount, String targetAccount, BigDecimal amount,
+                           BigDecimal tax, BigDecimal finalAmount, BigDecimal sourceBefore,
+                           BigDecimal sourceAfter, BigDecimal targetBefore, BigDecimal targetAfter,
+                           String currency, String idempotencyKey, String actor, String metadata,
+                           long createdAt) throws SQLException {
+        insertFull(conn, id, type, taxCategory, reason, sourceAccount, targetAccount, amount, tax,
+                finalAmount, sourceBefore, sourceAfter, targetBefore, targetAfter, currency,
+                idempotencyKey, actor, metadata, createdAt, tax, BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, List.of(), null);
+    }
+
+    private static String plain(BigDecimal value) {
+        return value == null ? null : value.toPlainString();
+    }
+
+    private static String join(List<String> values) {
+        return values == null || values.isEmpty() ? null : String.join("\u0001", values);
     }
 
     /** Tim ban ghi theo idempotency key - CHI thread DB. */
@@ -120,6 +151,39 @@ public final class TransactionStore {
             ps.setString(7, exemptionReason);
             ps.setString(8, accountKey);
             ps.setLong(9, createdAt);
+            ps.executeUpdate();
+        }
+    }
+
+    /** Ghi lich su thue day du (co Pet + phan bo) - CHI thread DB. */
+    public void insertTaxDetailed(Connection conn, String transactionId, String category,
+                                  String playerName, String incomeSource, BigDecimal baseAmount,
+                                  BigDecimal rate, BigDecimal originalTax, BigDecimal reduction,
+                                  BigDecimal finalTax, boolean exempt, String exemptionReason,
+                                  BigDecimal serverBank, BigDecimal burn, List<String> modifiers,
+                                  String accountKey, long createdAt) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO core_tax_history(transaction_id, category, base_amount_decimal, rate, "
+                        + "tax_amount_decimal, exempt, exemption_reason, account_key, created_at, "
+                        + "original_tax_decimal, reduction_decimal, bank_decimal, burn_decimal, "
+                        + "modifier_sources, income_source, player_name) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+            ps.setString(1, transactionId);
+            ps.setString(2, category);
+            ps.setString(3, baseAmount.toPlainString());
+            ps.setString(4, rate.toPlainString());
+            ps.setString(5, finalTax.toPlainString());
+            ps.setInt(6, exempt ? 1 : 0);
+            ps.setString(7, exemptionReason);
+            ps.setString(8, accountKey);
+            ps.setLong(9, createdAt);
+            ps.setString(10, originalTax.toPlainString());
+            ps.setString(11, reduction.toPlainString());
+            ps.setString(12, serverBank.toPlainString());
+            ps.setString(13, burn.toPlainString());
+            ps.setString(14, join(modifiers));
+            ps.setString(15, incomeSource);
+            ps.setString(16, playerName);
             ps.executeUpdate();
         }
     }

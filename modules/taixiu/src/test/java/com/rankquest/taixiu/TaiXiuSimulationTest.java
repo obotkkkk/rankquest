@@ -18,6 +18,7 @@ class TaiXiuSimulationTest {
     void simulatesOneHundredThousandSessionsWithConservedPointsAndExpectedHouseEdge() {
         Random random = new Random(0x52414E4B51554553L);
         TaiXiuConfig config = new TaiXiuConfig();
+        config.rules.taxPercent = 5; // cong legacy (Core TaxService thay o prod)
         long bank = 10_000_000_000L;
         long initialBank = bank;
         Map<String, Long> balances = new HashMap<>();

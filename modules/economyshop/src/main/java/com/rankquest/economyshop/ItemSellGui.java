@@ -333,7 +333,12 @@ public final class ItemSellGui {
                                     + PointAmount.format(result.receivedBySeller()) + " Point";
                             if (result.taxAmount().signum() > 0) {
                                 message = message + " §7(đã trừ thuế §c"
-                                        + PointAmount.format(result.taxAmount()) + " Point§7)";
+                                        + PointAmount.format(result.taxAmount()) + " Point§7";
+                                if (result.taxReduced()) {
+                                    message = message + "§7, Pet giảm §a"
+                                            + PointAmount.format(result.taxReduction()) + " Point§7";
+                                }
+                                message = message + ")";
                             }
                             player.sendSystemMessage(Component.literal(message));
                         } finally {

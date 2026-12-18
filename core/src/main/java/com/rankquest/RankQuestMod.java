@@ -6,6 +6,7 @@ import com.rankquest.api.event.EventBus;
 import com.rankquest.command.CommandRegistry;
 import com.rankquest.command.CoreAdminCommands;
 import com.rankquest.command.CoreCommands;
+import com.rankquest.command.TaxCommands;
 import com.rankquest.config.ConfigManager;
 import com.rankquest.db.DatabaseManager;
 import com.rankquest.economy.DefaultEconomyService;
@@ -25,6 +26,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,6 +60,7 @@ public final class RankQuestMod implements ModInitializer {
     private PlayerManager players;
     private CorePetService pets;
     private StorageManager storage;
+    private com.rankquest.tax.IncomeTaxService incomeTax;
 
     public RankQuestMod() {
         var configDir = FabricLoader.getInstance().getConfigDir().resolve("rankquest");
@@ -122,7 +125,21 @@ public final class RankQuestMod implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             CoreCommands.register(dispatcher);
             CoreAdminCommands.register();
+            TaxCommands.register();
             CommandRegistry.install(dispatcher);
+        });
+
+        // Thue TNCN dinh ky: thu mot lan moi 3 ngay, kiem tra khi nguoi choi vao server.
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            if (incomeTax == null) {
+                return;
+            }
+            try {
+                incomeTax.onJoin(handler.getPlayer());
+            } catch (Throwable t) {
+                LOGGER.warn("[RankQuest] khong thu duoc TNCN khi {} vao server: {}",
+                        handler.getPlayer().getName().getString(), t.toString());
+            }
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -156,9 +173,14 @@ public final class RankQuestMod implements ModInitializer {
         players = new PlayerManager(database);
         pets = new CorePetService(database, eventBus, scheduler, PetConfig.load());
         storage = new StorageManager(database);
+        incomeTax = new com.rankquest.tax.IncomeTaxService(database, economy, taxes, eventBus,
+                transactions);
 
         RankQuestAPI.initServices(eventBus, modules, taxes, transactions, economyService,
-                players, pets, storage, scheduler);
+                players, pets, storage, scheduler, incomeTax);
+        // Cho phep TaxService goi nguoc ten -> UUID (khi tinh mang) va kiem tra pet active.
+        taxes.setPlayerIdResolver(players::uuidOf);
+        taxes.modifierManager().setActivePetResolver(uuid -> pets.activePetIdOf(uuid));
 
         // Module rank (hoac module khac) co the goi taxes.setPermissionResolver(...)
         // de cap node quyen mien thue; mac dinh chi danh sach players trong config/DB

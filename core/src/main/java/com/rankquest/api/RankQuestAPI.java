@@ -64,6 +64,7 @@ public final class RankQuestAPI {
     private static com.rankquest.api.pet.PetService pets;
     private static com.rankquest.api.storage.StorageService storage;
     private static com.rankquest.api.scheduler.SchedulerService scheduler;
+    private static com.rankquest.tax.IncomeTaxService incomeTax;
     private static volatile MinecraftServer server;
     private static java.util.function.Function<String, Perks> perkProvider;
     /** Module rank dang ky: tra ve dong "prefix (rank_id)" cua rank dang dung, null neu chua co. */
@@ -110,6 +111,31 @@ public final class RankQuestAPI {
         pets = petService;
         storage = storageService;
         scheduler = schedulerService;
+    }
+
+    /** Khoi tao kem dich vu thue TNCN dinh ky (Core wire sau khi co TransactionService). */
+    public static void initServices(com.rankquest.api.event.EventBus eventBus,
+                                    com.rankquest.api.module.ModuleService moduleService,
+                                    com.rankquest.api.tax.TaxService taxService,
+                                    com.rankquest.api.economy.TransactionService transactionService,
+                                    com.rankquest.api.economy.EconomyService economyFacade,
+                                    com.rankquest.api.player.PlayerService playerService,
+                                    com.rankquest.api.pet.PetService petService,
+                                    com.rankquest.api.storage.StorageService storageService,
+                                    com.rankquest.api.scheduler.SchedulerService schedulerService,
+                                    com.rankquest.tax.IncomeTaxService incomeTaxService) {
+        initServices(eventBus, moduleService, taxService, transactionService, economyFacade,
+                playerService, petService, storageService, schedulerService);
+        incomeTax = incomeTaxService;
+    }
+
+    /** Dich vu thue TNCN dinh ky (3 ngay/lan tren so du). */
+    public static com.rankquest.tax.IncomeTaxService incomeTax() {
+        return incomeTax;
+    }
+
+    public static void initIncomeTax(com.rankquest.tax.IncomeTaxService service) {
+        incomeTax = service;
     }
 
     public static void setServer(MinecraftServer mcServer) {
@@ -213,6 +239,12 @@ public final class RankQuestAPI {
     /** Cac service moi da duoc Core dang ky chua (dung cho module can API v3). */
     public static boolean isServiceReady() {
         return events != null && taxes != null && transactions != null && economyService != null;
+    }
+
+    /** Ban day du cua TaxService (co them routing/modifier/TNCN) neu Core dang chay. */
+    public static com.rankquest.tax.TaxManager taxManager() {
+        require();
+        return taxes instanceof com.rankquest.tax.TaxManager manager ? manager : null;
     }
 
     public static com.rankquest.api.event.EventBus events() {

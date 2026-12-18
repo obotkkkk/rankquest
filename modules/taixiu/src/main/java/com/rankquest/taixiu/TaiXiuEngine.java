@@ -84,6 +84,8 @@ public final class TaiXiuEngine {
     /** Ket qua da chot luc mo phien: dung lai dung xuc xac nay khi dong phien. */
     private long predeterminedSessionId = -1L;
     private ProvablyFair.Dice predeterminedDice;
+    /** Cong tinh thue: null = dung cong legacy theo config (test thuan Java). */
+    private TaxPort taxPort;
 
     public TaiXiuEngine(TaiXiuRepository repository, PointLedger points,
                         Supplier<TaiXiuConfig> configSupplier,
@@ -97,6 +99,16 @@ public final class TaiXiuEngine {
         this.display = Objects.requireNonNull(display);
         this.clock = Objects.requireNonNull(clock);
         this.secureRandom = Objects.requireNonNull(secureRandom);
+    }
+
+    /** Doi cong tinh thue (Core TaxService khi chay that, config khi test). */
+    public void setTaxPort(TaxPort port) {
+        this.taxPort = port;
+    }
+
+    private TaxPort taxPort() {
+        TaxPort port = this.taxPort;
+        return port == null ? TaxPort.legacy(currentConfig()) : port;
     }
 
     public AdvanceResult advance() throws Exception {
@@ -451,8 +463,13 @@ public final class TaiXiuEngine {
             for (TaiXiuRepository.BetRecord bet : active) {
                 boolean won = dice.outcome() != ProvablyFair.Outcome.SPECIAL
                         && bet.side().equals(dice.outcome().name());
-                long payout = won ? payout(bet.amount(), config, bet.playerName()) : 0L;
-                long tax = won ? tax(bet.amount(), config, bet.playerName()) : 0L;
+                long gross = Math.multiplyExact(bet.amount(), 2L);
+                long tax = won ? Math.max(0L, taxPort().taxOnWin(bet.amount(), gross,
+                        bet.playerName())) : 0L;
+                if (tax > gross) {
+                    tax = gross;
+                }
+                long payout = won ? gross - tax : 0L;
                 if (!repository.resolveActiveBet(session.id(), bet.playerName(), won, payout, tax)) {
                     throw new SQLException("Could not resolve active bet");
                 }
@@ -484,6 +501,14 @@ public final class TaiXiuEngine {
                     }
                     return null;
                 });
+                // Ghi nhan thue vao so cai Core (neu co) - chi tren phan loi nhuan rong.
+                try {
+                    taxPort().collect(session.id(), bet.playerName(), bet.amount(),
+                            Math.multiplyExact(bet.amount(), 2L), bet.tax());
+                } catch (RuntimeException e) {
+                    LOGGER.warn("[RankQuest] Tai Xiu khong ghi duoc thue vao so cai: {}",
+                            e.toString());
+                }
             } catch (Exception e) {
                 LOGGER.warn("[RankQuest] Tai Xiu payout will retry during next advance");
             }

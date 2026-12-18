@@ -21,6 +21,12 @@ public final class TransactionType {
     public static final String DEPOSIT = "deposit";
     public static final String WITHDRAW = "withdraw";
     public static final String PET = "pet";
+    /** Thu thue (vd TNCN dinh ky tren so du). */
+    public static final String TAX_INCOME = "tax_income";
+    /** Thu thue giao dich (mua/ban/chuyen). */
+    public static final String TAX_TRANSACTION = "tax_transaction";
+    /** Phat / phi dich vu (khong phai thue). */
+    public static final String FEE = "fee";
     public static final String CUSTOM = "custom";
 
     private static final Set<String> EXTRA = ConcurrentHashMap.newKeySet();
