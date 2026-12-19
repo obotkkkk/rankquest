@@ -155,7 +155,8 @@ public final class GpOwnership {
         var pets = RankQuestAPI.pets();
         String coreTypeId = "gp_" + def.typeId();
         String petId = null;
-        // Đã sở hữu pet này -> chỉ cần active lại (chống tạo pet trùng khi spam)
+        // Đã sở hữu pet này -> chỉ cần active lại (chống tạo pet trùng khi spam).
+        // Đọc TRỰC TIẾP DB (các hàm sync chạy nội tuyến khi đang trên thread DB) - truth.
         for (Pet pet : pets.getPlayerPets(playerId)) {
             if (pet.typeId().equals(coreTypeId)) {
                 petId = pet.petId();
@@ -172,27 +173,10 @@ public final class GpOwnership {
         boolean ok = pets.setActivePet(playerId, petId);
         if (ok) {
             pets.updatePetData(playerId, petId, EQUIP_FLAG, "1");
-            // Cập nhật cache ĐỒNG BỘ ngay (không chờ refresh async) - tick nhìn thấy
-            // trang bị ngay, không sinh pet trùng/kẹt trạng thái cũ
-            cacheActivePet(playerId, petId, "1");
-            refresh(playerId);
+            // Cache đồng bộ theo DB-truth (đọc lại từ DB, không đoán từ cache cũ)
+            refreshActiveFromDb(playerId);
         }
         return ok;
-    }
-
-    /** Đổi cờ equipped trong cache ngay lập tức (bản ghi Pet bất biến -> dựng lại). */
-    private static void cacheActivePet(UUID playerId, String petId, String equippedFlag) {
-        Pet cached = ACTIVE_PET.getOrDefault(String.valueOf(playerId), Optional.empty()).orElse(null);
-        if (cached == null || !cached.petId().equals(petId)) {
-            return;
-        }
-        java.util.Map<String, String> metadata = new java.util.LinkedHashMap<>(cached.metadata());
-        metadata.put(EQUIP_FLAG, equippedFlag);
-        Pet updated = new Pet(cached.petId(), cached.ownerUuid(), cached.ownerName(),
-                cached.typeId(), cached.level(), cached.experience(), cached.rarity(),
-                true, cached.attributes(), cached.abilities(), metadata,
-                cached.createdAt(), System.currentTimeMillis());
-        ACTIVE_PET.put(String.valueOf(playerId), Optional.of(updated));
     }
 
     /** Tháo pet active (cờ equipped = 0; Core vẫn giữ active - tax provider đọc cờ này). */
@@ -200,18 +184,26 @@ public final class GpOwnership {
         if (!RankQuestAPI.isServiceReady()) {
             return false;
         }
-        Pet active = activePet(playerId);
+        var pets = RankQuestAPI.pets();
+        // Đọc DB-truth (trên thread DB thì chạy nội tuyến) - không phụ thuộc cache có thể
+        // trễ/rỗng: sửa bug "tháo pet không mất"
+        Pet active = pets.getActivePet(playerId).orElse(null);
         if (active == null) {
             return false;
         }
-        boolean ok = RankQuestAPI.pets().updatePetData(playerId, active.petId(), EQUIP_FLAG, "0");
+        boolean ok = pets.updatePetData(playerId, active.petId(), EQUIP_FLAG, "0");
         if (ok) {
-            // Cập nhật cache ĐỒNG BỘ: tick thấy def == null ngay -> KHÔNG respawn pet
-            // cạnh người chơi sau khi tháo (bug "tháo xong pet lại spawn cạnh t")
-            cacheActivePet(playerId, active.petId(), "0");
-            refresh(playerId);
+            // Cache đồng bộ theo DB-truth ngay: tick thấy def == null -> KHÔNG respawn
+            refreshActiveFromDb(playerId);
         }
         return ok;
+    }
+
+    /** Đọc lại pet active từ DB (chạy trên thread DB) và ghi vào cache. */
+    private static void refreshActiveFromDb(UUID playerId) {
+        var pets = RankQuestAPI.pets();
+        Optional<Pet> active = pets.getActivePet(playerId);
+        ACTIVE_PET.put(String.valueOf(playerId), active);
     }
 
     /** Dọn cache khi người chơi thoát (tránh giữ RAM vô ích). */

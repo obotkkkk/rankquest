@@ -60,6 +60,10 @@ public final class GachaPet implements ModInitializer {
                     if (handler.player.hasDisconnected()) {
                         return;
                     }
+                    // Không sinh pet nếu chủ đang bật Ẩn Pet (trạng thái lưu theo UUID)
+                    if (!GpVisibilitySettings.isVisible(handler.player.getUUID())) {
+                        return;
+                    }
                     GpPetRegistry.PetDef def = GpOwnership.equippedPetDef(handler.player.getUUID());
                     if (def != null) {
                         GpPetController.spawn(handler.player, def);

@@ -80,12 +80,17 @@ public final class PetInventoryGui {
             }
             boolean nowVisible = GpVisibilitySettings.isVisible(p.getUUID());
             boolean newVisible = !nowVisible;
-            // 1. Đổi trạng thái (cache cập nhật ngay) + áp dụng hiển thị NGAY (packet)
-            GpVisibilitySettings.setVisible(p.getUUID(), newVisible);
-            GpPetController.applyVisibilityNow(p.getUUID());
-            // 2. Cập nhật icon/tên/lore NGAY trong GUI đang mở - không cần đóng/mở lại
+            if (newVisible) {
+                // HIỆN: bỏ cờ ẩn + sinh lại đúng pet đang trang bị (kèm trang bị config)
+                GpPetController.showPet(p.getUUID());
+            } else {
+                // ẨN: thu hồi entity CHỈ phần hình ảnh - buff/dữ liệu giữ nguyên,
+                // không unequip, không xóa pet (cơ chế chắc chắn, không phụ thuộc mixin)
+                GpPetController.hidePet(p.getUUID());
+            }
+            // Cập nhật icon/tên/lore NGAY trong GUI đang mở - không cần đóng/mở lại
             container.setItem(6, visibilityButton(newVisible));
-            // 3. Thông báo xác nhận
+            // Thông báo xác nhận
             p.sendSystemMessage(Component.literal(newVisible
                     ? "§a🐾 Đã hiện lại Pet - buff và hiệu ứng vẫn hoạt động bình thường."
                     : "§7🐾 Đã ẩn Pet khỏi tầm nhìn của bạn - buff và hiệu ứng vẫn hoạt động."));

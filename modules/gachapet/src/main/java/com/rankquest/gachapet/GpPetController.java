@@ -71,6 +71,8 @@ public final class GpPetController {
         /** Vị trí chủ lần trước - để biết chủ có DI CHUYỂN không (xoay camera không tính). */
         double lastOwnerX = Double.NaN;
         double lastOwnerZ = Double.NaN;
+        /** Pet biết bay (config flyingMobs) - bay lượn, không đi bộ dưới đất. */
+        boolean flying;
 
         PetRef(Entity entity, ServerLevel level) {
             this.entity = new WeakReference<>(entity);
@@ -138,7 +140,11 @@ public final class GpPetController {
             ENTITY_OWNER.put(mob.getUUID(), player.getUUID());
             // Trang bị hiển thị trên mô hình pet (config JSON, không đổi hitbox/AI/UUID)
             GpPetEquipment.apply(mob, def);
-            ACTIVE.put(player.getUUID(), new PetRef(mob, level));
+            PetRef ref = new PetRef(mob, level);
+            // Pet biết bay (bee, parrot, allay, ghast...) -> bay lượn, không đi bộ dưới đất
+            ref.flying = isFlyingMob(def.mobEntityType());
+            mob.setNoGravity(ref.flying);
+            ACTIVE.put(player.getUUID(), ref);
         } catch (Exception e) {
             LOGGER.warn("[GachaPet] không sinh được pet {}: {}", def.typeId(), e.toString());
         }
@@ -157,59 +163,33 @@ public final class GpPetController {
     }
 
     /**
-     * Pet này có nên ẩn với viewer không? (chỉ ẩn với CHÍNH CHỦ khi chủ bật "Ẩn Pet").
-     * Gọi từ mixin tracking mỗi tick cho mỗi entity/player - phải RẤT NHẸ: chỉ tra map + cache.
+     * NÚT ẨN PET (chỉ hình ảnh): thu hồi entity + đánh dấu ẩn (theo UUID, lưu DB).
+     * Buff/attribute/dữ liệu pet GIỮ NGUYÊN - đây chỉ là phần hiển thị. Không xóa dữ liệu,
+     * không unequip: bấm Hiện Pet sẽ sinh lại đúng pet đang trang bị (kèm trang bị config).
+     *
+     * <p>Cơ chế này KHÔNG phụ thuộc mixin/packet (mixin tracking bị xung đột bởi các mod
+     * tối ưu như Lithium trên server thật) -> hoạt động chắc chắn mọi môi trường.</p>
      */
-    public static boolean isHiddenFrom(Entity entity, ServerPlayer viewer) {
-        if (entity == null || viewer == null || !entity.getTags().contains(TAG_PET_ID)) {
-            return false;
-        }
-        UUID owner = ENTITY_OWNER.get(entity.getUUID());
-        return owner != null && owner.equals(viewer.getUUID())
-                && !GpVisibilitySettings.isVisible(owner);
+    public static void hidePet(UUID ownerId) {
+        GpVisibilitySettings.setVisible(ownerId, false);
+        despawn(ownerId); // thu hồi entity - tick sẽ KHÔNG sinh lại khi đang ẩn
+        LOGGER.debug("[GachaPet] pet cua {} da an (chi hien thi).", ownerId);
     }
 
-    /**
-     * Áp dụng trạng thái hiển thị NGAY LẬP TỨC cho chủ (gọi trên server thread khi bấm
-     * nút Ẩn/Hiện trong GUI): ẩn -> bỏ tracking chủ (packet remove); hiện -> pair lại
-     * ngay (vanilla gửi đầy đủ spawn + trang bị). Không dùng khi entity chưa track.
-     */
-    private static volatile boolean MIXIN_AVAILABLE = true;
-
-    public static void applyVisibilityNow(UUID ownerId) {
-        if (ownerId == null || !MIXIN_AVAILABLE) {
-            return;
-        }
-        var server = com.rankquest.api.RankQuestAPI.server();
-        ServerPlayer owner = server == null ? null : server.getPlayerList().getPlayer(ownerId);
-        if (owner == null) {
-            return;
-        }
-        PetRef ref = ACTIVE.get(ownerId);
-        Entity pet = ref == null ? null : ref.get();
-        if (pet == null || !(pet.level() instanceof ServerLevel level)) {
-            return;
-        }
-        try {
-            Object tracker = ((com.rankquest.gachapet.mixin.ChunkMapEntityMapAccessor)
-                    level.getChunkSource().chunkMap).rankquest$entityMap().get(pet.getId());
-            if (tracker == null) {
-                return; // chưa được track (ngoài tầm nhìn) - mixin sẽ tự xử lý khi vào tầm
+    /** NÚT HIỆN PET: bỏ cờ ẩn + sinh lại đúng pet đang trang bị (nếu có). */
+    public static void showPet(UUID ownerId) {
+        GpVisibilitySettings.setVisible(ownerId, true);
+        GpOwnership.refreshAsync(ownerId, () -> {
+            var server = com.rankquest.api.RankQuestAPI.server();
+            ServerPlayer owner = server == null ? null : server.getPlayerList().getPlayer(ownerId);
+            if (owner == null || owner.hasDisconnected()) {
+                return;
             }
-            if (isHiddenFrom(pet, owner)) {
-                ((com.rankquest.gachapet.mixin.PetTrackingMixin) tracker)
-                        .rankquest$invokeRemovePlayer(owner);
-            } else {
-                ((com.rankquest.gachapet.mixin.PetTrackingMixin) tracker)
-                        .rankquest$invokeUpdatePlayer(owner);
+            GpPetRegistry.PetDef def = GpOwnership.equippedPetDef(ownerId);
+            if (def != null && !ACTIVE.containsKey(ownerId)) {
+                spawn(owner, def);
             }
-        } catch (Exception e) {
-            // Môi trường không tương thích mixin (vd. xung đột mod khác) -> tắt nhánh "áp dụng
-            // ngay", nền tảng còn lại vẫn chạy; thử lại không có ý nghĩa nên ngừng hẳn.
-            MIXIN_AVAILABLE = false;
-            LOGGER.warn("[GachaPet] khong ap dung hien thi pet ngay duoc (mixin khong kha dung - "
-                    + "tinh nang an/hien se giam sau, khong crash): {}", e.toString());
-        }
+        });
     }
 
     /** Tick: bay theo chủ + teleport khi quá xa. Chạy mỗi TICK_PERIOD ticks. */
@@ -300,6 +280,7 @@ public final class GpPetController {
             sweepStrays(server);
         }
         // Người chơi online có pet trang bị nhưng chưa được theo dõi (relog/join) -> sinh lại
+        // (KHÔNG sinh khi chủ đang bật Ẩn Pet - chỉ ẩn hình ảnh)
         respawnMissing(server);
         if (ACTIVE.isEmpty()) {
             return;
@@ -319,6 +300,13 @@ public final class GpPetController {
             if (def == null) {
                 // Đã tháo pet: gỡ buff do pet cấp (theo dõi nguồn - không xoá effect ngoài)
                 GpBuffManager.remove(owner.getUUID());
+                discardQuietly(entry.getValue());
+                iterator.remove();
+                continue;
+            }
+            if (!GpVisibilitySettings.isVisible(owner.getUUID())) {
+                // Đang Ẩn Pet: thu hồi entity (chỉ hình ảnh) nhưng GIỮ buff + dữ liệu;
+                // không sinh lại cho tới khi bấm Hiện Pet
                 discardQuietly(entry.getValue());
                 iterator.remove();
                 continue;
@@ -438,8 +426,43 @@ public final class GpPetController {
             double dist = Math.sqrt(distSq);
             speed = Math.min(0.45, Math.max(0.1, dist * 0.18));
         }
+        if (ref.flying) {
+            // PET BIẾT BAY: bay lượn 3D về điểm sau vai chủ (không trọng lực, không sà xuống đất)
+            flyToward(pet, ref, hoverTarget(owner), speed);
+            pet.setYRot(lerpAngle(pet.getYRot(), owner.getYRot(), 0.25f));
+            return;
+        }
         moveNaturally(pet, ref, dx, dz, speed, 0.0);
         pet.setYRot(lerpAngle(pet.getYRot(), owner.getYRot(), 0.25f));
+    }
+
+    /** Điểm bay: sau vai chủ, cao hơn chân theo config + nhấp nhô sin nhẹ. */
+    private static Vec3 hoverTarget(ServerPlayer owner) {
+        Vec3 behind = behindPoint(owner);
+        double bob = Math.sin(System.currentTimeMillis() / 90L) * 0.12;
+        return new Vec3(behind.x, owner.getY() + GpState.config().flyingHeight + bob, behind.z);
+    }
+
+    /** Bay 3D không trọng lực: tiến thẳng về target, giữ va chạm (không xuyên tường). */
+    private static void flyToward(Entity pet, PetRef ref, Vec3 target, double speed) {
+        Vec3 offset = target.subtract(pet.position());
+        double dist = offset.length();
+        if (dist < 0.08) {
+            ref.vy = 0;
+            pet.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        double step = Math.min(speed > 0 ? speed : 0.12, dist);
+        Vec3 motion = offset.scale(step / dist);
+        ref.vy = motion.y;
+        pet.setDeltaMovement(motion);
+        pet.move(net.minecraft.world.entity.MoverType.SELF, motion);
+    }
+
+    /** Mob này có biết bay không (theo config flyingMobs)? */
+    public static boolean isFlyingMob(String mobEntityType) {
+        return mobEntityType != null && GpState.config().flyingMobs.contains(
+                mobEntityType.trim().toLowerCase(java.util.Locale.ROOT));
     }
 
     /**
@@ -509,6 +532,29 @@ public final class GpPetController {
             dz /= len;
         }
         double jumpBoost = 0;
+        if (ref.flying) {
+            // PET BIẾT BAY khi cưỡi: Space = bay LÊN liên tục, thả ra thì lơ lửng
+            // (không rơi); WASD điều khiển ngang như cưỡi ngựa.
+            if (input.jump()) {
+                ref.vy = Math.min(0.6, ref.vy + 0.12);
+            } else {
+                ref.vy = ref.vy * 0.6; // giảm dần - lơ lửng êm
+                if (Math.abs(ref.vy) < 0.01) {
+                    ref.vy = 0;
+                }
+            }
+            Vec3 motion = new Vec3(dx / Math.max(1.0, len) * speed * Math.min(1.0, len),
+                    ref.vy, dz / Math.max(1.0, len) * speed * Math.min(1.0, len));
+            if (len > 0.01) {
+                pet.move(net.minecraft.world.entity.MoverType.SELF, motion);
+                pet.setDeltaMovement(motion);
+            } else if (Math.abs(ref.vy) > 0.001) {
+                pet.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, ref.vy, 0));
+                pet.setDeltaMovement(new Vec3(0, ref.vy, 0));
+            }
+            pet.setYRot(rider.getYRot());
+            return;
+        }
         if (input.jump() && pet.onGround()) {
             jumpBoost = Math.max(0.3, cfg.petRideJumpPower);
         }
@@ -549,6 +595,9 @@ public final class GpPetController {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (ACTIVE.containsKey(player.getUUID())) {
                 continue;
+            }
+            if (!GpVisibilitySettings.isVisible(player.getUUID())) {
+                continue; // đang Ẩn Pet - không sinh (chỉ ẩn hình ảnh, buff vẫn chạy)
             }
             GpPetRegistry.PetDef def = GpOwnership.equippedPetDef(player.getUUID());
             if (def == null) {

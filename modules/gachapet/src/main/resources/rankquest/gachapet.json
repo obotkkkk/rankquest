@@ -68,6 +68,20 @@
   "petRideEnabled": true,
   "petRideSpeed": 0.6,
   "petRideJumpPower": 0.55,
+  "flyingMobs": [
+    "minecraft:bee",
+    "minecraft:parrot",
+    "minecraft:allay",
+    "minecraft:ghast",
+    "minecraft:bat",
+    "minecraft:phantom",
+    "minecraft:vex",
+    "minecraft:blaze",
+    "minecraft:breeze",
+    "minecraft:ender_dragon",
+    "minecraft:wither"
+  ],
+  "flyingHeight": 1.2,
   "equipmentByRarity": {
     "COMMON": {},
     "UNCOMMON": {

@@ -128,6 +128,15 @@ public final class GpConfig {
     /** Lực nhảy khi cưỡi bấm space. */
     public double petRideJumpPower = 0.55;
 
+    // ===== v2: Pet biết bay =====
+    /** Danh sách mob biết bay - bay lượn theo chủ, cưỡi Space để bay lên (không đi bộ). */
+    public List<String> flyingMobs = new ArrayList<>(List.of(
+            "minecraft:bee", "minecraft:parrot", "minecraft:allay", "minecraft:ghast",
+            "minecraft:bat", "minecraft:phantom", "minecraft:vex", "minecraft:blaze",
+            "minecraft:breeze", "minecraft:ender_dragon", "minecraft:wither"));
+    /** Độ cao bay so với chân chủ (block). */
+    public double flyingHeight = 1.2;
+
     // ===== v2: Lấp lánh pet đang trang bị =====
     public boolean petSparkleEnabled = true;
     /** Số particle mỗi đợt lấp lánh theo cấp (0 = tắt ở cấp đó). */
@@ -210,6 +219,14 @@ public final class GpConfig {
                 ? 0.6 : Math.max(0.1, Math.min(2.5, petRideSpeed));
         petRideJumpPower = (Double.isNaN(petRideJumpPower) || Double.isInfinite(petRideJumpPower))
                 ? 0.55 : Math.max(0.2, Math.min(1.5, petRideJumpPower));
+        if (flyingMobs == null) {
+            flyingMobs = new ArrayList<>(List.of(
+                    "minecraft:bee", "minecraft:parrot", "minecraft:allay", "minecraft:ghast",
+                    "minecraft:bat", "minecraft:phantom", "minecraft:vex", "minecraft:blaze",
+                    "minecraft:breeze", "minecraft:ender_dragon", "minecraft:wither"));
+        }
+        flyingHeight = (Double.isNaN(flyingHeight) || Double.isInfinite(flyingHeight)
+                || flyingHeight < 0) ? 1.2 : Math.min(6.0, flyingHeight);
         if (equipmentByRarity == null) equipmentByRarity = new LinkedHashMap<>();
         if (petEquipment == null) petEquipment = new LinkedHashMap<>();
         if (equipmentByRarity.isEmpty()) {

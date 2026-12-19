@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.12.9
+
+Sửa 3 lỗi Pet (theo phản hồi server thật) — LOẠI BỎ HOÀN TOÀN sự phụ thuộc mixin:
+- **Ẩn Pet = "xóa luôn pet, chỉ còn hiệu ứng":** cơ chế ẩn bằng packet tracking (mixin
+  ChunkMap) bị xung đột bởi mod tối ưu (Lithium/Clumps...) trên server thật → hành vi
+  không đoán trước. Thay bằng cơ chế CHẮC CHẮN không mixin: **Ẩn = thu hồi entity (chỉ
+  hình ảnh) + cờ ẩn theo UUID (lưu DB)** — buff/attribute/dữ liệu GIỮ NGUYÊN, bấm Hiện
+  Pet sinh lại đúng pet đang trang bị (kèm trang bị config); relog/restart giữ trạng thái.
+  Đã xoá 3 file mixin + cấu hình (hết nguồn xung đột).
+- **Tháo pet không mất:** deactivate/activate giờ đọc **DB-truth** (getActivePet trực tiếp
+  trên thread DB) thay vì cache có thể trễ/rỗng → tháo là entity biến mất hẳn, không còn
+  trạng thái kẹt.
+- **Pet biết bay (ong, vẹt, allay, ghast, blaze...):** config `flyingMobs` — pet bay lượn
+  3D sau vai chủ (không trọng lực, không đi bộ dưới đất), giữ va chạm. **Cưỡi pet bay:**
+  Space = bay LÊN liên tục, thả ra lơ lửng êm, WASD điều khiển ngang. Đi bộ vẫn tự nhiên
+  cho pet không bay.
+
 ## 1.12.8
 
 Sửa 2 lỗi Pet (theo phản hồi server thật):
