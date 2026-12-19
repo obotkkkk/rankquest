@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.12.8
+
+Sửa 2 lỗi Pet (theo phản hồi server thật):
+- **Nút Ẩn/Hiện Pet không hoạt động trên server thật:** mixin cũ dùng `@Shadow` field
+  `entity` — cần refmap mà build không sinh nên transformation FAIL trên production
+  (dev thì ổn). Fix: bỏ @Shadow hoàn toàn, đọc entity qua `@Accessor` (chuỗi được remap
+  lúc build — đã xác minh trong jar: `entity` -> `field_18247`). Mixin giờ áp dụng được
+  cả môi trường intermediary; nếu vẫn fail thì giảm cấp an toàn (required=false).
+- **Tháo pet → pet biến mất rồi respawn cạnh người chơi (thoạt nhìn như "không tháo được"):**
+  race cache — `deactivatePet` cập nhật DB async, tick vẫn thấy cache cũ "đang trang bị"
+  nên sinh lại ngay. Fix: cập nhật cache ĐỒNG BỘ ngay khi activate/deactivate (đổi cờ
+  equipped trong cache tại chỗ) — tick thấy đúng trạng thái tức thì, không respawn nữa.
+
 ## 1.12.7
 
 Sửa "cưỡi rồi nhưng không điều khiển được":
