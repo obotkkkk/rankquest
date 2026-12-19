@@ -499,7 +499,9 @@ public final class GpChestAnimation {
             itemTag.putString("id", id == null ? "minecraft:stone" : id.toString());
             itemTag.putInt("count", 1);
             nbt.put("item", itemTag);
-            nbt.putInt("item_display", 8); // FIXED
+            // 1.21.11: item_display là STRING ("fixed"), không phải int 8 - dùng int gây spam
+            // log "Failed to decode value '8' from field 'item_display': Not a string".
+            nbt.putString("item_display", "fixed"); // FIXED
             nbt.putString("billboard", "vertical");
             nbt.putBoolean("glowing", true);
             nbt.putBoolean("invulnerable", true);

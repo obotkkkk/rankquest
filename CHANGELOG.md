@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.12.2
+
+Bản vá khẩn theo log server thật (crash + pet kẹt cổng nether + pet JSON).
+
+- **Sửa crash `ConcurrentModificationException` (server sập 00:15):** `GpPetController.tick`
+  gọi `spawn()` (put vào map) ngay trong vòng lặp iterate `ACTIVE` (HashMap thường) ->
+  CME. Giờ: map là `ConcurrentHashMap` + mọi yêu cầu sinh pet được **hoãn đến sau vòng
+  lặp** (PendingSpawn) - không còn mutation trong iteration.
+- **Sửa pet "kẹt vĩnh viễn ở cổng nether rồi sinh ra pet khác":**
+  - **`sweepStrays` định kỳ 60s**: quét mọi level có người chơi, dọn MỌI entity có tag
+    `rankquest_gachapet` không phải pet hợp lệ đang sống -> sạch pet sót sau crash, pet
+    kẹt ở dimension khác, pet nhân bản qua cổng (trước đây chỉ dọn bán kính 64 quanh điểm
+    spawn nên pet kẹt ở cổng không bao giờ được dọn).
+  - **Cấm pet tự đi qua cổng**: set `portalCooldown` liên tục -> pet không bao giờ tự
+    teleport/nhân bản qua nether portal; "đi qua cổng" do logic discard + respawn theo chủ
+    (pet NoAI không thể tự dùng cổng - đây là hành vi đúng).
+- **Sửa spam log `Failed to decode value '8' from field 'item_display': Not a string`:**
+  1.21.11 yêu cầu `item_display` là STRING (`"fixed"`) thay vì int 8.
+- **Sửa `no such table: gachapet_settings` lúc startup:** bot/fake-player có thể join
+  TRƯỚC khi migration module chạy xong -> `loadAsync` giờ **tự tạo bảng** (CREATE TABLE IF
+  NOT EXISTS) trước khi đọc - không còn race, không warning.
+- **Mixin ẩn/hiện pet chống xung đột:** server thật có Lithium/Clumps... cũng đụng vào
+  hệ thống tracking entity -> mixin có thể transform thất bại. Giờ `required: false` +
+  ngừng thử sau lần fail đầu (tính năng ẩn/hiện giảm cấp an toàn, **không crash server**).
+- **Pet tuỳ chỉnh bằng file JSON (mới):** `config/rankquest/pets.json` (file đăng ký) +
+  folder `config/rankquest/pets/*.json` (mỗi file 1 pet, id riêng, độc lập, có `enabled`).
+  Admin tự tạo/sửa pet (mob, độ hiếm, buff, trang bị, icon) - nạp lúc khởi động và
+  `/rq gachapet reload`; file hỏng/id trùng bị bỏ qua + cảnh báo, không crash.
+
+**Kiểm chứng runtime (dev server):** summon item_display string-mode -> 0 serialization
+warning; boot `Done`; 471 test pass (+7 test GpPetFileLoader). Lệnh dọn khẩn cho server
+đang chạy: `kill @e[tag=rankquest_gachapet]` (pet hợp lệ tự sinh lại, không mất dữ liệu).
+
 ## 1.12.1
 
 - **Sửa lỗi serialization display entity (tái hiện từ bản 1.10/1.11):** format NBT

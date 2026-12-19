@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Map;
@@ -109,12 +110,22 @@ public final class GpVisibilitySettings {
         }
         db.async("gachapet.visibility.load." + owner, () -> {
             Boolean visible = null;
-            try (PreparedStatement ps = db.connection().prepareStatement(
-                    "SELECT pet_visible FROM gachapet_settings WHERE player_uuid = ?")) {
-                ps.setString(1, owner.toString());
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        visible = rs.getInt(1) != 0;
+            try {
+                // Tự chữa lành race khởi động: bot/fake-player có thể join TRƯỚC khi
+                // migration module chạy xong -> tạo bảng ngay tại đây (idempotent).
+                try (Statement st = db.connection().createStatement()) {
+                    st.execute("CREATE TABLE IF NOT EXISTS gachapet_settings ("
+                            + "player_uuid TEXT PRIMARY KEY, "
+                            + "pet_visible INTEGER NOT NULL DEFAULT 1, "
+                            + "updated_at  INTEGER NOT NULL)");
+                }
+                try (PreparedStatement ps = db.connection().prepareStatement(
+                        "SELECT pet_visible FROM gachapet_settings WHERE player_uuid = ?")) {
+                    ps.setString(1, owner.toString());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            visible = rs.getInt(1) != 0;
+                        }
                     }
                 }
             } catch (SQLException e) {

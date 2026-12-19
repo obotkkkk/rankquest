@@ -97,6 +97,9 @@ public final class GachaPet implements ModInitializer {
             // Đăng ký migration bảng cài đặt Ẩn/Hiện Pet (theo UUID, append-only)
             GpVisibilitySettings.registerMigrations();
             GpState.set(GpConfig.load());
+            // Pet tuỳ chỉnh từ file JSON của admin (config/rankquest/pets.json + pets/*.json)
+            GpPetFileLoader.loadDefaultLayout(
+                    net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("rankquest"));
             GpPetRegistry.registerToCore();
             if (RankQuestAPI.isServiceReady() && RankQuestAPI.taxManager() != null) {
                 RankQuestAPI.taxManager().modifiers().registerProvider(new GpTaxModifierProvider());
@@ -110,8 +113,11 @@ public final class GachaPet implements ModInitializer {
             } catch (RuntimeException ignored) {
                 // đã đăng ký (reload)
             }
-            LOGGER.info("[GachaPet] sẵn sàng: {} pet, rương 1/2/3 = {}/{}/{} Point.",
+            LOGGER.info("[GachaPet] sẵn sàng: {} pet ({} mặc định + {} tuỳ chỉnh từ file JSON), "
+                            + "rương 1/2/3 = {}/{}/{} Point.",
                     GpPetRegistry.count(),
+                    GpPetRegistry.builtinCount(),
+                    GpPetRegistry.count() - GpPetRegistry.builtinCount(),
                     GpState.config().chest1Price,
                     GpState.config().chest2Price,
                     GpState.config().chest3Price);
@@ -201,7 +207,16 @@ public final class GachaPet implements ModInitializer {
                                 return Message.noPermission(ctx.getSource());
                             }
                             GpState.set(GpConfig.reload());
-                            Message.line(ctx.getSource(), "§aĐã nạp lại gachapet.json.");
+                            // Nạp lại cả pet tuỳ chỉnh từ file JSON (pet MỚI có hiệu lực ngay;
+                            // việc XÓA pet cần restart vì Core không có API unregister)
+                            var result = GpPetFileLoader.loadDefaultLayout(
+                                    net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                                            .resolve("rankquest"));
+                            GpPetRegistry.registerToCore();
+                            Message.line(ctx.getSource(), "§aĐã nạp lại gachapet.json + pet tuỳ chỉnh: §f"
+                                    + result.loaded() + "§a nạp, §e" + result.skippedFiles()
+                                    + "§e bỏ qua." + (result.skippedFiles() > 0
+                                    ? " §7(Xem log để biết file nào lỗi.)" : ""));
                             return 1;
                         }))
                 .then(Commands.literal("givekey")

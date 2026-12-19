@@ -18,9 +18,21 @@ public final class GpPetRegistry {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("RankQuest");
 
-    /** Định nghĩa 1 pet (dữ liệu thuần, dùng cho GUI/quay). */
+    /**
+     * Định nghĩa 1 pet (dữ liệu thuần, dùng cho GUI/quay).
+     *
+     * @param iconId        item đại diện tuỳ chỉnh cho GUI/animation (null = theo mob)
+     * @param fileEquipment trang bị khai báo trong file JSON của pet (null = theo config cấp)
+     */
     public record PetDef(String typeId, String displayName, String mobEntityType,
-                         GpPetRarity rarity, Map<String, String> attributes) {
+                         GpPetRarity rarity, Map<String, String> attributes,
+                         String iconId, Map<String, String> fileEquipment) {
+
+        /** Tiện lợi cho pet mặc định (60 pet trong code). */
+        public PetDef(String typeId, String displayName, String mobEntityType,
+                      GpPetRarity rarity, Map<String, String> attributes) {
+            this(typeId, displayName, mobEntityType, rarity, attributes, null, null);
+        }
 
         /** ID đăng ký trong Core: prefix gp_ + typeId. */
         public String coreTypeId() {
@@ -37,6 +49,8 @@ public final class GpPetRegistry {
     }
 
     private static final List<PetDef> PETS = new ArrayList<>();
+    /** Số pet mặc định trong code (60) - pet tuỳ chỉnh nạp thêm từ file JSON. */
+    private static int builtinCount = 0;
 
     static {
         // ---------- COMMON (20) ----------
@@ -186,6 +200,7 @@ public final class GpPetRegistry {
                             GpPetRarity rarity, Map<String, String> attributes) {
         PETS.add(new PetDef(typeId, displayName, mobEntityType, rarity,
                 new LinkedHashMap<>(attributes)));
+        builtinCount = PETS.size();
     }
 
     private GpPetRegistry() {
@@ -205,6 +220,35 @@ public final class GpPetRegistry {
 
     public static int count() {
         return PETS.size();
+    }
+
+    /** Số pet mặc định trong code (không tính pet tuỳ chỉnh từ file JSON). */
+    public static int builtinCount() {
+        return builtinCount;
+    }
+
+    /** Xoá các pet tuỳ chỉnh (nạp lại từ file - 60 pet mặc định giữ nguyên). */
+    public static synchronized void clearCustom() {
+        if (PETS.size() > builtinCount) {
+            PETS.subList(builtinCount, PETS.size()).clear();
+        }
+    }
+
+    /**
+     * Đăng ký 1 pet tuỳ chỉnh từ file JSON.
+     *
+     * @return true nếu nạp thành công; false nếu id trùng (pet mặc định hoặc file khác)
+     */
+    public static synchronized boolean registerCustom(PetDef def) {
+        if (def == null || def.typeId() == null) {
+            return false;
+        }
+        boolean exists = PETS.stream().anyMatch(p -> p.typeId().equalsIgnoreCase(def.typeId()));
+        if (exists) {
+            return false;
+        }
+        PETS.add(def);
+        return true;
     }
 
     /** Đăng ký 60 pet type vào PetService của Core (idempotent). */

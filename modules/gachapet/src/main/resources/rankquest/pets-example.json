@@ -1,0 +1,18 @@
+{
+  "id": "pet_mau_tuy_chinh",
+  "display": "Pet Mẫu (sửa hoặc xoá file này)",
+  "mob": "minecraft:fox",
+  "rarity": "UNCOMMON",
+  "enabled": false,
+  "note": "Đổi enabled=true để nạp pet này vào gacha pool + GUI /pet. Copy file này thành file mới (đổi 'id') để tạo pet riêng.",
+  "icon": "minecraft:sweet_berries",
+  "attributes": {
+    "tax_income_reduce_percent": "0.07",
+    "movement_speed_percent": "10",
+    "attack_power_percent": "10"
+  },
+  "equipment": {
+    "head": "minecraft:leather_helmet",
+    "mainhand": "minecraft:wooden_sword"
+  }
+}

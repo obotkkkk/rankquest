@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "note": "FILE DANG KY pet tuy chinh. Moi file pet nam trong folder pets/ - moi file co 1 id rieng va doc lap. Them ten file vao danh sach 'files' hoac de loadAll=true de tu nap tat ca file .json trong folder pets/. Sua/xoa pet trong file roi chay /rq gachapet reload (viec XOA pet khoi pool can restart server). Xem file mau: pets/_example_tuy_chinh.json",
+  "loadAll": true,
+  "files": []
+}

@@ -16,10 +16,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Pet đi theo chủ bằng **mob vanilla** (server-only mod - client vanilla render được).
@@ -77,8 +80,8 @@ public final class GpPetController {
         }
     }
 
-    /** ownerUuid -> pet state. */
-    private static final Map<UUID, PetRef> ACTIVE = new HashMap<>();
+    /** ownerUuid -> pet state. ConcurrentHashMap: an toàn khi spawn/despawn trong lúc iterate. */
+    private static final Map<UUID, PetRef> ACTIVE = new ConcurrentHashMap<>();
 
     private GpPetController() {
     }
@@ -158,8 +161,10 @@ public final class GpPetController {
      * nút Ẩn/Hiện trong GUI): ẩn -> bỏ tracking chủ (packet remove); hiện -> pair lại
      * ngay (vanilla gửi đầy đủ spawn + trang bị). Không dùng khi entity chưa track.
      */
+    private static volatile boolean MIXIN_AVAILABLE = true;
+
     public static void applyVisibilityNow(UUID ownerId) {
-        if (ownerId == null) {
+        if (ownerId == null || !MIXIN_AVAILABLE) {
             return;
         }
         var server = com.rankquest.api.RankQuestAPI.server();
@@ -186,16 +191,36 @@ public final class GpPetController {
                         .rankquest$invokeUpdatePlayer(owner);
             }
         } catch (Exception e) {
-            LOGGER.warn("[GachaPet] khong ap dung hien thi pet ngay duoc (se tu dong dong bo theo tick): {}",
-                    e.toString());
+            // Môi trường không tương thích mixin (vd. xung đột mod khác) -> tắt nhánh "áp dụng
+            // ngay", nền tảng còn lại vẫn chạy; thử lại không có ý nghĩa nên ngừng hẳn.
+            MIXIN_AVAILABLE = false;
+            LOGGER.warn("[GachaPet] khong ap dung hien thi pet ngay duoc (mixin khong kha dung - "
+                    + "tinh nang an/hien se giam sau, khong crash): {}", e.toString());
         }
     }
 
     /** Tick: bay theo chủ + teleport khi quá xa. Chạy mỗi TICK_PERIOD ticks. */
+    /** Yêu cầu sinh pet - THỰC HIỆN SAU vòng lặp để không put vào map khi đang iterate
+     *  (sửa crash ConcurrentModificationException). */
+    private record PendingSpawn(ServerPlayer owner, GpPetRegistry.PetDef def) {
+    }
+
+    /** Tick: bay theo chủ + teleport khi quá xa. Chạy mỗi TICK_PERIOD ticks. */
     public static void tick(MinecraftServer server) {
-        if (server.getTickCount() % TICK_PERIOD != 0 || ACTIVE.isEmpty()) {
-            return; // không có pet -> chi phí = 1 lần check map rỗng
+        if (server.getTickCount() % TICK_PERIOD != 0) {
+            return;
         }
+        // Dọn pet BỊ KẸT/STRAY (kẹt ở cổng nether, sót sau crash, nhân bản qua cổng)
+        // định kỳ 60s - chỉ quét level đang có người chơi (rẻ).
+        if (server.getTickCount() % 1200 == 0) {
+            sweepStrays(server);
+        }
+        // Người chơi online có pet trang bị nhưng chưa được theo dõi (relog/join) -> sinh lại
+        respawnMissing(server);
+        if (ACTIVE.isEmpty()) {
+            return;
+        }
+        List<PendingSpawn> deferredSpawns = new ArrayList<>();
         Iterator<Map.Entry<UUID, PetRef>> iterator = ACTIVE.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<UUID, PetRef> entry = iterator.next();
@@ -226,17 +251,65 @@ public final class GpPetController {
             sparkle(owner, def, server.getTickCount());
             Entity entity = entry.getValue().get();
             if (entity == null) {
-                // Entity mất (crash/restart/chunk unload) - sinh lại
-                spawn(owner, def);
+                // Entity mất (crash/restart/chunk unload) - sinh lại SAU vòng lặp (sửa CME)
+                deferredSpawns.add(new PendingSpawn(owner, def));
                 continue;
             }
-            // Đổi dimension: remove + respawn ở level mới
+            // Đổi dimension (vd chủ đi qua cổng nether): pet NoAI không tự qua cổng được ->
+            // dọn entity cũ + sinh lại ở dimension mới theo chủ.
             if (!(owner.level() instanceof ServerLevel ownerLevel) || entity.level() != ownerLevel) {
+                ENTITY_OWNER.remove(entity.getUUID());
                 entity.discard();
-                spawn(owner, def);
+                deferredSpawns.add(new PendingSpawn(owner, def));
                 continue;
+            }
+            // Cấm pet dùng cổng: cooldown liên tục -> không bao giờ tự teleport/nhân bản
+            // qua nether portal. "Đi qua cổng" do logic discard+respawn phía trên lo.
+            if (entity instanceof Mob mob) {
+                mob.setPortalCooldown(20);
             }
             follow(owner, entity);
+        }
+        // Sinh pet SAU khi vòng lặp kết thúc - không còn mutation trong iteration
+        for (PendingSpawn pending : deferredSpawns) {
+            spawn(pending.owner(), pending.def());
+        }
+    }
+
+    /**
+     * Quét dọn MỌI entity pet (tag rankquest_gachapet) không phải pet hợp lệ đang sống:
+     * xử lý tận gốc tình trạng "kẹt vĩnh viễn ở cổng nether rồi sinh ra pet khác" -
+     * entity cũ bị bỏ lại ở dimension khác / xa vị trí spawn (chỉ dọn bán kính 64 là
+     * không đủ). Chỉ quét level có người chơi để không đốt CPU.
+     */
+    private static void sweepStrays(MinecraftServer server) {
+        java.util.Set<UUID> liveEntities = new java.util.HashSet<>();
+        for (PetRef ref : ACTIVE.values()) {
+            Entity e = ref.get();
+            if (e != null) {
+                liveEntities.add(e.getUUID());
+            }
+        }
+        int removed = 0;
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.players().isEmpty()) {
+                continue;
+            }
+            List<Entity> doomed = new ArrayList<>();
+            level.getAllEntities().forEach(e -> {
+                if (!e.isRemoved() && e.getTags().contains(TAG_PET_ID)
+                        && !liveEntities.contains(e.getUUID())) {
+                    doomed.add(e);
+                }
+            });
+            for (Entity e : doomed) {
+                ENTITY_OWNER.remove(e.getUUID());
+                e.discard();
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            LOGGER.info("[GachaPet] da don {} pet roi lac/ket o cong (sweepStrays).", removed);
         }
     }
 

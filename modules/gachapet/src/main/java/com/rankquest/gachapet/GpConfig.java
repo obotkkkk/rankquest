@@ -220,10 +220,13 @@ public final class GpConfig {
         return out;
     }
 
-    /** Trang bị của 1 pet: ưu tiên ghi đè theo typeId, fallback theo cấp. */
+    /** Trang bị của 1 pet: ưu tiên file JSON của pet > ghi đè typeId > mặc định theo cấp. */
     public Map<String, String> equipmentFor(GpPetRegistry.PetDef def) {
         if (def == null) {
             return Map.of();
+        }
+        if (def.fileEquipment() != null && !def.fileEquipment().isEmpty()) {
+            return def.fileEquipment();
         }
         Map<String, String> override = petEquipment.get(def.typeId());
         if (override != null) {

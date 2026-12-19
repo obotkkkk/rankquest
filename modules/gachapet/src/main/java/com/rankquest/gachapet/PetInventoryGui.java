@@ -405,6 +405,18 @@ public final class PetInventoryGui {
     }
 
     private static Item mobIcon(GpPetRegistry.PetDef def) {
+        // Pet tuỳ chỉnh có thể khai báo icon riêng trong file JSON
+        if (def.iconId() != null) {
+            try {
+                var id = net.minecraft.resources.Identifier.parse(def.iconId().toLowerCase(java.util.Locale.ROOT));
+                Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
+                if (item != null && item != Items.AIR) {
+                    return item;
+                }
+            } catch (Exception ignored) {
+                // icon sai id -> fallback theo mob / PAPER
+            }
+        }
         return switch (def.mobEntityType()) {
             case "minecraft:wolf" -> Items.BONE;
             case "minecraft:cat", "minecraft:ocelot" -> Items.STRING;
