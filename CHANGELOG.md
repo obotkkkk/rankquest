@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.12.5
+
+- **Trao thưởng ĐÚNG LÚC (sửa "chưa quay xong đã phát quà"):** thưởng chỉ trao SAU khi
+  animation mở rương kết thúc. Kết quả vẫn chốt + lưu trước để an toàn dữ liệu; nếu
+  disconnect/restart GIỮA animation, phần thưởng đang chờ được trao NGAY tại sự kiện
+  disconnect / server stopping - không mất, không nhân đôi.
+- **Chuột phải Key = quay luôn:** không cần mở GUI (Shift + chuột phải = mở GUI xem tỷ
+  lệ như cũ). Nút "BẮT ĐẦU QUAY" trong GUI vẫn hoạt động.
+- **Nút QUAY x10 cho mỗi rương** (Thường/Shulker/Ender): trả 10x giá 1 lần (1 transaction),
+  quay 10 kết quả cùng lúc, icon animation = phần thưởng giá trị nhất, tóm tắt kết quả
+  một dòng (🔑 ×n · 💎 Point · ⛏ ×n · Rỗng ×n) sau khi mở xong.
+
 ## 1.12.4
 
 - **Pet đi bộ TỰ NHIÊN (hết "dịch chuyển"):** di chuyển dùng `Entity.move` vật lý — có

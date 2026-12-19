@@ -71,6 +71,8 @@ public final class GachaPet implements ModInitializer {
             GpPetController.despawn(handler.player.getUUID());
             // Dọn trạng thái spin giữa chừng - tránh chặn lượt quay sau khi relog
             GpChestAnimation.clearPlaying(handler.player.getUUID());
+            // TRAO THƯỞNG đang chờ (nếu disconnect giữa animation - không mất thưởng)
+            GpChestAnimation.firePendingDelivery(handler.player.getUUID());
             // Dọn sổ buff pet + cache sở hữu + cache hiển thị (relog sẽ nap lai bat dong bo)
             GpBuffManager.forget(handler.player.getUUID());
             GpOwnership.forget(handler.player.getUUID());
@@ -154,7 +156,13 @@ public final class GachaPet implements ModInitializer {
                 rarity = GpPetRarity.COMMON;
             }
             player.closeContainer();
-            KeyOpenGui.open(player, rarity);
+            if (player.isShiftKeyDown()) {
+                // Shift + chuột phải: mở GUI quay (xem tỷ lệ, sở hữu...)
+                KeyOpenGui.open(player, rarity);
+            } else {
+                // Chuột phải: QUAY LUÔN (yêu cầu mới - không cần mở GUI)
+                KeyOpenGui.rollDirect(player, rarity);
+            }
             return InteractionResult.SUCCESS;
         }
         if (GpItems.isPointCard(stack)) {

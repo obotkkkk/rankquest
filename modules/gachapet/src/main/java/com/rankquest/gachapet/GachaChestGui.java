@@ -15,7 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -41,6 +43,10 @@ public final class GachaChestGui {
         addChestButton(player, container, actions, 10, "1", "§f📦 Rương Thường", Items.CHEST);
         addChestButton(player, container, actions, 12, "2", "§a🎒 Rương Shulker", Items.SHULKER_BOX);
         addChestButton(player, container, actions, 14, "3", "§d🟣 Rương Ender", Items.ENDER_CHEST);
+        // Nút QUAY x10 cho mỗi rương (hàng dưới): quay 10 lần cùng lúc, trao sau khi mở
+        addX10Button(player, container, actions, 19, "1", "§f📦 Quay x10 - Thường");
+        addX10Button(player, container, actions, 21, "2", "§a🎒 Quay x10 - Shulker");
+        addX10Button(player, container, actions, 23, "3", "§d🟣 Quay x10 - Ender");
 
         // Hàng dưới: tỷ lệ tóm tắt (Key thống nhất 3 rương; phần còn lại giữ tương quan cũ)
         GpConfig cfg = GpState.config();
@@ -97,31 +103,57 @@ public final class GachaChestGui {
                 "§aClick để mua + mở rương!"));
         actions.put(slot, (p, button, type) -> {
             if (type == ClickType.PICKUP) {
-                buyAndOpen(p, chestNum);
+                buyAndOpen(p, chestNum, 1);
+            }
+        });
+    }
+
+    /** Nút QUAY x10: quay 10 lần cùng lúc cho 1 loại rương - thưởng trao sau khi mở xong. */
+    private static void addX10Button(ServerPlayer player, SimpleContainer container,
+                                     Map<Integer, CoreMenu.SlotAction> actions,
+                                     int slot, String chestNum, String title) {
+        GpConfig cfg = GpState.config();
+        long price = GachaEngine.chestPrice(cfg, chestNum);
+        long total = price * 10;
+        Item icon = switch (chestNum) {
+            case "2" -> Items.SHULKER_SHELL;
+            case "3" -> Items.ENDER_EYE;
+            default -> Items.CHEST_MINECART;
+        };
+        container.setItem(slot, GpItems.button(icon, title,
+                "§7Giá cả 10 lượt: §e" + total + " Point",
+                "§7Quay 10 lần MỘT LÚC - nhanh gọn!",
+                "§7Kết quả nhận ngay khi rương mở xong."));
+        actions.put(slot, (p, button, type) -> {
+            if (type == ClickType.PICKUP) {
+                buyAndOpen(p, chestNum, 10);
             }
         });
     }
 
     // ================= Mua + mở rương 3D =================
 
-    public static void buyAndOpen(ServerPlayer player, String chestNum) {
+    public static void buyAndOpen(ServerPlayer player, String chestNum, int times) {
         if (GpChestAnimation.isPlaying(player.getUUID())) {
             player.sendSystemMessage(Component.literal("§cĐang mở rương, chờ xong nhé!"));
             return;
         }
+        int count = Math.max(1, Math.min(10, times));
         GpConfig cfg = GpState.config();
         long price = GachaEngine.chestPrice(cfg, chestNum);
+        long total = price * count;
         String buyer = player.getName().getString();
 
-        // Trừ Point qua EconomyCoreApi (idempotent)
+        // Trừ Point qua EconomyCoreApi (idempotent) - 1 transaction cho cả lượt x10
         TransactionRequest request = TransactionRequest.builder()
                 .from(AccountRef.playerWallet(buyer))
                 .to(AccountRef.serverTreasury())
-                .amount(BigDecimal.valueOf(price))
+                .amount(BigDecimal.valueOf(total))
                 .type(TransactionType.AUCTION)
                 .taxCategory("none")
-                .reason("gacha-chest-" + chestNum)
-                .idempotencyKey("gacha:" + player.getUUID() + ":" + System.currentTimeMillis())
+                .reason("gacha-chest-" + chestNum + (count > 1 ? "-x" + count : ""))
+                .idempotencyKey("gacha:" + player.getUUID() + ":" + count + ":"
+                        + System.currentTimeMillis())
                 .actor(buyer)
                 .meta("module", "gachapet")
                 .build();
@@ -131,16 +163,102 @@ public final class GachaChestGui {
                 return;
             }
             player.sendSystemMessage(Component.literal(
-                    "§aĐã trừ §e" + price + " Point §a- rương đang bay tới..."));
-            GachaEngine.Roll roll = preRoll(cfg, chestNum);
-            // Phần thưởng trao NGAY (đúng một lần) - animation chỉ là hình ảnh nên
-            // disconnect/chết/restart giữa animation không mất thưởng, không nhân đôi.
-            deliverReward(player, roll);
+                    "§aĐã trừ §e" + total + " Point §a- rương đang bay tới..."));
+            // Quay hết kết quả NGAY (chốt trước animation - an toàn dữ liệu)
+            List<GachaEngine.Roll> rollResults = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                rollResults.add(preRoll(cfg, chestNum));
+            }
             // Đóng GUI để xem animation 3D
             player.closeContainer();
-            GpChestAnimation.play(player, chestKindOf(chestNum), resultIcon(roll),
-                    () -> player.sendSystemMessage(Component.literal(resultMessage(roll))));
+            ItemStack bestIcon = bestIconOf(rollResults);
+            // Thưởng CHỈ trao SAU KHI quay xong (yêu cầu mới). Kết quả đã chốt trước đó
+            // nên disconnect/restart giữa animation vẫn không mất: sự kiện disconnect
+            // sẽ trao ngay phần đang chờ.
+            GpChestAnimation.registerPendingDelivery(player,
+                    () -> deliverBatch(player, rollResults));
+            GpChestAnimation.play(player, chestKindOf(chestNum), bestIcon,
+                    () -> player.sendSystemMessage(Component.literal(
+                            "§a🏁 Đã mở xong! Phần thưởng đã vào túi.")));
         });
+    }
+
+    /** Chọn icon đẹp nhất cho animation: Key > Thẻ Point (nhiều nhất) > Quặng > Rỗng. */
+    private static ItemStack bestIconOf(List<GachaEngine.Roll> rolls) {
+        GachaEngine.Roll best = null;
+        for (GachaEngine.Roll roll : rolls) {
+            if (best == null || rankOf(roll) > rankOf(best)
+                    || (rankOf(roll) == rankOf(best) && roll.points() > best.points())) {
+                best = roll;
+            }
+        }
+        return best == null ? new ItemStack(Items.BARRIER) : resultIcon(best);
+    }
+
+    private static int rankOf(GachaEngine.Roll roll) {
+        return switch (roll.type()) {
+            case KEY_PET -> switch (roll.rarity()) {
+                case RARE -> 60;
+                case UNCOMMON -> 50;
+                default -> 40;
+            };
+            case POINT_CARD -> 30;
+            case ORE -> 20;
+            default -> 0;
+        };
+    }
+
+    /** Trao cả l batch (1 hoặc 10 lượt) + tóm tắt gọn một dòng. */
+    private static void deliverBatch(ServerPlayer player, List<GachaEngine.Roll> rolls) {
+        int keys = 0;
+        int cards = 0;
+        long cardPoints = 0;
+        int ores = 0;
+        int empties = 0;
+        for (GachaEngine.Roll roll : rolls) {
+            deliverReward(player, roll);
+            switch (roll.type()) {
+                case KEY_PET -> keys++;
+                case POINT_CARD -> {
+                    cards++;
+                    cardPoints += roll.points();
+                }
+                case ORE -> ores++;
+                default -> empties++;
+            }
+        }
+        if (rolls.size() == 1) {
+            // Lượt đơn: message kết quả riêng như cũ
+            player.sendSystemMessage(Component.literal(resultMessage(rolls.get(0))));
+            return;
+        }
+        StringBuilder summary = new StringBuilder("§6🎲 KẾT QUẢ x").append(rolls.size()).append(": ");
+        boolean first = true;
+        if (keys > 0) {
+            summary.append("§e🔑 Key ×").append(keys);
+            first = false;
+        }
+        if (cards > 0) {
+            if (!first) {
+                summary.append("§6 · ");
+            }
+            summary.append("§b💎 Thẻ §f").append(cardPoints).append(" Point");
+            first = false;
+        }
+        if (ores > 0) {
+            if (!first) {
+                summary.append("§6 · ");
+            }
+            summary.append("§f⛏ Quặng ×").append(ores);
+            first = false;
+        }
+        if (empties > 0) {
+            if (!first) {
+                summary.append("§6 · ");
+            }
+            summary.append("§7Rỗng ×").append(empties);
+        }
+        player.sendSystemMessage(Component.literal(summary.toString()));
     }
 
     /** Loại rương hiển thị theo rương mua: 1=Chest, 2=Shulker, 3=Ender Chest. */
@@ -196,6 +314,7 @@ public final class GachaChestGui {
 
     // ================= Trao thưởng =================
 
+    /** Trao vật phẩm của 1 lượt (KHÔNG gửi message - message do deliverBatch/tóm tắt lo). */
     private static void deliverReward(ServerPlayer player, GachaEngine.Roll roll) {
         switch (roll.type()) {
             case KEY_PET -> {

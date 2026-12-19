@@ -85,7 +85,7 @@ public final class KeyOpenGui {
                     "§7– §cRỗng"));
             actions.put(11, (p, button, type) -> {
                 if (type == ClickType.PICKUP) {
-                    roll(p, rarity);
+                    rollDirect(p, rarity);
                 }
             });
             container.setItem(15, GpItems.button(Items.BARRIER, "§c✖ Đóng"));
@@ -101,8 +101,9 @@ public final class KeyOpenGui {
                 Component.literal("§e🔑 Quay Pet " + rarity.displayName())));
     }
 
-    /** Quay 1 lần bằng key: kết quả chốt + lưu DB TRƯỚC, animation chỉ là hình ảnh. */
-    private static void roll(ServerPlayer player, GpPetRarity rarity) {
+    /** Quay 1 lần bằng key: kết quả chốt + lưu DB TRƯỚC, animation chỉ là hình ảnh.
+     *  PUBLIC - chuột phải key quay luôn (không cần mở GUI). */
+    public static void rollDirect(ServerPlayer player, GpPetRarity rarity) {
         UUID uuid = player.getUUID();
         if (GpChestAnimation.isPlaying(uuid)) {
             player.sendSystemMessage(Component.literal("§cĐang quay, chờ xong nhé!"));

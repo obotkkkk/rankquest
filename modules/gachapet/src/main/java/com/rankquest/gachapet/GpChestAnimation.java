@@ -58,6 +58,35 @@ public final class GpChestAnimation {
 
     /** Player đang xem animation (chặn quay tiếp trong lúc animation chạy). */
     private static final Map<UUID, Boolean> PLAYING = new ConcurrentHashMap<>();
+    /**
+     * Thưởng CHỜ TRAO: chỉ trao SAU khi animation kết thúc (đúng yêu cầu "chưa quay xong
+     * không phát quà"). Kết quả đã chốt + lưu DB TRƯỚC đó nên an toàn; nếu người chơi
+     * disconnect/restart GIỮA animation thì trao NGAY tại sự kiện disconnect (player
+     * entity còn tồn tại, inventory vẫn được lưu sau đó) - không mất thưởng.
+     */
+    private static final Map<UUID, Runnable> PENDING_DELIVERY = new ConcurrentHashMap<>();
+
+    /** Đăng ký phần thưởng chờ trao sau animation. */
+    public static void registerPendingDelivery(ServerPlayer player, Runnable delivery) {
+        if (player != null && delivery != null) {
+            PENDING_DELIVERY.put(player.getUUID(), delivery);
+        }
+    }
+
+    /** Trao phần thưởng đang chờ (gọi khi animation xong HOẶC player disconnect). */
+    public static void firePendingDelivery(UUID playerId) {
+        if (playerId == null) {
+            return;
+        }
+        Runnable delivery = PENDING_DELIVERY.remove(playerId);
+        if (delivery != null) {
+            try {
+                delivery.run();
+            } catch (Throwable t) {
+                LOGGER.error("[GachaPet] loi trao thuong cho {}: {}", playerId, t.toString());
+            }
+        }
+    }
 
     private GpChestAnimation() {
     }
@@ -78,9 +107,12 @@ public final class GpChestAnimation {
         return playerId != null && PLAYING.containsKey(playerId);
     }
 
-    /** Dọn trạng thái toàn bộ (server stopping). */
+    /** Dọn trạng thái toàn bộ (server stopping) - VẪN trao các thưởng đang chờ (không mất). */
     public static void clearAll() {
         PLAYING.clear();
+        for (UUID playerId : List.copyOf(PENDING_DELIVERY.keySet())) {
+            firePendingDelivery(playerId);
+        }
     }
 
     /** Quét dọn entity animation sót lại sau restart/crash. */
@@ -306,10 +338,12 @@ public final class GpChestAnimation {
             }
         });
 
-        // ===== Kết thúc: dọn dẹp + callback đúng một lần =====
+        // ===== Kết thúc: dọn dẹp + trao thưởng + callback đúng một lần =====
         sched.laterTicks(total, () -> {
             clearPlaying(player.getUUID());
             cleanupAll(level, chests, itemHolder[0]);
+            // Trao thưởng ĐÚNG LÚC này (sau khi quay xong) - không phát sớm nữa
+            firePendingDelivery(player.getUUID());
             finish.run();
         });
     }
