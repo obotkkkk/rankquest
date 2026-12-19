@@ -1,191 +1,205 @@
 package com.rankquest.gachapet;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.rankquest.api.RankQuestAPI;
+import com.rankquest.api.module.ModuleDescriptor;
 import com.rankquest.command.CommandRegistry;
 import com.rankquest.util.Message;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEndEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Entrypoint của module rankquest-gachapet – gacha rương + pet entity + /pet gui + /gacha gui. */
+/** Entrypoint module rankquest-gachapet. */
 public final class GachaPet implements ModInitializer {
 
     public static final String MOD_ID = "rankquest-gachapet";
     public static final Logger LOGGER = LoggerFactory.getLogger("RankQuest");
 
-    /** Tên item Key Pet (soulbound, chống đổi tên). */
-    public static final String ITEM_PET_KEY = "pet_key";
-
-    /** Tên item Thẻ Point (chống đổi tên). */
-    public static final String ITEM_POINT_CARD = "point_card";
-
     @Override
     public void onInitialize() {
-        // 1. Đăng ký custom items
-        GpItems.register();
+        // 1. Tick: pet đi theo + giữ buff (mỗi 10 ticks Controller tự phân kỳ)
+        ServerTickEvents.END_SERVER_TICK.register(GachaPet::tick);
 
-        // 2. Đăng ký pet types mặc định (60 con vanilla)
-        try {
-            GpPetRegistry.registerDefaults();
-            LOGGER.info("[RankQuest-GachaPet] đã đăng ký {} loại pet mặc định.",
-                    GpPetRegistry.defaultCount());
-        } catch (Throwable t) {
-            LOGGER.error("[RankQuest-GachaPet] lỗi đăng ký pet: {}", t.toString());
-        }
+        // 2. Chuột phải Pet Key / Thẻ Point
+        UseItemCallback.EVENT.register(GachaPet::onUseItem);
 
-        // 3. Tải cấu hình gacha
-        GpConfig.load();
+        // 3. Đồng bộ khi join / quit / đổi dimension / respawn
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                GpPetEffect.sync(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                GpPetController.despawn(handler.player.getUUID()));
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) ->
+                GpPetEffect.sync(player));
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register(
+                (oldPlayer, newPlayer, alive) -> GpPetEffect.sync(newPlayer));
 
-        // 4. Lắng nghe lifecycle & sự kiện player
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            LOGGER.info("[RankQuest-GachaPet] server ready.");
-        });
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-            LOGGER.info("[RankQuest-GachaPet] server stopping, giải phóng entity factory.");
-        });
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldP, newP, alive) -> syncActivePetBuff(newP));
-        ServerPlayerEvents.CLONE.register((oldP, newP, alive, dimChange) -> syncActivePetBuff(newP));
-        ServerPlayerEvents.PLAYERSYNCED.register(player -> syncActivePetBuff(player));
-        ServerEntityCombatEndEvents.INSTANCE.register(
-                (entity, attacker) -> {
-                    if (entity instanceof GpPetEntity pet && pet.isInvulnerable()) {
-                        pet.setHealth(pet.getMaxHealth());
-                        return false; // don't kill
-                    }
-                    return false;
-                });
+        // 4. Server ready: nạp config, đăng ký pet types + TaxModifierProvider
+        ServerLifecycleEvents.SERVER_STARTED.register(GachaPet::bootstrap);
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> GpPetController.clearAll());
 
-        // 4b. Đăng ký TaxModifierProvider cho pet giảm thuế
-        try {
-            var modSvc = RankQuestAPI.isServiceReady() ? RankQuestAPI.modules() : null;
-            if (modSvc != null && modSvc.isRegistered(GachaPet.MOD_ID)) {
-                RankQuestAPI.taxManager().modifiers().registerProvider(new GpTaxModifierProvider());
-                LOGGER.info("[RankQuest-GachaPet] đã đăng ký TaxModifierProvider '{}'.", GpTaxModifierProvider.PROVIDER_ID);
-            }
-        } catch (Throwable t) {
-            LOGGER.warn("[RankQuest-GachaPet] không đăng ký được TaxModifierProvider: {}", t.toString());
-        }
-
-        // 5. Đăng ký lệnh
+        // 5. Lệnh
         registerCommands();
+        LOGGER.info("[GachaPet] onInitialize xong.");
     }
+
+    private static void bootstrap(MinecraftServer server) {
+        try {
+            GpState.set(GpConfig.load());
+            GpPetRegistry.registerToCore();
+            if (RankQuestAPI.isServiceReady() && RankQuestAPI.taxManager() != null) {
+                RankQuestAPI.taxManager().modifiers().registerProvider(new GpTaxModifierProvider());
+                LOGGER.info("[GachaPet] đã đăng ký TaxModifierProvider '{}'.",
+                        GpTaxModifierProvider.PROVIDER_ID);
+            }
+            try {
+                RankQuestAPI.modules().register(ModuleDescriptor.builder(MOD_ID, "1.1.0")
+                        .requires("rankquest-core")
+                        .build());
+            } catch (RuntimeException ignored) {
+                // đã đăng ký (reload)
+            }
+            LOGGER.info("[GachaPet] sẵn sàng: {} pet, rương 1/2/3 = {}/{}/{} Point.",
+                    GpPetRegistry.count(),
+                    GpState.config().chest1Price,
+                    GpState.config().chest2Price,
+                    GpState.config().chest3Price);
+        } catch (Throwable t) {
+            LOGGER.error("[GachaPet] bootstrap lỗi: {}", t.toString(), t);
+        }
+    }
+
+    private static void tick(MinecraftServer server) {
+        GpPetController.tick(server);
+    }
+
+    /** Chuột phải: Pet Key -> GUI quay; Thẻ Point -> cộng Point (trừ thuế TNCN). */
+    private static InteractionResult onUseItem(net.minecraft.world.entity.player.Player entity,
+                                               net.minecraft.world.level.Level level,
+                                               InteractionHand hand) {
+        if (!(entity instanceof ServerPlayer player) || level.isClientSide()) {
+            return InteractionResult.PASS;
+        }
+        ItemStack stack = player.getItemInHand(hand);
+        if (GpItems.isPetKey(stack)) {
+            GpPetRarity rarity = GpItems.keyRarity(stack);
+            if (rarity == null) {
+                rarity = GpPetRarity.COMMON;
+            }
+            player.closeContainer();
+            KeyOpenGui.open(player, rarity);
+            return InteractionResult.SUCCESS;
+        }
+        if (GpItems.isPointCard(stack)) {
+            long points = GpItems.cardPoints(stack);
+            if (points > 0) {
+                long tax = GachaEngine.pointCardTax(GpState.config(), points);
+                long net = points - tax;
+                var wallet = com.rankquest.api.economy.AccountRef.playerWallet(
+                        player.getName().getString());
+                var request = com.rankquest.api.economy.TransactionRequest.builder()
+                        .from(com.rankquest.api.economy.AccountRef.serverTreasury())
+                        .to(wallet)
+                        .amount(java.math.BigDecimal.valueOf(net))
+                        .type(com.rankquest.api.economy.TransactionType.REWARD)
+                        .taxCategory("none")
+                        .reason("gacha-point-card")
+                        .idempotencyKey("gp-card:" + stack.hashCode() + ":" + System.nanoTime())
+                        .actor(player.getName().getString())
+                        .meta("module", "gachapet")
+                        .meta("tax", Long.toString(tax))
+                        .build();
+                RankQuestAPI.transactions().executeAsync(request, result -> {
+                    if (result.ok()) {
+                        stack.shrink(1);
+                        player.sendSystemMessage(Component.literal(
+                                "§b💎 Nhận §a" + net + " Point §7(thuế TNCN §e" + tax + "§7)."));
+                    } else {
+                        player.sendSystemMessage(Component.literal("§c" + result.error()));
+                    }
+                });
+            }
+            return InteractionResult.SUCCESS;
+        }
+        return InteractionResult.PASS;
+    }
+
+    // ================= Lệnh =================
 
     private static void registerCommands() {
-        // --- /gacha ---
         CommandRegistry.addPlayer(Commands.literal("gacha")
-                .executes(ctx -> openGachaMenu(ctx.getSource()))
-                .then(Commands.literal("buy")
-                        .then(Commands.argument("chest", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
-                                        new String[]{"1", "2", "3"}, b))
-                                .executes(ctx -> buyChest(ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "chest"))))));
-
-        // --- /pet ---
+                .executes(ctx -> {
+                    ServerPlayer p = player(ctx.getSource());
+                    if (p != null) {
+                        GachaChestGui.open(p);
+                    }
+                    return 1;
+                }));
         CommandRegistry.addPlayer(Commands.literal("pet")
-                .executes(ctx -> openPetGui(ctx.getSource())));
-
-        // --- Admin ---
+                .executes(ctx -> {
+                    ServerPlayer p = player(ctx.getSource());
+                    if (p != null) {
+                        PetInventoryGui.open(p);
+                    }
+                    return 1;
+                }));
         CommandRegistry.addRqGroup("gachapet", group -> group
                 .then(Commands.literal("reload")
-                        .executes(ctx -> reloadConfig(ctx.getSource())))
+                        .executes(ctx -> {
+                            if (!admin(ctx.getSource())) {
+                                return Message.noPermission(ctx.getSource());
+                            }
+                            GpState.set(GpConfig.reload());
+                            Message.line(ctx.getSource(), "§aĐã nạp lại gachapet.json.");
+                            return 1;
+                        }))
                 .then(Commands.literal("givekey")
-                        .then(Commands.argument("player", StringArgumentType.player())
-                                .then(Commands.argument("rarity", StringArgumentType.word())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
-                                                new String[]{"COMMON", "UNCOMMON", "RARE"}, b))
-                                        .executes(ctx -> giveKey(ctx.getSource(),
-                                                StringArgumentType.getString(ctx, "player"),
-                                                StringArgumentType.getString(ctx, "rarity")))))
-                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
-                                new String[]{"givekey <player> <rarity>"}, b)))
-                .then(Commands.literal("resetpool")
-                        .executes(ctx -> resetPool(ctx.getSource()))));
+                        .then(Commands.argument("rarity", StringArgumentType.word())
+                                .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                        new String[]{"COMMON", "UNCOMMON", "RARE"}, builder))
+                                .executes(ctx -> {
+                                    if (!admin(ctx.getSource())) {
+                                        return Message.noPermission(ctx.getSource());
+                                    }
+                                    ServerPlayer p = player(ctx.getSource());
+                                    if (p == null) {
+                                        Message.line(ctx.getSource(), "§cChỉ người chơi dùng được.");
+                                        return 1;
+                                    }
+                                    GpPetRarity rarity = GpPetRarity.parse(
+                                            StringArgumentType.getString(ctx, "rarity"));
+                                    giveKey(p, rarity);
+                                    Message.line(ctx.getSource(), "§aĐã đưa Key Pet " + rarity.displayName());
+                                    return 1;
+                                }))));
     }
 
-    private static int openGachaMenu(CommandSourceStack source) {
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            Message.line(source, "§cChỉ người chơi trong game mới mở được /gacha.");
-            return 1;
+    private static void giveKey(ServerPlayer player, GpPetRarity rarity) {
+        ItemStack key = GpItems.petKey(rarity);
+        if (!player.getInventory().add(key)) {
+            player.drop(key, false);
         }
-        GachaChestGui.open(player);
-        return 1;
+        player.sendSystemMessage(Component.literal("§e🔑 Nhận §f" + GachaEngine.keyLabel(rarity)));
     }
 
-    private static int buyChest(CommandSourceStack source, String chestNum) {
-        if (!(source.getEntity() instanceof ServerPlayer player)) return 1;
-        GachaChestGui.buyChest(player, chestNum);
-        return 1;
+    private static boolean admin(CommandSourceStack source) {
+        return RankQuestAPI.permissions().isAdminOrConsole(
+                source.getTextName(), source.getEntity() == null);
     }
 
-    private static int openPetGui(CommandSourceStack source) {
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            Message.line(source, "§cChỉ người chơi trong game mới mở được /pet.");
-            return 1;
-        }
-        PetInventoryGui.open(player);
-        return 1;
-    }
-
-    private static int reloadConfig(CommandSourceStack source) {
-        boolean console = source.getEntity() == null;
-        if (!RankQuestAPI.permissions().isAdminOrConsole(source.getTextName(), console)) {
-            return Message.noPermission(source);
-        }
-        GpConfig.reload();
-        GpPetRegistry.reloadDefaults();
-        Message.line(source, "§aĐã tải lại cấu hình gachapet.");
-        return 1;
-    }
-
-    private static int giveKey(CommandSourceStack source, String playerName, String rarityStr) {
-        boolean console = source.getEntity() == null;
-        if (!RankQuestAPI.permissions().isAdminOrConsole(source.getTextName(), console)) {
-            return Message.noPermission(source);
-        }
-        GpPetRarity rarity;
-        try {
-            rarity = GpPetRarity.valueOf(rarityStr.toUpperCase());
-        } catch (Exception e) {
-            Message.line(source, "§cBậc không hợp lệ: COMMON, UNCOMMON, RARE.");
-            return 1;
-        }
-        com.rankquest.util.Suggest.findPlayer(source, playerName, target -> {
-            if (target == null) {
-                Message.line(source, "§cKhông tìm thấy người chơi: " + playerName);
-                return;
-            }
-            var keyItem = GpItems.petKey(GpItems.keyId(target.getUUID(), rarity));
-            if (target.getInventory().add(keyItem)) {
-                Message.tell(target, "§b[Admin] nhận được §ePet Key §7(bậc §f" + rarity.name() + "§7).");
-            } else {
-                Message.tell(target, "§cTúi đồ đầy! Không thể nhận Pet Key.");
-            }
-        });
-        return 1;
-    }
-
-    private static int resetPool(CommandSourceStack source) {
-        boolean console = source.getEntity() == null;
-        if (!RankQuestAPI.permissions().isAdminOrConsole(source.getTextName(), console)) {
-            return Message.noPermission(source);
-        }
-        GpPetRegistry.clearAllOwnership();
-        Message.line(source, "§aĐã reset toàn bộ trạng thái sở hữu pet (test mode).");
-        return 1;
-    }
-
-    /** Đồng bộ buff từ pet đang active khi relog / đổi chiều không gian. */
-    private static void syncActivePetBuff(ServerPlayer player) {
-        GpPetEffect.onPlayerJoinOrDimensionChange(player);
+    private static ServerPlayer player(CommandSourceStack source) {
+        return source.getEntity() instanceof ServerPlayer sp ? sp : null;
     }
 }

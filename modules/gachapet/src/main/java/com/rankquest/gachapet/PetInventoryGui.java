@@ -2,197 +2,206 @@ package com.rankquest.gachapet;
 
 import com.rankquest.api.RankQuestAPI;
 import com.rankquest.api.pet.Pet;
-import com.rankquest.command.CoreMenu;
-import com.rankquest.util.Message;
+import com.rankquest.gui.CoreMenu;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * GUI /pet – danh sách pet đã sở hữu, click phải để equip/unequip.
- *
- * Layout 6×9 = 54 slots:
- * Row 0-1: Pane xám + tiêu đề
- * Row 2-4: Slots pet (grid 3×3 per row)
- * Row 5: Pane xám + hướng dẫn
+ * GUI /pet: danh sách pet đã sở hữu theo 3 bậc.
+ * Chuột phải pet chưa trang bị → trang bị (tự thay pet đang đeo).
+ * Chuột phải pet đang trang bị → tháo.
  */
 public final class PetInventoryGui {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger("PetInventoryGui");
+    private PetInventoryGui() {
+    }
 
-    private PetInventoryGui() {}
-
-    /** Mở GUI danh sách pet của player. */
     public static void open(ServerPlayer player) {
-        // Refresh ownership cache
-        GpPetOwnershipCache.refresh(player.getUUID());
-
-        var corePets = RankQuestAPI.isServiceReady() ?
-                RankQuestAPI.pets().getPlayerPets(player.getUUID()) : List.of();
-
+        GpOwnership.refresh(player.getUUID());
         SimpleContainer container = new SimpleContainer(54);
         Map<Integer, CoreMenu.SlotAction> actions = new HashMap<>();
+        for (int i = 0; i < 54; i++) {
+            container.setItem(i, GpItems.pane());
+        }
 
-        // Row 0-1: Title + pane
-        container.setItem(0, GpItems.buttonWithLore(Items.PLAYER_HEAD, "§6🐾 Danh Sách Pet",
-                List.of("§fSở hữu: §e" + corePets.size(),
-                        "§7Mỗi bậc có tối đa " + GpConfig.INSTANCE.maxPerRarity + " con"),
-                null));
-        fillPanes(container, 1, 9);
+        Pet active = GpOwnership.activePet(player.getUUID());
+        GpPetRegistry.PetDef equippedDef = GpOwnership.equippedPetDef(player.getUUID());
 
-        // Row 2-5: Pet grid (3 rows × 3 pets per row = max 12 hiển thị)
-        int slotIndex = 27; // start at row 3, slot 0
-        int displayed = 0;
-        int maxDisplay = 12;
+        container.setItem(4, GpItems.button(Items.BONE, "§6🐾 Pet của tôi",
+                "§7Đang trang bị: §f" + (equippedDef == null ? "(không có)"
+                        : equippedDef.label()),
+                "§7Đã sở hữu: §f" + countOwned(player) + "/" + GpPetRegistry.count(),
+                "§eChuột phải pet để trang bị / tháo"));
 
-        for (int i = 0; i < corePets.size() && displayed < maxDisplay; i++) {
-            Pet pet = corePets.get(i);
-            ItemStack petStack = createPetItem(pet);
-            boolean isActive = pet.active();
-
-            if (isActive) {
-                // Pet đang active: highlight với golden border effect
-                petStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                        Component.literal("§6⭐ " + getMobDisplayName(pet)).withStyle(s -> s.withItalic(false)));
-                var loreLines = new ArrayList<Component>();
-                addLoreToList(loreLines, "§eĐang trang bị!", false);
-                addLoreToList(loreLines, "§7– Bậc: §b" + getRarityColor(pet.rarity()) + pet.rarity().name(), false);
-                petStack.set(net.minecraft.core.component.DataComponents.LORE,
-                        new net.minecraft.world.item.component.ItemLore(loreLines));
-            } else {
-                // Pet chưa active: grayed out slightly
-                petStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                        Component.literal("§f" + getMobDisplayName(pet)).withStyle(s -> s.withItalic(false)));
+        int slot = 9;
+        for (GpPetRarity rarity : GpPetRarity.values()) {
+            container.setItem(slot, rarityHeader(player, rarity));
+            slot += 1;
+            for (GpPetRegistry.PetDef def : GpPetRegistry.byRarity(rarity)) {
+                if (slot >= 54) {
+                    break;
+                }
+                boolean owned = GpOwnership.ownsType(player.getUUID(), "gp_" + def.typeId());
+                boolean equipped = equippedDef != null && equippedDef.typeId().equals(def.typeId());
+                container.setItem(slot, petIcon(def, owned, equipped));
+                if (owned) {
+                    final GpPetRegistry.PetDef petDef = def;
+                    actions.put(slot, (p, button, type) -> {
+                        if (type != ClickType.PICKUP || button != 1) {
+                            return;
+                        }
+                        if (equipped) {
+                            boolean ok = GpOwnership.deactivatePet(p.getUUID());
+                            p.sendSystemMessage(Component.literal(ok
+                                    ? "§7🐾 Đã tháo pet." : "§cKhông tháo được."));
+                            GpPetController.despawn(p.getUUID());
+                        } else {
+                            boolean ok = GpOwnership.activatePet(p.getUUID(),
+                                    p.getName().getString(), petDef);
+                            if (ok) {
+                                GpPetEffect.announce(p, petDef);
+                                GpPetEffect.apply(p, petDef);
+                                GpPetController.spawn(p, petDef);
+                            } else {
+                                p.sendSystemMessage(Component.literal("§cKhông trang bị được pet."));
+                            }
+                        }
+                        open(p);
+                    });
+                }
+                slot++;
             }
-
-            int slot = slotIndex + (displayed % 3);
-            container.setItem(slot, petStack);
-
-            // Click action: Equip/Unequip pet
-            String petId = pet.petId();
-            String typeId = pet.typeId();
-            actions.put(slot, (p, btn, type) -> handlePetClick(p, petId, typeId, isActive));
-
-            displayed++;
-            if ((displayed % 3) == 0) {
-                slotIndex += 9; // move to next row
+            // Xuống dòng theo bậc: mỗi bậc bắt đầu đầu hàng mới
+            slot = ((slot - 9) / 9 + 1) * 9 + 9;
+            if (slot >= 54) {
+                break;
             }
         }
 
-        // Fill remaining slots with panes
-        for (int s = 27; s <= 53; s++) {
-            if (container.getItem(s).isEmpty()) {
-                container.setItem(s, GpItems.pane());
+        container.setItem(53, GpItems.button(Items.BARRIER, "§c✖ Đóng"));
+        actions.put(53, (p, b, t) -> {
+            if (t == ClickType.PICKUP) {
+                p.closeContainer();
             }
-        }
-
-        // Row 0 pane
-        container.setItem(0, GpItems.buttonWithLore(Items.TORCH, "§6🐾 Danh Sách Pet",
-                List.of("§fSở hữu: §e" + corePets.size(),
-                        "§7Mỗi bậc tối đa " + GpConfig.INSTANCE.maxPerRarity),
-                null));
-        fillPanes(container, 1, 9);
+        });
 
         player.openMenu(new net.minecraft.world.SimpleMenuProvider(
-                (syncId, pi, ctx) -> new CoreMenu(syncId, pi, container, 6,
-                        player.getUUID(), actions),
-                Component.literal("§6🐾 Pet Inventory")));
+                (syncId, inv, ctx) -> new CoreMenu(syncId, inv, container, 6, player.getUUID(), actions),
+                Component.literal("§6🐾 Pet của tôi")));
     }
 
-    /** Xử lý click vào pet slot. */
-    private static void handlePetClick(ServerPlayer player, String petId, String typeId,
-                                        boolean currentlyActive) {
-        if (!RankQuestAPI.isServiceReady()) {
-            Message.tell(player, "§cPet service chưa sẵn sàng.");
-            return;
+    private static int countOwned(ServerPlayer player) {
+        int count = 0;
+        for (GpPetRarity rarity : GpPetRarity.values()) {
+            count += GpOwnership.countByRarity(player.getUUID(), rarity);
         }
-        var petSvc = RankQuestAPI.pets();
+        return count;
+    }
 
-        if (currentlyActive) {
-            // Tháo pet ra
-            try {
-                petSvc.setActivePet(player.getUUID(), "none");
-                Message.tell(player, "§7🐾 Đã tháo pet ra.");
-                GpPetEffect.clearAllBuffs(player);
-            } catch (Exception e) {
-                LOGGER.warn("[GachaPet] error unequipping pet: {}", e.toString());
-                Message.tell(player, "§cKhông thể tháo pet.");
-            }
-        } else {
-            // Equipping pet mới → tự động thay pet cũ (max 1 pet)
-            boolean ok = petSvc.setActivePet(player.getUUID(), petId);
-            if (ok) {
-                Message.tell(player, "§a🐾 Đã trang bị pet!");
-                GpPetEffect.onPlayerJoinOrDimensionChange(player);
-            } else {
-                Message.tell(player, "§cKhông thể trang bị pet này.");
-            }
+    private static ItemStack rarityHeader(ServerPlayer player, GpPetRarity rarity) {
+        int owned = GpOwnership.countByRarity(player.getUUID(), rarity);
+        int total = GpPetRegistry.byRarity(rarity).size();
+        boolean full = owned >= Math.min(GpState.config().maxPerRarity, total);
+        return GpItems.button(full ? Items.LIME_STAINED_GLASS_PANE : Items.PAPER,
+                rarity.color() + "◆ " + rarity.displayName(),
+                "§7Sở hữu: §f" + owned + "/" + total,
+                full ? "§a✔ Đã sở hữu TOÀN BỘ bậc này!" : "§7Chưa đủ - tiếp tục quay nhé!");
+    }
+
+    private static ItemStack petIcon(GpPetRegistry.PetDef def, boolean owned, boolean equipped) {
+        if (!owned) {
+            return GpItems.button(Items.GRAY_DYE, "§8???",
+                    "§7Chưa sở hữu", "§7Quay Key " + def.rarity().displayName() + " để mở khóa");
+        }
+        List<String> lore = new ArrayList<>();
+        lore.add("§7Bậc: " + def.rarity().color() + def.rarity().displayName());
+        addStatLore(def, lore);
+        lore.add(equipped ? "§6⚡ ĐANG TRANG BỊ - chuột phải để tháo"
+                : "§eChuột phải để trang bị");
+        return GpItems.button(equipped ? Items.NAME_TAG : mobIcon(def), def.label(), lore);
+    }
+
+    private static void addStatLore(GpPetRegistry.PetDef def, List<String> lore) {
+        var attrs = def.attributes();
+        var income = GpPetStatSchema.parsePercent(attrs.get(GpPetStatSchema.ATTR_TAX_INCOME_REDUCE));
+        if (income.signum() > 0) {
+            lore.add(String.format("§7– Giảm thuế TNCN: §e%.0f%%", income.doubleValue() * 100));
+        }
+        var buy = GpPetStatSchema.parsePercent(attrs.get(GpPetStatSchema.ATTR_TAX_SHOP_BUY_REDUCE));
+        if (buy.signum() > 0) {
+            lore.add(String.format("§7– Giảm thuế mua: §e%.0f%%", buy.doubleValue() * 100));
+        }
+        var sell = GpPetStatSchema.parsePercent(attrs.get(GpPetStatSchema.ATTR_TAX_SHOP_SELL_REDUCE));
+        if (sell.signum() > 0) {
+            lore.add(String.format("§7– Giảm thuế bán: §e%.0f%%", sell.doubleValue() * 100));
+        }
+        var general = GpPetStatSchema.parsePercent(attrs.get(GpPetStatSchema.ATTR_TAX_GENERAL_REDUCE));
+        if (general.signum() > 0) {
+            lore.add(String.format("§7– Giảm thuế chung: §e%.0f%%", general.doubleValue() * 100));
+        }
+        int attack = GpPetStatSchema.parseInt(attrs.get(GpPetStatSchema.ATTR_ATTACK_POWER));
+        if (attack > 0) {
+            lore.add("§7– Sức mạnh: §c+" + attack + "%");
+        }
+        int speed = GpPetStatSchema.parseInt(attrs.get(GpPetStatSchema.ATTR_MOVEMENT_SPEED));
+        if (speed > 0) {
+            lore.add("§7– Tốc độ: §b+" + speed + "%");
+        }
+        int dr = GpPetStatSchema.parseInt(attrs.get(GpPetStatSchema.ATTR_DAMAGE_REDUCTION));
+        if (dr > 0) {
+            lore.add("§7– Giảm sát thương: §a+" + dr + "%");
         }
     }
 
-    /** Tạo ItemStack cho một pet. */
-    private static ItemStack createPetItem(Pet pet) {
-        EntityType<?> entityType = GpPetRegistry.entityTypeOf(pet.typeId());
-        Item item = getVanillaItemForEntityType(entityType);
-        return GpItems.buttonWithLore(item, "§f" + getMobDisplayName(pet),
-                List.of(
-                        "§7– Cấp: §b" + pet.level(),
-                        "§7– Bậc: §f" + pet.rarity().name(),
-                        "",
-                        "§o" + (pet.active() ? "§6⚡ Đang trang bị" : "§7Chuột phải để trang bị")
-                ));
-    }
-
-    /** Map entity type → vanilla item cho rendering. */
-    private static Item getVanillaItemForEntityType(EntityType<?> type) {
-        return switch (type) {
-            case EntityType.WOLF -> Items.BONE;
-            case EntityType.CAT -> Items.FISH;
-            case EntityType.HORSE -> Items.LEATHER;
-            case EntityType.RABBIT -> Items.RABBIT_FOOT;
-            case EntityType.FOX -> Items.SALMON;
-            case EntityType.PARROT -> Items.GREEN_DYE;
-            case EntityType.OCELOT -> Items.COBBLESTONE;
-            case EntityType.TURTLE -> Items.SCULK_SENSOR;
-            case EntityType.LLAMA -> Items.WHITE_WOOL;
-            default -> Items.AIR;
+    private static Item mobIcon(GpPetRegistry.PetDef def) {
+        return switch (def.mobEntityType()) {
+            case "minecraft:wolf" -> Items.BONE;
+            case "minecraft:cat", "minecraft:ocelot" -> Items.STRING;
+            case "minecraft:horse", "minecraft:skeleton_horse" -> Items.LEATHER_HORSE_ARMOR;
+            case "minecraft:cow", "minecraft:mooshroom" -> Items.LEATHER;
+            case "minecraft:pig", "minecraft:hoglin" -> Items.PORKCHOP;
+            case "minecraft:chicken" -> Items.FEATHER;
+            case "minecraft:sheep" -> Items.WHITE_WOOL;
+            case "minecraft:bee" -> Items.HONEYCOMB;
+            case "minecraft:fox" -> Items.SWEET_BERRIES;
+            case "minecraft:guardian", "minecraft:elder_guardian" -> Items.PRISMARINE_SHARD;
+            case "minecraft:blaze" -> Items.BLAZE_ROD;
+            case "minecraft:creeper" -> Items.GUNPOWDER;
+            case "minecraft:ender_dragon", "minecraft:endermite" -> Items.ENDER_EYE;
+            case "minecraft:wither", "minecraft:wither_skeleton" -> Items.WITHER_SKELETON_SKULL;
+            case "minecraft:warden" -> Items.SCULK_CATALYST;
+            case "minecraft:ghast" -> Items.GHAST_TEAR;
+            case "minecraft:iron_golem" -> Items.IRON_INGOT;
+            case "minecraft:snow_golem" -> Items.SNOWBALL;
+            case "minecraft:dolphin", "minecraft:squid", "minecraft:glow_squid",
+                    "minecraft:salmon", "minecraft:tropical_fish", "minecraft:pufferfish",
+                    "minecraft:axolotl", "minecraft:turtle" -> Items.COD;
+            case "minecraft:shulker" -> Items.SHULKER_SHELL;
+            case "minecraft:spider" -> Items.SPIDER_EYE;
+            case "minecraft:llama", "minecraft:trader_llama", "minecraft:camel" -> Items.HAY_BLOCK;
+            case "minecraft:villager", "minecraft:wandering_trader", "minecraft:zombie_villager" -> Items.EMERALD;
+            case "minecraft:allay" -> Items.AMETHYST_SHARD;
+            case "minecraft:phantom" -> Items.PHANTOM_MEMBRANE;
+            case "minecraft:magma_cube" -> Items.MAGMA_CREAM;
+            case "minecraft:ravager", "minecraft:vindicator", "minecraft:evoker",
+                    "minecraft:piglin_brute" -> Items.TOTEM_OF_UNDYING;
+            case "minecraft:breeze" -> Items.BREEZE_ROD;
+            case "minecraft:stray", "minecraft:husk", "minecraft:zoglin" -> Items.ROTTEN_FLESH;
+            case "minecraft:strider" -> Items.WARPED_FUNGUS;
+            case "minecraft:sniffer" -> Items.SNIFFER_EGG;
+            case "minecraft:frog" -> Items.SLIME_BALL;
+            case "minecraft:goat" -> Items.GOAT_HORN;
+            default -> Items.PAPER;
         };
-    }
-
-    /** Lấy tên hiển thị dễ đọc cho mob. */
-    private static String getMobDisplayName(Pet pet) {
-        return pet.typeId().replace("_", " ").toUpperCase(Locale.ROOT);
-    }
-
-    /** Màu rarity. */
-    private static String getRarityColor(com.rankquest.api.pet.PetRarity rarity) {
-        return switch (rarity) {
-            case COMMON -> "§7";
-            case UNCOMMON -> "§a";
-            case RARE -> "§b";
-            case EPIC -> "§d";
-            case LEGENDARY -> "§6";
-        };
-    }
-
-    /** Fill panes xám. */
-    private static void fillPanes(SimpleContainer container, int from, int to) {
-        ItemStack pane = GpItems.pane();
-        for (int i = from; i < to && i < container.getContainerSize(); i++) {
-            if (container.getItem(i).isEmpty()) {
-                container.setItem(i, pane.copy());
-            }
-        }
-    }
-
-    private static void addLoreToList(java.util.List<Component> list, String text, boolean isLore) {
-        list.add(Component.literal(text).withStyle(s -> s.withItalic(false)));
     }
 }

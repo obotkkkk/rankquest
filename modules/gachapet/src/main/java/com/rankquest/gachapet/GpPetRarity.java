@@ -1,6 +1,6 @@
 package com.rankquest.gachapet;
 
-/** Bậc pet riêng của module GachaPet – mở rộng PetRarity của Core để hỗ trợ gacha. */
+/** Bậc pet của module gachapet (được map 1-1 sang PetRarity của Core). */
 public enum GpPetRarity {
     COMMON("Thường", "§7"),
     UNCOMMON("Trung Bình", "§a"),
@@ -14,12 +14,18 @@ public enum GpPetRarity {
         this.color = color;
     }
 
-    public String displayName() { return displayName; }
-    public String color() { return color; }
+    public String displayName() {
+        return displayName;
+    }
 
-    /** Parse từ tên enum (case-insensitive). */
-    public static GpPetRarity fromString(String raw) {
-        if (raw == null || raw.isBlank()) return COMMON;
+    public String color() {
+        return color;
+    }
+
+    public static GpPetRarity parse(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return COMMON;
+        }
         try {
             return valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {

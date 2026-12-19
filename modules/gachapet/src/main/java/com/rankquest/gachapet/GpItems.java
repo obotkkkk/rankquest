@@ -1,8 +1,9 @@
 package com.rankquest.gachapet;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -11,168 +12,148 @@ import net.minecraft.world.item.component.ItemLore;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
-/** Custom items của gachapet: Pet Key + Point Card. */
+/**
+ * Pet Key & Thẻ Point: dùng **vanilla item + custom data component** (server-side mod,
+ * client vanilla không thấy custom item type).
+ *
+ * <p>Chống gian lận: định danh nằm trong CUSTOM_DATA component — đổi tên/sửa lore
+ * KHÔNG xoá được component; Auction House của server cũng chặn bán theo component này.</p>
+ */
 public final class GpItems {
 
-    private GpItems() {}
-
-    /** Pane xám (gray stained glass pane) không click được. */
-    public static ItemStack pane() {
-        return button(Items.GRAY_STAINED_GLASS_PANE, " ", "§8");
+    private GpItems() {
     }
 
-    /** Button có tên + lore, dùng cho GUI. */
-    public static ItemStack buttonWithLore(Item item, String name, List<String> titles,
-                                            List<String> lores) {
-        ItemStack stack = new ItemStack(item);
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                net.minecraft.network.chat.Component.literal(name)
-                        .withStyle(s -> s.withItalic(false)));
-        java.util.List<net.minecraft.network.chat.Component> lines = new ArrayList<>();
-        if (titles != null) for (String t : titles)
-            lines.add(net.minecraft.network.chat.Component.literal(t).withStyle(s -> s.withItalic(false)));
-        if (lores != null) for (String l : lores)
-            lines.add(net.minecraft.network.chat.Component.literal(l).withStyle(s -> s.withItalic(false)));
-        if (!lines.isEmpty()) {
-            stack.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(lines));
-        }
+    // ===== Keys trong CUSTOM_DATA =====
+    public static final String TAG_TYPE = "gp:item_type";
+    public static final String TYPE_PET_KEY = "gachapet:key";
+    public static final String TYPE_POINT_CARD = "gachapet:point_card";
+    public static final String TAG_RARITY = "gp:rarity";
+    public static final String TAG_TOKEN = "gp:key_token";
+    public static final String TAG_POINTS = "gp:points";
+
+    private static final Identifier KEY_ITEM_ID = Identifier.parse("minecraft:nether_star");
+    private static final Identifier CARD_ITEM_ID = Identifier.parse("minecraft:paper");
+
+    // ================= Pet Key =================
+
+    public static ItemStack petKey(GpPetRarity rarity) {
+        ItemStack stack = new ItemStack(itemOf(KEY_ITEM_ID, Items.NETHER_STAR));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("§e🔑 " + GachaEngine.keyLabel(rarity))
+                .withStyle(s -> s.withItalic(false)));
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.literal("§7– Bậc: " + rarity.color() + rarity.displayName() + " §7(" + rarity.name() + ")"));
+        lore.add(Component.literal("§7– Chuột phải để mở GUI quay pet"));
+        lore.add(Component.literal("§7– Key bậc nào chỉ mở pet §fcùng bậc"));
+        lore.add(Component.literal("§8Soulbound – không bán/giao dịch được"));
+        stack.set(DataComponents.LORE, new ItemLore(lore));
+        CompoundTag tag = new CompoundTag();
+        tag.putString(TAG_TYPE, TYPE_PET_KEY);
+        tag.putString(TAG_RARITY, rarity.name());
+        tag.putString(TAG_TOKEN, GachaEngine.newKeyToken());
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return stack;
     }
 
-    /** Button đơn giản từ CoreGui (copy vì không phải package same). */
-    public static ItemStack button(Item item, String name, String... loreLines) {
-        ItemStack stack = new ItemStack(item);
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                net.minecraft.network.chat.Component.literal(name).withStyle(s -> s.withItalic(false)));
-        java.util.List<net.minecraft.network.chat.Component> lines = new ArrayList<>();
-        for (String line : loreLines) {
-            if (line == null) continue;
-            lines.add(net.minecraft.network.chat.Component.literal(line).withStyle(s -> s.withItalic(false)));
-        }
-        if (!lines.isEmpty()) {
-            stack.set(net.minecraft.core.component.DataComponents.LORE,
-                    new net.minecraft.world.item.component.ItemLore(lines));
-        }
-        return stack;
-    }
+    // ================= Thẻ Point =================
 
-    /** ResourceLocation cho item type (dùng để đăng ký với BuiltInRegistries). */
-    public static final ResourceLocation PET_KEY_LOC = ResourceLocation.fromNamespaceAndPath(
-            GachaPet.MOD_ID, GachaPet.ITEM_PET_KEY);
-    public static final ResourceLocation POINT_CARD_LOC = ResourceLocation.fromNamespaceAndPath(
-            GachaPet.MOD_ID, GachaPet.ITEM_POINT_CARD);
-
-    /** ID duy nhất trong NBT component để chống đổi tên / chống trade lạm phát. */
-    public static final String COMPONENT_TYPE = "gp:item_type";
-    public static final String COMPONENT_OWNER = "gp:owner_uuid";
-    public static final String COMPONENT_RARITY = "gp:rarity";
-    public static final String COMPONENT_POINTS = "gp:points";
-
-    // ===== Factory methods =====
-
-    /** Tạo ItemStack Pet Key – soulbound, gắn owner UUID và rarity. */
-    public static ItemStack petKey(String keyId) {
-        return makeTagged(GachaPet.ITEM_PET_KEY, "§e🔑 Pet Key",
-                List.of("§7– Bậc: §f" + keyId.replaceFirst(".*;", "§b"),
-                        "§7– Soulbound – không giao dịch được"),
-                keyId);
-    }
-
-    /** Tạo ItemStack Point Card – cộng thẳng X điểm khi dùng, có trừ thuế TNCN. */
     public static ItemStack pointCard(long points) {
-        return makeTagged(GachaPet.ITEM_POINT_CARD, "💎 Thẻ Point",
-                List.of("§7– Giá trị: §b" + points + " điểm",
-                        "§7– Sử dụng để nhận điểm trực tiếp",
-                        "§7– Thuế TNCN áp dụng khi quy đổi"),
-                null, points);
-    }
-
-    /** Tạo item đã được tag component. */
-    private static ItemStack makeTagged(String itemType, String displayName, List<String> lore,
-                                        String extraTag, long... points) {
-        ItemStack stack = new ItemStack(getItemForType(itemType));
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                Component.literal(displayName).withStyle(s -> s.withItalic(false)));
-        if (lore != null && !lore.isEmpty()) {
-            List<Component> lines = new ArrayList<>();
-            for (String l : lore) lines.add(Component.literal(l).withStyle(s -> s.withItalic(false)));
-            stack.set(net.minecraft.core.component.DataComponents.LORE, new ItemLore(lines));
+        ItemStack stack = new ItemStack(itemOf(CARD_ITEM_ID, Items.PAPER));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("§b💎 Thẻ Point §f(" + points + ")")
+                .withStyle(s -> s.withItalic(false)));
+        long tax = GachaEngine.pointCardTax(GpState.config(), points);
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.literal("§7– Chuột phải để nhận §e" + points + " Point"));
+        if (tax > 0) {
+            lore.add(Component.literal("§7– Trừ thuế TNCN §e" + tax + " §7→ thực nhận §a" + (points - tax)));
         }
-        var compound = new CustomData.TagBuilder();
-        compound.putString(COMPONENT_TYPE, itemType);
-        if (extraTag != null) compound.putString(COMPONENT_OWNER, extraTag);
-        if (points.length > 0) compound.putLong(COMPONENT_POINTS, points[0]);
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, compound);
+        stack.set(DataComponents.LORE, new ItemLore(lore));
+        CompoundTag tag = new CompoundTag();
+        tag.putString(TAG_TYPE, TYPE_POINT_CARD);
+        tag.putLong(TAG_POINTS, points);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return stack;
     }
 
-    /** Sinh key id theo format: rarity;petIndex --> e.g. "COMMON;12". */
-    public static String keyId(UUID ownerUuid, GpPetRarity rarity) {
-        return rarity.name().toLowerCase() + ";" + System.nanoTime() & 0xFFFFFFFFL;
-    }
+    // ================= Nhận diện =================
 
-    /** Sinh key id từ rarity và index. */
-    public static String keyIdFromRarity(GpPetRarity rarity, int index) {
-        return rarity.name().toLowerCase() + ";" + index;
-    }
-
-    /** Phân tích key id trả về rarity + index. */
-    public static KeyIdParts parseKeyId(String keyId) {
-        int sep = keyId.indexOf(';');
-        if (sep <= 0) return new KeyIdParts(GpPetRarity.COMMON, -1);
-        try {
-            GpPetRarity rarity = GpPetRarity.fromString(keyId.substring(0, sep));
-            int index = Integer.parseInt(keyId.substring(sep + 1));
-            return new KeyIdParts(rarity, index);
-        } catch (Exception e) {
-            return new KeyIdParts(GpPetRarity.COMMON, -1);
-        }
-    }
-
-    public record KeyIdParts(GpPetRarity rarity, int index) {}
-
-    /** Lấy ItemStack từ slot đang cầm, kiểm tra loại item bằng component. */
     public static boolean isPetKey(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return false;
-        var cd = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        if (cd == null) return false;
-        var tag = cd.updateTag();
-        return GachaPet.ITEM_PET_KEY.equals(tag.getString(COMPONENT_TYPE));
+        return tagType(stack).equals(TYPE_PET_KEY);
     }
 
     public static boolean isPointCard(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return false;
-        var cd = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        if (cd == null) return false;
-        var tag = cd.updateTag();
-        return GachaPet.ITEM_POINT_CARD.equals(tag.getString(COMPONENT_TYPE));
+        return tagType(stack).equals(TYPE_POINT_CARD);
     }
 
-    public static long getPoints(ItemStack stack) {
-        if (!isPointCard(stack)) return 0;
-        var cd = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        if (cd == null) return 0;
-        var tag = cd.updateTag();
-        try { return tag.getLong(COMPONENT_POINTS); }
-        catch (Exception e) { return 0; }
+    public static String tagType(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return "";
+        }
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return "";
+        }
+        String value = data.copyTag().getString(TAG_TYPE).orElse("");
+        return value == null ? "" : value;
     }
 
-    /** Ánh xạ item type string → Item instance (dùng vanilla item làm placeholder). */
-    private static Item getItemForType(String type) {
-        return switch (type) {
-            case GachaPet.ITEM_PET_KEY -> Items.TORCH;      // Key = torch shape
-            case GachaPet.ITEM_POINT_CARD -> Items.DIAMOND;  // Card = diamond shape
-            default -> Items.AIR;
-        };
+    public static GpPetRarity keyRarity(ItemStack stack) {
+        if (!isPetKey(stack)) {
+            return null;
+        }
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return null;
+        }
+        String rarity = data.copyTag().getString(TAG_RARITY).orElse("");
+        return GpPetRarity.parse(rarity);
     }
 
-    /** Đăng ký vào BuiltInRegistries khi server start (fabric runtime). */
-    public static void register() {
-        // Fabric remapping: custom items cần được thêm vào registry.
-        // Vì đây là server-side mod, chúng ta dùng Item subclass đơn giản.
-        BuiltInRegistries.register(BuiltInRegistries.ITEM, PET_KEY_LOC, new GpPetKeyItem());
-        BuiltInRegistries.register(BuiltInRegistries.ITEM, POINT_CARD_LOC, new GpPointCardItem());
+    public static long cardPoints(ItemStack stack) {
+        if (!isPointCard(stack)) {
+            return 0;
+        }
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return 0;
+        }
+        return data.copyTag().getLong(TAG_POINTS).orElse(0L);
+    }
+
+    private static Item itemOf(Identifier id, Item fallback) {
+        Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
+        return item == null ? fallback : item;
+    }
+
+    // ================= GUI helpers =================
+
+    public static ItemStack button(Item item, String name, String... lore) {
+        return button(item, name, List.of(lore));
+    }
+
+    public static ItemStack button(Item item, String name, List<String> loreLines) {
+        ItemStack stack = new ItemStack(item);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name)
+                .withStyle(s -> s.withItalic(false)));
+        if (loreLines != null && !loreLines.isEmpty()) {
+            List<Component> lines = new ArrayList<>();
+            for (String line : loreLines) {
+                if (line == null) {
+                    continue;
+                }
+                lines.add(Component.literal(line).withStyle(s -> s.withItalic(false)));
+            }
+            stack.set(DataComponents.LORE, new ItemLore(lines));
+        }
+        return stack;
+    }
+
+    public static ItemStack pane() {
+        return button(Items.GRAY_STAINED_GLASS_PANE, " ");
+    }
+
+    public static ItemStack greenPane() {
+        return button(Items.LIME_STAINED_GLASS_PANE, " ");
     }
 }
