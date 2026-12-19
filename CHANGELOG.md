@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.12.1
+
+- **Sửa lỗi serialization display entity (tái hiện từ bản 1.10/1.11):** format NBT
+  `transformation` cũ `{quat:[...]}` KHÔNG còn được codec vanilla 1.21.11 chấp nhận, gây
+  log `[EntityType] Serialization errors: Failed to decode value ... field
+  'transformation'` (mất scale/xoay của rương animation). Đã đổi sang **list 4 float trực
+  tiếp** `[x,y,z,w]` (format hợp lệ duy nhất còn lại ngoài `{axis, angle}`).
+  Kiểm chứng runtime trên dev server: summon với format cũ → 1 warning; format mới → 0 warning.
+
 ## 1.12.0
 
 Bản sửa lỗi + nâng cấp lớn: database sync, prefix rank, Gacha Pet v2, animation 8 rương,

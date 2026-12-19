@@ -527,25 +527,20 @@ public final class GpChestAnimation {
         return b;
     }
 
-    /** Transformation NBT dạng đầy đủ: 2 quaternion identity + scale đều + translation 0. */
+    /**
+     * Transformation NBT dạng đầy đủ: quaternion IDENTITY dạng LIST 4 số [x,y,z,w].
+     * <p>LƯU Ý (sửa lỗi serialization 1.21.11): format cũ {@code {quat:[...]}} KHÔNG còn
+     * được chấp nhận — codec vanilla chỉ nhận list 4 float trực tiếp hoặc
+     * {@code {axis:[..], angle:..}}. Format sai gây log "Serialization errors ... Failed
+     * to decode value ... field 'transformation'" và animation mất scale/xoay.</p>
+     */
     private static CompoundTag transform(float scale) {
         CompoundTag t = new CompoundTag();
-        t.put("left_rotation", quatIdentity());
-        t.put("right_rotation", quatIdentity());
+        t.put("left_rotation", floats(0.0f, 0.0f, 0.0f, 1.0f));
+        t.put("right_rotation", floats(0.0f, 0.0f, 0.0f, 1.0f));
         t.put("scale", floats(scale, scale, scale));
-        t.put("translation", floats(0, 0, 0));
+        t.put("translation", floats(0.0f, 0.0f, 0.0f));
         return t;
-    }
-
-    private static CompoundTag quatIdentity() {
-        ListTag q = new ListTag();
-        q.add(net.minecraft.nbt.FloatTag.valueOf(0.0f));
-        q.add(net.minecraft.nbt.FloatTag.valueOf(0.0f));
-        q.add(net.minecraft.nbt.FloatTag.valueOf(0.0f));
-        q.add(net.minecraft.nbt.FloatTag.valueOf(1.0f));
-        CompoundTag c = new CompoundTag();
-        c.put("quat", q);
-        return c;
     }
 
     private static ListTag floats(float... values) {
