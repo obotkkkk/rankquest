@@ -702,21 +702,18 @@ public final class DatabaseManager {
         if (server != null && server.isSameThread()) {
             long now = System.currentTimeMillis();
             serverSyncCalls.incrementAndGet();
-            for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
-                String className = frame.getClassName();
-                if (className.startsWith("com.rankquest.")) {
-                    String functionName = className + "#" + frame.getMethodName();
-                    Long last = SYNC_WARN_LAST.get(functionName);
-                    if (last == null || now - last >= 60_000L) {
-                        boolean shouldWarn = last == null
-                                ? SYNC_WARN_LAST.putIfAbsent(functionName, now) == null
-                                : SYNC_WARN_LAST.replace(functionName, last, now);
-                        if (shouldWarn) {
-                            LOGGER.warn("[RankQuest] db.sync() duoc goi tren server thread tai {} - nen dung ham *Async",
-                                    functionName);
-                        }
+            // Bao dung caller that (bo qua chinh DatabaseManager) de de sua nguyen nhan goc
+            String caller = findServerThreadCaller();
+            if (caller != null) {
+                Long last = SYNC_WARN_LAST.get(caller);
+                if (last == null || now - last >= 60_000L) {
+                    boolean shouldWarn = last == null
+                            ? SYNC_WARN_LAST.putIfAbsent(caller, now) == null
+                            : SYNC_WARN_LAST.replace(caller, last, now);
+                    if (shouldWarn) {
+                        LOGGER.warn("[RankQuest] db.sync() duoc goi tren server thread tai {} - nen dung ham *Async",
+                                caller);
                     }
-                    break;
                 }
             }
         }
@@ -728,6 +725,7 @@ public final class DatabaseManager {
         return executor.submit(callable).get(15, TimeUnit.SECONDS);
     }
 
+    /** Caller com.rankquest that ben ngoai DatabaseManager (null neu khong tim thay). */
     private static String findServerThreadCaller() {
         for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
             String className = frame.getClassName();
@@ -736,7 +734,7 @@ public final class DatabaseManager {
                 return className + "#" + frame.getMethodName();
             }
         }
-        return "unknown-server-thread-call";
+        return null;
     }
 
     /** Chay mot transaction tren thread DB, khong quan ly tren server thread. */

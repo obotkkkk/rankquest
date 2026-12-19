@@ -82,21 +82,24 @@ public final class CustomRankFlow {
                 return false;
             }
             PENDING.remove(key(sender));
-            String result = RankQuestRank.manager()
-                    .createCustomRankFromTicket(sender.getName().getString(), pending.ticketId(), text);
-            say(sender, result);
-            sender.displayClientMessage(Component.literal(result), true);
-            if (result.startsWith("§a")) {
-                // da tru 1 ve trong DB -> bot 1 ve khoi tay
-                for (InteractionHand hand : InteractionHand.values()) {
-                    ItemStack inHand = sender.getItemInHand(hand);
-                    String id = TicketItems.ticketId(inHand);
-                    if (pending.ticketId().equals(id)) {
-                        inHand.shrink(1);
-                        break;
+            String ticketId = pending.ticketId();
+            // Tao rank tren thread DB, khong block server thread
+            RankQuestRank.manager().createCustomRankFromTicketAsync(
+                    sender.getName().getString(), ticketId, text, result -> {
+                say(sender, result);
+                sender.displayClientMessage(Component.literal(result), true);
+                if (result.startsWith("§a")) {
+                    // da tru 1 ve trong DB -> bot 1 ve khoi tay
+                    for (InteractionHand hand : InteractionHand.values()) {
+                        ItemStack inHand = sender.getItemInHand(hand);
+                        String id = TicketItems.ticketId(inHand);
+                        if (ticketId.equals(id)) {
+                            inHand.shrink(1);
+                            break;
+                        }
                     }
                 }
-            }
+            });
             return false; // khong dua cau vua go ra chat chung
         }
     }

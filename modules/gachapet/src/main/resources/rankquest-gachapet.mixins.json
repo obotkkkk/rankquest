@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.rankquest.gachapet.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PetTrackingMixin",
+    "ChunkMapEntityMapAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

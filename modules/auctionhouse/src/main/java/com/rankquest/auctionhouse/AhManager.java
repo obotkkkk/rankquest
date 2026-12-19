@@ -1,6 +1,7 @@
 package com.rankquest.auctionhouse;
 
 import com.rankquest.api.RankQuestAPI;
+import com.rankquest.db.DatabaseManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -235,6 +236,28 @@ public final class AhManager {
      * 2. Listing hết hạn → expired + item về kho người bán.
      */
     public int reconcile(MinecraftServer server) {
+        return reconcileInternal();
+    }
+
+    /**
+     * Reconcile bất đồng bộ trên thread DB (SPEC I9 - không query DB trên server thread).
+     * Dùng cho tick định kỳ 30s + sự kiện JOIN. Log kết quả về server thread.
+     */
+    public void reconcileOnDbThread(MinecraftServer server) {
+        DatabaseManager db = repo.db();
+        if (db == null || !db.isReady()) {
+            return;
+        }
+        db.async("ah.reconcile", () -> {
+            int fixed = reconcileInternal();
+            if (fixed > 0 && server != null) {
+                server.execute(() -> org.slf4j.LoggerFactory.getLogger("RankQuest")
+                        .info("[AuctionHouse] reconcile: {} listing được xử lý", fixed));
+            }
+        });
+    }
+
+    private int reconcileInternal() {
         long now = System.currentTimeMillis();
         int fixed = 0;
         // 1. pending_payment timeout
@@ -258,10 +281,17 @@ public final class AhManager {
         return fixed;
     }
 
-    /** Ghi nhận listing đang pending (dùng khi server restart giữa chừng - từ trạng thái DB). */
+    /** Ghi nhận listing đang pending (dùng khi server restart giữa chừng - từ trạng thái DB).
+     *  Bất đồng bộ trên thread DB - không block server thread lúc bootstrap. */
     public void scanStalePending() {
-        repo.findStalePendingPaymentSync(AhState.config().pending_payment_timeout_seconds * 1000L)
-                .forEach(id -> pendingReconcile.putIfAbsent(id, System.currentTimeMillis()));
+        DatabaseManager db = repo.db();
+        if (db == null || !db.isReady()) {
+            return;
+        }
+        long timeout = AhState.config().pending_payment_timeout_seconds * 1000L;
+        db.async("ah.scanStalePending", () ->
+                repo.findStalePendingPaymentSync(timeout)
+                        .forEach(id -> pendingReconcile.putIfAbsent(id, System.currentTimeMillis())));
     }
 
     /** Admin gỡ listing - luôn trả item về kho người bán (không mất vật phẩm). */

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "chest1Price": 500,
   "chest2Price": 2500,
   "chest3Price": 10000,
@@ -18,6 +18,12 @@
   "keyCommonWeight": 60,
   "keyUncommonWeight": 30,
   "keyRareWeight": 10,
+  "keyCommonPercent": 5.0,
+  "keyUncommonPercent": 4.0,
+  "keyRarePercent": 3.0,
+  "commonPetSuccessPercent": 25.0,
+  "uncommonPetSuccessPercent": 15.0,
+  "rarePetSuccessPercent": 10.0,
   "chest1PointCardBase": 300,
   "chest2PointCardBase": 1000,
   "chest3PointCardBase": 3000,
@@ -37,5 +43,41 @@
     "minecraft:bone",
     "minecraft:leather"
   ],
-  "maxPerRarity": 20
+  "fillerMinCount": 4,
+  "fillerMaxCount": 8,
+  "maxPerRarity": 20,
+  "chestAnimationEnabled": true,
+  "petRevealAnimationEnabled": true,
+  "animationParticlesEnabled": true,
+  "animationChestCount": 8,
+  "animationMaxTicks": 140,
+  "animationMaxParticlesPerBurst": 30,
+  "uncommonBuffMin": 1,
+  "uncommonBuffMax": 2,
+  "rareBuffMin": 2,
+  "rareBuffMax": 3,
+  "uncommonMaxAmplifier": 1,
+  "rareMaxAmplifier": 2,
+  "buffReapplyTicks": 40,
+  "petSparkleEnabled": true,
+  "sparkleCommonCount": 2,
+  "sparkleUncommonCount": 5,
+  "sparkleRareCount": 9,
+  "sparklePeriodTicks": 30,
+  "equipmentByRarity": {
+    "COMMON": {},
+    "UNCOMMON": {
+      "head": "minecraft:leather_helmet",
+      "chest": "minecraft:leather_chestplate",
+      "mainhand": "minecraft:wooden_sword"
+    },
+    "RARE": {
+      "head": "minecraft:iron_helmet",
+      "chest": "minecraft:iron_chestplate",
+      "legs": "minecraft:iron_leggings",
+      "boots": "minecraft:iron_boots",
+      "mainhand": "minecraft:iron_sword"
+    }
+  },
+  "petEquipment": {}
 }

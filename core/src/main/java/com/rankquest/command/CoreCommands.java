@@ -200,9 +200,14 @@ public final class CoreCommands {
         String target = NameKey.of(StringArgumentType.getString(ctx, "player"));
         java.math.BigDecimal amount;
         try {
-            amount = PointAmount.parse(StringArgumentType.getString(ctx, "amount"));
+            // /pay ho tro hậu tố K/M (50k, 1m, 1.5m...) - không đổi thuế hiện tại
+            amount = PointAmount.parseFlexible(StringArgumentType.getString(ctx, "amount"));
         } catch (IllegalArgumentException e) {
-            Message.line(source, "§cSố Point không hợp lệ: " + e.getMessage());
+            Message.line(source, "§cSố tiền không hợp lệ! Ví dụ: 50k, 1m, 1.5m");
+            return 1;
+        }
+        if (!payCooldownOk(sender)) {
+            Message.line(source, "§cChuyển tiền đang quá nhanh, chờ chút rồi thử lại nhé.");
             return 1;
         }
 
@@ -221,14 +226,47 @@ public final class CoreCommands {
 
         var server = RankQuestAPI.server();
         boolean online = server != null && server.getPlayerList().getPlayerByName(target) != null;
-        if (!online && !RankQuestAPI.economy().hasPlayed(target)) {
-            Message.line(source, "§cNgười chơi §e" + target + " §cchưa từng vào server này.");
+        if (online) {
+            submitPay(source, sender, target, amount);
             return 1;
         }
+        // Kiểm tra "đã từng vào server" bất đồng bộ - không block server thread
+        boolean scheduled = RankQuestAPI.economy().hasPlayedAsync(target, played -> {
+            if (played) {
+                submitPay(source, sender, target, amount);
+            } else {
+                Message.line(source, "§cNgười chơi §e" + target + " §cchưa từng vào server này.");
+            }
+        });
+        if (!scheduled) {
+            Message.line(source, "§cHệ thống kinh tế chưa sẵn sàng, thử lại sau.");
+        }
+        return 1;
+    }
+
+    /** Chống spam chuyển tiền: tối đa 1 /pay mỗi 1 giây cho mỗi người gửi. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Long> PAY_COOLDOWN =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean payCooldownOk(String sender) {
+        long now = System.currentTimeMillis();
+        String key = NameKey.of(sender);
+        Long last = PAY_COOLDOWN.put(key, now);
+        PAY_COOLDOWN.entrySet().removeIf(e -> now - e.getValue() > 10_000L);
+        return last == null || now - last >= 1_000L;
+    }
+
+    /** Gửi giao dịch /pay qua TransactionService (đã kiểm tra đầu vào xong). */
+    private static void submitPay(CommandSourceStack source, String sender, String target,
+                                  java.math.BigDecimal amount) {
 
         // Mọi giao dịch Point đi qua TransactionService: thuế /pay (0,5% từ 500.000)
         // do TaxService tính, không tự trừ ở đây.
-        if (RankQuestAPI.isServiceReady()) {
+        if (!RankQuestAPI.isServiceReady()) {
+            Message.line(source, "§cHệ thống kinh tế chưa sẵn sàng, thử lại sau.");
+            return;
+        }
+        if (true) {
             com.rankquest.api.economy.TransactionRequest request =
                     com.rankquest.api.economy.TransactionRequest.builder()
                             .from(com.rankquest.api.economy.AccountRef.playerWallet(sender))
@@ -253,8 +291,9 @@ public final class CoreCommands {
                     }
                     Message.line(source, message + "§a. Số dư của bạn: §e"
                             + PointAmount.format(result.sourceAfter()));
-                    var receiver = server == null ? null
-                            : server.getPlayerList().getPlayerByName(target);
+                    var srv = RankQuestAPI.server();
+                    var receiver = srv == null ? null
+                            : srv.getPlayerList().getPlayerByName(target);
                     if (receiver != null) {
                         receiver.sendSystemMessage(Component.literal("§aBạn nhận được §e"
                                 + PointAmount.format(result.receivedByTarget())
@@ -264,17 +303,7 @@ public final class CoreCommands {
                     Message.line(source, "§cKhông chuyển được: §7" + result.error());
                 }
             });
-            return 1;
         }
-        RankQuestAPI.economy().transferDecimalAsync(sender, target, amount, "player.pay", sender, result -> {
-            if (result.ok()) {
-                Message.line(source, "§aĐã chuyển §e" + PointAmount.format(amount) + " Point §a cho §e" + target
-                        + "§a. Số dư của bạn: §e" + PointAmount.format(result.balance()));
-            } else {
-                Message.line(source, "§cKhông chuyển được: §7" + result.error());
-            }
-        });
-        return 1;
     }
 
     private static boolean allowed(CommandSourceStack source, String action) {

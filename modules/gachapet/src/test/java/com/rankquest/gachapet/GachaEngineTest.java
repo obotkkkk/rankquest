@@ -60,23 +60,101 @@ class GachaEngineTest {
         assertTrue(keys > 300 && keys < 700, "phân bố quá lệch: " + keys);
     }
 
-    @Test void weightsForChest3FavorsKeys() {
+    // ===== v2: tỷ lệ Key thống nhất 5/4/3% cho cả ba rương =====
+
+    @Test void keyChanceIsUniformAcrossChests() {
         GpConfig c = cfg();
-        int[] w1 = GachaEngine.weightsFor(c, "1");
-        int[] w3 = GachaEngine.weightsFor(c, "3");
-        assertTrue(w3[0] > w1[0], "rương 3 phải dễ ra Key hơn rương 1");
+        assertEquals(12.0, GachaEngine.keyChancePercent(c), 0.0001,
+                "tổng tỷ lệ Key phải là 12% (5+4+3)");
     }
 
-    @Test void rollKeyRarityRareMostlyInChest3() {
+    @Test void keyDistributionMatches5543Percent() {
         GpConfig c = cfg();
-        int rare1 = 0;
-        int rare3 = 0;
-        for (int i = 0; i < 2000; i++) {
-            if (GachaEngine.rollKeyRarity(c, "1") == GpPetRarity.RARE) rare1++;
-            if (GachaEngine.rollKeyRarity(c, "3") == GpPetRarity.RARE) rare3++;
+        int common = 0;
+        int uncommon = 0;
+        int rare = 0;
+        int keys = 0;
+        int n = 100_000;
+        for (int i = 0; i < n; i++) {
+            if (GachaEngine.rollOutcomeType(c, "1") == GachaEngine.RewardType.KEY_PET) {
+                keys++;
+                GpPetRarity r = GachaEngine.rollKeyRarity(c);
+                switch (r) {
+                    case COMMON -> common++;
+                    case UNCOMMON -> uncommon++;
+                    case RARE -> rare++;
+                }
+            }
         }
-        assertTrue(rare3 > rare1, "Key RARE phải xuất hiện nhiều hơn ở rương 3: "
-                + rare3 + " vs " + rare1);
+        // Tổng Key ~12% (dung sai 1%)
+        assertTrue(keys > n * 0.11 && keys < n * 0.13,
+                "tổng Key phải ~12%: " + (100.0 * keys / n) + "%");
+        // Trong số Key: Thường ~5/12, Trung Bình ~4/12, Thượng Cổ ~3/12
+        assertTrue(common > keys * 0.35 && common < keys * 0.48,
+                "Key Thường phải ~41.7% của Key: " + (100.0 * common / keys) + "%");
+        assertTrue(uncommon > keys * 0.27 && uncommon < keys * 0.40,
+                "Key Trung Bình phải ~33.3% của Key: " + (100.0 * uncommon / keys) + "%");
+        assertTrue(rare > keys * 0.19 && rare < keys * 0.31,
+                "Key Thượng Cổ phải ~25% của Key: " + (100.0 * rare / keys) + "%");
+    }
+
+    @Test void nonKeyPartKeepsRelativeRatiosWithin88Percent() {
+        GpConfig c = cfg();
+        // Rương 1: tương quan cũ ThẻPoint:Quặng:Rỗng = 10:60:22 (tổng 92)
+        int pc = 0;
+        int ore = 0;
+        int empty = 0;
+        int n = 100_000;
+        for (int i = 0; i < n; i++) {
+            GachaEngine.RewardType t = GachaEngine.rollOutcomeType(c, "1");
+            switch (t) {
+                case POINT_CARD -> pc++;
+                case ORE -> ore++;
+                case EMPTY -> empty++;
+                default -> {
+                }
+            }
+        }
+        int nonKey = pc + ore + empty;
+        // Phần không-Key chiếm ~88% tổng
+        assertTrue(nonKey > n * 0.87 && nonKey < n * 0.89,
+                "phần không-Key phải ~88%: " + (100.0 * nonKey / n) + "%");
+        // Tương quan giữ nguyên: pc:ore:empty = 10:60:22
+        double pcPct = 100.0 * pc / nonKey;
+        double orePct = 100.0 * ore / nonKey;
+        double emptyPct = 100.0 * empty / nonKey;
+        assertTrue(Math.abs(pcPct - 100.0 * 10 / 92) < 1.0, "Thẻ Point: " + pcPct);
+        assertTrue(Math.abs(orePct - 100.0 * 60 / 92) < 1.0, "Quặng: " + orePct);
+        assertTrue(Math.abs(emptyPct - 100.0 * 22 / 92) < 1.0, "Rỗng: " + emptyPct);
+    }
+
+    @Test void petSuccessRatesSeparatePerKeyRarity() {
+        GpConfig c = cfg();
+        assertTrue(GachaEngine.petSuccessPercent(c, GpPetRarity.COMMON)
+                > GachaEngine.petSuccessPercent(c, GpPetRarity.UNCOMMON),
+                "Key Thường phải dễ nhận pet hơn Key Trung Bình");
+        assertTrue(GachaEngine.petSuccessPercent(c, GpPetRarity.UNCOMMON)
+                > GachaEngine.petSuccessPercent(c, GpPetRarity.RARE),
+                "Key Trung Bình phải dễ nhận pet hơn Key Thượng Cổ");
+        // Thống kê: 25% cho Key Thường (dung sai 4%)
+        int won = 0;
+        int n = 20_000;
+        for (int i = 0; i < n; i++) {
+            if (GachaEngine.rollPetSuccess(c, GpPetRarity.COMMON)) {
+                won++;
+            }
+        }
+        assertTrue(won > n * 0.21 && won < n * 0.29,
+                "tỷ lệ nhận pet Key Thường phải ~25%: " + (100.0 * won / n) + "%");
+    }
+
+    @Test void oldKeyWeightsNoLongerDriveKeyChance() {
+        GpConfig c = cfg();
+        // Trọng số cũ 60/30/10 không còn được dùng làm tỷ lệ Key - dù sửa cũng không đổi xác suất
+        c.keyCommonWeight = 100;
+        c.keyUncommonWeight = 0;
+        c.keyRareWeight = 0;
+        assertEquals(12.0, GachaEngine.keyChancePercent(c), 0.0001);
     }
 
     @Test void pointCardTaxDownNotUp() {

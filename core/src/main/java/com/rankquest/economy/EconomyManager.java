@@ -420,6 +420,42 @@ public final class EconomyManager {
         }
     }
 
+    /**
+     * Nguoi choi da tung vao server chua - bat dong bo tren thread DB, callback ve server thread.
+     * Tra ve true neu da len lich callback (hoac tra ngay), false neu DB chua san sang.
+     */
+    public boolean hasPlayedAsync(String playerName, java.util.function.Consumer<Boolean> callback) {
+        String key = NameKey.of(playerName);
+        if (key.isEmpty()) {
+            callback.accept(false);
+            return true;
+        }
+        if (!db.isReady()) {
+            return false;
+        }
+        db.async("economy.hasPlayed", () -> {
+            boolean played = true;
+            try (PreparedStatement ps = db.connection().prepareStatement(
+                    "SELECT 1 FROM players WHERE player_name = ?")) {
+                ps.setString(1, key);
+                try (ResultSet rs = ps.executeQuery()) {
+                    played = rs.next();
+                }
+            } catch (SQLException e) {
+                LOGGER.warn("[RankQuest] loi kiem tra hasPlayed '{}': {}", key, e.toString());
+                played = false;
+            }
+            final boolean result = played;
+            var server = RankQuestAPI.server();
+            if (server != null) {
+                server.execute(() -> callback.accept(result));
+            } else {
+                callback.accept(result);
+            }
+        });
+        return true;
+    }
+
     private Result serialized(Supplier<Result> work) {
         try {
             return db.sync(work::get);

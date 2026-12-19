@@ -48,7 +48,8 @@ public final class Nametag {
         if (prefix == null) {
             prefix = "";
         }
-        prefix = catNgan(prefix, 24);
+        // Cắt an toàn theo ký tự nhìn thấy, giữ nguyên cặp mã màu + khoảng trắng
+        prefix = PrefixText.truncate(prefix, 24);
         Scoreboard board = server.getScoreboard();
         String wanted = prefix.isBlank() ? null : teamNameFor(prefix);
 
@@ -74,24 +75,9 @@ public final class Nametag {
         board.addPlayerToTeam(name, team);
     }
 
-    /** Team prefix toi da 24 ky tu (du cho dang "[Ten Rank]" + ma mau). */
+    /** (cũ) Đã thay bằng PrefixText.truncate - giữ để không phá API nội bộ nếu có nơi gọi. */
     private static String catNgan(String text, int max) {
-        if (text.length() <= max) {
-            return text;
-        }
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < text.length() && sb.length() < max - 2; i++) {
-            char c = text.charAt(i);
-            if (c == '§' && i + 1 < text.length()) {
-                if (sb.length() + 2 > max - 2) {
-                    break;
-                }
-                sb.append(c).append(text.charAt(++i));
-                continue;
-            }
-            sb.append(c);
-        }
-        return sb + "§r";
+        return PrefixText.truncate(text, max);
     }
 
     /** Ten team <= 16 ky tu, on dinh theo prefix. */

@@ -37,12 +37,34 @@ public final class GachaPet implements ModInitializer {
         UseItemCallback.EVENT.register(GachaPet::onUseItem);
 
         // 3. Đồng bộ khi join / quit / đổi dimension / respawn
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                GpPetEffect.sync(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            // Nạp trạng thái Ẩn/Hiện ĐÃ LƯU TRƯỚC (theo UUID) để pet không chớp mắt
+            GpVisibilitySettings.loadAsync(handler.player.getUUID(), () -> {
+                if (handler.player.hasDisconnected()) {
+                    return;
+                }
+                GpPetEffect.sync(handler.player);
+                // Sau relog: đọc cache pet bat dong bo roi sinh lai pet đang trang bị
+                // (sửa bug "buff còn nhưng không thấy pet" sau khi đăng nhập lại)
+                GpOwnership.refreshAsync(handler.player.getUUID(), () -> {
+                    if (handler.player.hasDisconnected()) {
+                        return;
+                    }
+                    GpPetRegistry.PetDef def = GpOwnership.equippedPetDef(handler.player.getUUID());
+                    if (def != null) {
+                        GpPetController.spawn(handler.player, def);
+                    }
+                });
+            });
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             GpPetController.despawn(handler.player.getUUID());
             // Dọn trạng thái spin giữa chừng - tránh chặn lượt quay sau khi relog
             GpChestAnimation.clearPlaying(handler.player.getUUID());
+            // Dọn sổ buff pet + cache sở hữu + cache hiển thị (relog sẽ nap lai bat dong bo)
+            GpBuffManager.forget(handler.player.getUUID());
+            GpOwnership.forget(handler.player.getUUID());
+            GpVisibilitySettings.forget(handler.player.getUUID());
         });
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) ->
                 GpPetEffect.sync(player));
@@ -51,7 +73,11 @@ public final class GachaPet implements ModInitializer {
 
         // 4. Server ready: nạp config, đăng ký pet types + TaxModifierProvider
         ServerLifecycleEvents.SERVER_STARTED.register(GachaPet::bootstrap);
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> GpPetController.clearAll());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            GpPetController.clearAll();
+            GpChestAnimation.clearAll();
+            GpBuffManager.clearAll();
+        });
 
         // 5. Lệnh
         registerCommands();
@@ -60,6 +86,16 @@ public final class GachaPet implements ModInitializer {
 
     private static void bootstrap(MinecraftServer server) {
         try {
+            // Dọn entity animation sót lại nếu server từng restart giữa lúc mở rương
+            try {
+                java.util.List<net.minecraft.server.level.ServerLevel> levels = new java.util.ArrayList<>();
+                server.getAllLevels().forEach(levels::add);
+                GpChestAnimation.sweepLeftovers(levels.toArray(new net.minecraft.server.level.ServerLevel[0]));
+            } catch (Throwable ignored) {
+                // không bao giờ chặn khởi động vì dọn dẹp
+            }
+            // Đăng ký migration bảng cài đặt Ẩn/Hiện Pet (theo UUID, append-only)
+            GpVisibilitySettings.registerMigrations();
             GpState.set(GpConfig.load());
             GpPetRegistry.registerToCore();
             if (RankQuestAPI.isServiceReady() && RankQuestAPI.taxManager() != null) {

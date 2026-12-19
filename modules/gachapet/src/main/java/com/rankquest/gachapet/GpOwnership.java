@@ -6,40 +6,90 @@ import com.rankquest.api.pet.PetRarity;
 
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Cache pet đã sở hữu theo player (đọc từ PetService của Core).
- * Dùng để loại pet trùng khỏi pool quay + kiểm tra full 20/20.
+ * Cache pet đã sở hữu theo player (đọc bất đồng bộ từ PetService của Core).
+ *
+ * <p><b>Luồng thread (SPEC I9 - không query DB trên server thread):</b></p>
+ * <ul>
+ *   <li>{@link #refreshAsync} đọc DB trên thread DB rồi cập nhật cache + callback
+ *       về server thread - GUI/event trên server thread chỉ đọc cache.</li>
+ *   <li>Dữ liệu cũ trong cache vẫn dùng được khi DB chưa trả lời (không block).</li>
+ * </ul>
  */
 public final class GpOwnership {
 
     private static final Map<String, Set<String>> OWNED_TYPES = new ConcurrentHashMap<>();
+    /** Pet active mới nhất của mỗi player (Optional.empty = chưa có/không trang bị). */
+    private static final Map<String, Optional<Pet>> ACTIVE_PET = new ConcurrentHashMap<>();
+    private static final Map<String, Long> LAST_REFRESH = new ConcurrentHashMap<>();
+    /** Chu kỳ tự làm mới cache khi pet đang được theo dõi (ticks ~ 2s). */
+    public static final long REFRESH_PERIOD_MS = 2_500L;
 
     private GpOwnership() {
     }
 
-    public static void refresh(UUID playerId) {
+    /** Đọc pet từ DB trên thread DB, cập nhật cache rồi callback trên server thread (tuỳ chọn). */
+    public static void refreshAsync(UUID playerId, Runnable onReady) {
         if (playerId == null || !RankQuestAPI.isServiceReady()) {
+            if (onReady != null) {
+                onReady.run();
+            }
             return;
         }
-        Set<String> types = new HashSet<>();
-        for (Pet pet : RankQuestAPI.pets().getPlayerPets(playerId)) {
-            types.add(pet.typeId());
+        LAST_REFRESH.put(playerId.toString(), System.currentTimeMillis());
+        var pets = RankQuestAPI.pets();
+        var db = RankQuestAPI.database();
+        if (db == null || !db.isReady()) {
+            if (onReady != null) {
+                onReady.run();
+            }
+            return;
         }
-        OWNED_TYPES.put(playerId.toString(), types);
+        db.async("gachapet.ownership." + playerId, () -> {
+            // Đang trên thread DB: các hàm sync của PetService chạy nội tuyến, không block server
+            java.util.List<Pet> list = pets.getPlayerPets(playerId);
+            Optional<Pet> active = pets.getActivePet(playerId);
+            Set<String> types = new HashSet<>();
+            for (Pet pet : list) {
+                types.add(pet.typeId());
+            }
+            OWNED_TYPES.put(playerId.toString(), types);
+            ACTIVE_PET.put(playerId.toString(), active);
+            var server = RankQuestAPI.server();
+            if (onReady != null) {
+                if (server != null) {
+                    server.execute(onReady);
+                } else {
+                    onReady.run();
+                }
+            }
+        });
     }
 
+    /** Tiện lợi: chỉ làm mới cache không cần callback. */
+    public static void refresh(UUID playerId) {
+        refreshAsync(playerId, null);
+    }
+
+    /** Cache quá hạn chưa refresh (dùng bởi tick định kỳ của pet đang theo dõi). */
+    public static boolean isStale(UUID playerId) {
+        Long last = LAST_REFRESH.get(String.valueOf(playerId));
+        return last == null || System.currentTimeMillis() - last > REFRESH_PERIOD_MS;
+    }
+
+    /** Set loại pet đã sở hữu từ cache (không DB). Refresh chưa xong -> set rỗng tạm thời. */
     public static Set<String> ownedTypeIds(UUID playerId) {
-        String key = String.valueOf(playerId);
-        Set<String> cached = OWNED_TYPES.get(key);
-        if (cached == null) {
-            refresh(playerId);
-            cached = OWNED_TYPES.getOrDefault(key, Set.of());
-        }
-        return cached;
+        return OWNED_TYPES.getOrDefault(String.valueOf(playerId), Set.of());
+    }
+
+    /** Pet active từ cache (không DB). */
+    public static Optional<Pet> activePetCached(UUID playerId) {
+        return ACTIVE_PET.getOrDefault(String.valueOf(playerId), Optional.empty());
     }
 
     public static boolean ownsType(UUID playerId, String coreTypeId) {
@@ -74,12 +124,9 @@ public final class GpOwnership {
                 GpPetRegistry.byRarity(rarity).size());
     }
 
-    /** Pet đang active trong Core (kể cả khi cờ equipped = 0). */
+    /** Pet đang active trong Core (kể cả khi cờ equipped = 0) - từ cache. */
     public static Pet activePet(UUID playerId) {
-        if (playerId == null || !RankQuestAPI.isServiceReady()) {
-            return null;
-        }
-        return RankQuestAPI.pets().getActivePet(playerId).orElse(null);
+        return activePetCached(playerId).orElse(null);
     }
 
     /** Cờ "đang trang bị" trong metadata của Core (Core không có API tháo riêng). */
@@ -89,7 +136,7 @@ public final class GpOwnership {
         return pet != null && !"0".equals(pet.metadata().get(EQUIP_FLAG));
     }
 
-    /** PetDef đang trang bị (active + cờ equipped, thuộc module này). */
+    /** PetDef đang trang bị (active + cờ equipped, thuộc module này) - từ cache. */
     public static GpPetRegistry.PetDef equippedPetDef(UUID playerId) {
         Pet pet = activePet(playerId);
         if (pet == null || !isEquipped(pet) || !pet.typeId().startsWith("gp_")) {
@@ -98,7 +145,9 @@ public final class GpOwnership {
         return GpPetRegistry.byTypeId(pet.typeId().substring(3)).orElse(null);
     }
 
-    /** Kích hoạt pet theo PetDef (typeId prefix gp_) + đặt cờ equipped. */
+    /** Kích hoạt pet theo PetDef (typeId prefix gp_) + đặt cờ equipped.
+     *  Gọi trên server thread; ghi DB bất đồng bộ qua PetService (nội bộ thread DB).
+     *  Trả về false ngay nếu service chưa sẵn sàng. */
     public static boolean activatePet(UUID playerId, String playerName, GpPetRegistry.PetDef def) {
         if (!RankQuestAPI.isServiceReady()) {
             return false;
@@ -106,7 +155,7 @@ public final class GpOwnership {
         var pets = RankQuestAPI.pets();
         String coreTypeId = "gp_" + def.typeId();
         String petId = null;
-        // Đã sở hữu pet này -> chỉ cần active lại
+        // Đã sở hữu pet này -> chỉ cần active lại (chống tạo pet trùng khi spam)
         for (Pet pet : pets.getPlayerPets(playerId)) {
             if (pet.typeId().equals(coreTypeId)) {
                 petId = pet.petId();
@@ -123,6 +172,7 @@ public final class GpOwnership {
         boolean ok = pets.setActivePet(playerId, petId);
         if (ok) {
             pets.updatePetData(playerId, petId, EQUIP_FLAG, "1");
+            refresh(playerId);
         }
         return ok;
     }
@@ -136,7 +186,21 @@ public final class GpOwnership {
         if (active == null) {
             return false;
         }
-        return RankQuestAPI.pets().updatePetData(playerId, active.petId(), EQUIP_FLAG, "0");
+        boolean ok = RankQuestAPI.pets().updatePetData(playerId, active.petId(), EQUIP_FLAG, "0");
+        if (ok) {
+            refresh(playerId);
+        }
+        return ok;
+    }
+
+    /** Dọn cache khi người chơi thoát (tránh giữ RAM vô ích). */
+    public static void forget(UUID playerId) {
+        if (playerId == null) {
+            return;
+        }
+        OWNED_TYPES.remove(playerId.toString());
+        ACTIVE_PET.remove(playerId.toString());
+        LAST_REFRESH.remove(playerId.toString());
     }
 
     /** Đếm rarity của Pet Core (dự phòng hiển thị). */

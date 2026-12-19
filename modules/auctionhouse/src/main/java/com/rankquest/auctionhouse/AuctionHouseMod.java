@@ -56,20 +56,18 @@ public final class AuctionHouseMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> registryAccess = null);
 
         // Reconcile mỗi 30s (600 tick): pending_payment timeout + expire overdue.
+        // Chạy trên thread DB - không block server thread (SPEC I9).
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (manager == null || ++tickCounter % 600 != 0) {
                 return;
             }
-            int fixed = manager.reconcile(server);
-            if (fixed > 0) {
-                LOGGER.info("[AuctionHouse] reconcile: {} listing được xử lý", fixed);
-            }
+            manager.reconcileOnDbThread(server);
         });
 
-        // Khi player join: quét listing pending kẹt (crash recovery) + expire.
+        // Khi player join: quét listing pending kẹt (crash recovery) + expire (thread DB).
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (manager != null) {
-                manager.reconcile(server);
+                manager.reconcileOnDbThread(server);
             }
         });
 

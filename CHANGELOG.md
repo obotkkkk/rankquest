@@ -1,5 +1,75 @@
 # Changelog
 
+## 1.12.0
+
+Bản sửa lỗi + nâng cấp lớn: database sync, prefix rank, Gacha Pet v2, animation 8 rương,
+buff/trang bị Pet theo cấp, `/pay` hậu tố K/M và **Ẩn/Hiện Pet trong GUI `/pet`**.
+
+- **Database sync trên server thread (tận gốc):**
+  - Cảnh báo `db.sync()` giờ chỉ đúng **caller thật** (trước đây luôn tự chỉ `DatabaseManager#sync`).
+  - Loại bỏ toàn bộ query DB trên server thread: prefix/nametag rank chỉ đọc **cache**
+    (preload async khi join/đổi rank), kho pet của GachaPet đọc **bất đồng bộ**
+    (`GpOwnership.refreshAsync` - GUI mở khi có dữ liệu), trang bị/tháo pet và tạo rank từ vé
+    chạy trên thread DB rồi quay lại server thread, `/pay` kiểm tra "đã từng vào server" async,
+    AuctionHouse reconcile/scan-stale chạy trên thread DB. Boot 45s+ **0 cảnh báo sync**.
+  - Không block server thread chờ SQLite; không tạo thread ngoài quản lý; transaction vẫn
+    tuần tự trên thread DB duy nhất (chống race condition).
+- **Lỗi prefix rank `[ dev ] jokhehe` → `[dejokhehe` (đã sửa):**
+  - `PrefixText` mới: giữ 100% khoảng trắng bên trong prefix, mã màu luôn đi theo cặp
+    (hỗ trợ cả hex `§x...`), bỏ chỉ ký tự `§` lở lửng cuối chuỗi (nguyên nhân "ăn" ký tự đầu
+    của username), **không bao giờ xoá chữ**.
+  - Chat: khoảng trắng phân tách là **component riêng** - prefix không dính username.
+  - Nametag/tab: cắt theo **ký tự nhìn thấy** (không đếm mã màu), không cắt giữa cặp `§X`,
+    luôn kết thúc `§r`. Màu/MiniMessage giữ nguyên.
+- **Gacha Pet v2 (tỷ lệ + chống trùng + animation):**
+  - **Tỷ lệ nhận Key thống nhất 3 rương: 5% Thường + 4% Trung Bình + 3% Thượng Cổ = 12%**
+    (config `keyCommonPercent/keyUncommonPercent/keyRarePercent`); 88% còn lại chia Thẻ
+    Point/Quặng/Rỗng **giữ nguyên tương quan trọng số cũ** (chuẩn hoá về 88%, không tăng
+    giá trị kinh tế trung bình). Không còn dùng nhầm trọng số 60/30/10 cũ.
+  - **Tỷ lệ nhận Pet mới giảm mạnh, config riêng từng loại Key** (mặc định 25%/15%/10%
+    — trước đây mở Key luôn 100% nhận pet); trượt nhận item linh tinh/rỗng, thông báo rõ.
+  - **Chống trùng tuyệt đối:** pet sở hữu bị loại khỏi pool; full 20/20 **không tiêu Key**;
+    kết quả chốt + lưu DB (transaction) **TRƯỚC khi chạy animation** → disconnect/chết/
+    restart giữa animation không mất thưởng, không nhân đôi; tạo pet thất bại → hoàn Key.
+  - **Animation 8 rương** (config `animationChestCount`): xuất hiện lần lượt quanh người
+    chơi → bay vòng tốc độ tăng dần → hội tụ, 7 rương phụ biến mất → rương chính phát sáng,
+    rung, mở → item thưởng lơ lửng. Loại rương theo cấp Key: Thường=Chest, Trung Bình=
+    Shulker, Thượng Cổ=Ender Chest. Display entity bằng NBT (không tạo block, không rác -
+    có quét dọn entity sót khi restart). Config bật/tắt + trần ticks + trần particle.
+  - **Animation mở Pet:** trứng xoay/phát sáng/rung → nứt → pet xuất hiện + lấp lánh
+    (chỉ chạy sau khi transaction đã chốt phía server).
+- **GUI `/pet` mới:** danh sách pet ĐÃ SỞ HỮU có **phân trang** (◀/▶/trang x/y/đóng), tổng
+  sở hữu, pet đang trang bị ⭐, lore đầy đủ buff + chỉ số + trang bị; trang bị/tháo vẫn qua
+  GUI xác nhận. Bộ sưu tập đầy không xoá/ghi đè pet cũ.
+- **Buff Pet theo cấp:** Thường **0** buff potion, Trung Bình **1–2**, Thượng Cổ **2–3**
+  (config `uncommonBuffMin/Max`, `rareBuffMin/Max`, trần amplifier theo cấp). Quản lý nguồn
+  buff mới (`GpBuffManager` + `GpBuffPlan`): chỉ gỡ effect đúng trạng thái mình đã cấp
+  (không xoá potion/beacon từ nguồn khác), không cộng dồn khi tháo/trang bị lại, reassert
+  định kỳ, relog/chết/đổi dimension tự đồng bộ.
+- **Trang bị hiển thị trên Pet (JSON):** `equipmentByRarity` + ghi đè `petEquipment` theo
+  typeId; giáp/mũ/vũ khí gắn trực tiếp lên mô hình, drop chance 0, không đổi UUID/hitbox/AI;
+  loại mob không hỗ trợ → bỏ qua an toàn. Restart không mất (tái áp mỗi lần spawn).
+- **Lấp lánh Pet đang trang bị:** particle theo cấp (config số lượng/chu kỳ/bật-tắt),
+  per-viewer, không spam (giới hạn particle + chu kỳ tối thiểu), dọn khi tháo/offline.
+- **`/pay` hậu tố K/M:** `50k` = 50.000, `1m` = 1.000.000, `1.5m` = 1.500.000, `2.5k` =
+  2.500 (không phân biệt hoa/thường, hỗ trợ dấu phẩy Việt Nam); từ chối số âm/0/NaN/
+  Infinity/hậu tố sai/không nguyên/overflow; **không đổi thuế /pay**, vẫn qua
+  EconomyCoreApi + TransactionService; thêm **cooldown 1 giây** chống spam; thông báo lỗi:
+  "Số tiền không hợp lệ! Ví dụ: 50k, 1m, 1.5m".
+- **Ẩn/Hiện Pet trong GUI `/pet` (mới):** nút ổn định slot 6 mọi trang; Ẩn chỉ ẩn HIỂN THỊ
+  với chính chủ qua **per-viewer entity tracking** (mixin `ChunkMap$TrackedEntity#updatePlayer`
+  + invoker remove/update để áp dụng ngay) — người khác vẫn thấy; pet vẫn equipped, buff/
+  trang bị/particle-dữ-liệu giữ nguyên, không unequip/despawn/tạo entity. Trạng thái lưu
+  **theo UUID** trong bảng `gachapet_settings` (migration module, append-only), giữ qua relog/
+  restart/đổi pet/chết/đổi dimension; ghi DB chỉ khi đổi trạng thái (async); dọn cache khi
+  disconnect. Pet sửa thêm: sinh lại pet sau relog (buff còn nhưng pet biến mất).
+- **Nâng cấp `gachapet.json` v1 → v2 tự động** (backup `gachapet.json.bak-v1-*`): giữ nguyên
+  mọi tuỳ chỉnh admin, bổ sung trường mới (tỷ lệ Key %, tỷ lệ nhận Pet, animation, buff,
+  lấp lánh, trang bị, fillerMin/MaxCount); trường cũ không bị xoá.
+
+**Test:** toàn bộ `./gradlew build` xanh — core 116, rank 21 (+8 PrefixText), gachapet 25
+(+10 xác suất/buff mới), tổng 471 test pass (0 fail, 0 error); dev server boot `Done`, không lỗi mixin/runtime.
+
 ## 1.10.0
 
 Hệ thống thuế tập trung cho toàn bộ RankQuest: chuẩn hóa mức thuế, gộp mọi luồng thuế về

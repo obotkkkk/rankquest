@@ -42,10 +42,12 @@ public final class GachaChestGui {
         addChestButton(player, container, actions, 12, "2", "§a🎒 Rương Shulker", Items.SHULKER_BOX);
         addChestButton(player, container, actions, 14, "3", "§d🟣 Rương Ender", Items.ENDER_CHEST);
 
-        // Hàng dưới: tỷ lệ tóm tắt
+        // Hàng dưới: tỷ lệ tóm tắt (Key thống nhất 3 rương; phần còn lại giữ tương quan cũ)
+        GpConfig cfg = GpState.config();
         container.setItem(28, GpItems.button(Items.NETHER_STAR, "§e🔑 Key Pet",
-                "§7Thường: §f" + pct("1", 0) + "§7 · Shulker: §f" + pct("2", 0)
-                        + "§7 · Ender: §f" + pct("3", 0)));
+                String.format("§7Thường §f%.0f%%§7 · Trung Bình §f%.0f%%§7 · Thượng Cổ §f%.0f%%§7 (tổng §e%.0f%%§7)",
+                        cfg.keyCommonPercent, cfg.keyUncommonPercent, cfg.keyRarePercent,
+                        GachaEngine.keyChancePercent(cfg))));
         container.setItem(30, GpItems.button(Items.SUNFLOWER, "§b💎 Thẻ Point",
                 "§7Thường: §f" + pct("1", 1) + "§7 · Shulker: §f" + pct("2", 1)
                         + "§7 · Ender: §f" + pct("3", 1)));
@@ -68,21 +70,26 @@ public final class GachaChestGui {
                 Component.literal("§6🎲 Gacha Pet")));
     }
 
+    /** Phần trăm hiển thị: index 0 = Key (thống nhất), 1..3 = phần 88% theo trọng số tương đối. */
     private static String pct(String chestNum, int index) {
-        int[] w = GachaEngine.weightsFor(GpState.config(), chestNum);
-        int total = w[0] + w[1] + w[2] + w[3];
-        return total <= 0 ? "0%" : String.format("%.0f%%", 100.0 * w[index] / total);
+        GpConfig cfg = GpState.config();
+        if (index == 0) {
+            return String.format("%.0f%%", GachaEngine.keyChancePercent(cfg));
+        }
+        int[] w = GachaEngine.weightsFor(cfg, chestNum);
+        int nonKey = Math.max(0, w[1]) + Math.max(0, w[2]) + Math.max(0, w[3]);
+        if (nonKey <= 0) {
+            return "0%";
+        }
+        // Chuẩn hoá phần không-Key về 88% tổng
+        return String.format("%.1f%%", 88.0 * w[index] / nonKey);
     }
 
     private static void addChestButton(ServerPlayer player, SimpleContainer container,
                                        Map<Integer, CoreMenu.SlotAction> actions,
                                        int slot, String chestNum, String title, Item item) {
         long price = GachaEngine.chestPrice(GpState.config(), chestNum);
-        String keyNote = switch (chestNum) {
-            case "2" -> "§7Key nghiêng về §aTrung Bình";
-            case "3" -> "§7Key dễ ra §dThượng Cổ nhất";
-            default -> "§7Key bậc §7Thường";
-        };
+        String keyNote = "§7Key: §f" + pct(chestNum, 0) + "§7 · Bậc Key nhưnh nhất 3 rương";
         container.setItem(slot, GpItems.button(item, title,
                 "§7Giá: §e" + price + " Point",
                 "§7Key Pet: §f" + pct(chestNum, 0) + " §7· Thẻ Point: §f" + pct(chestNum, 1),
@@ -126,16 +133,30 @@ public final class GachaChestGui {
             player.sendSystemMessage(Component.literal(
                     "§aĐã trừ §e" + price + " Point §a- rương đang bay tới..."));
             GachaEngine.Roll roll = preRoll(cfg, chestNum);
+            // Phần thưởng trao NGAY (đúng một lần) - animation chỉ là hình ảnh nên
+            // disconnect/chết/restart giữa animation không mất thưởng, không nhân đôi.
+            deliverReward(player, roll);
             // Đóng GUI để xem animation 3D
             player.closeContainer();
-            GpChestAnimation.play(player, resultIcon(roll), () -> deliverReward(player, roll));
+            GpChestAnimation.play(player, chestKindOf(chestNum), resultIcon(roll),
+                    () -> player.sendSystemMessage(Component.literal(resultMessage(roll))));
         });
     }
 
+    /** Loại rương hiển thị theo rương mua: 1=Chest, 2=Shulker, 3=Ender Chest. */
+    private static GpChestAnimation.ChestKind chestKindOf(String chestNum) {
+        return switch (chestNum) {
+            case "2" -> GpChestAnimation.ChestKind.SHULKER;
+            case "3" -> GpChestAnimation.ChestKind.ENDER;
+            default -> GpChestAnimation.ChestKind.CHEST;
+        };
+    }
+
     private static GachaEngine.Roll preRoll(GpConfig cfg, String chestNum) {
-        GachaEngine.RewardType type = GachaEngine.rollType(GachaEngine.weightsFor(cfg, chestNum));
+        // Mô hình v2: Key 5/4/3% thống nhất; 88% còn lại giữ tương quan ThẻPoint/Quặng/Rỗng cũ
+        GachaEngine.RewardType type = GachaEngine.rollOutcomeType(cfg, chestNum);
         return switch (type) {
-            case KEY_PET -> new GachaEngine.Roll(type, GachaEngine.rollKeyRarity(cfg, chestNum), 0, null, 0);
+            case KEY_PET -> new GachaEngine.Roll(type, GachaEngine.rollKeyRarity(cfg), 0, null, 0);
             case POINT_CARD -> new GachaEngine.Roll(type, null, GachaEngine.rollPointCard(cfg, chestNum), null, 0);
             case ORE -> GachaEngine.rollOre(cfg);
             default -> new GachaEngine.Roll(type, null, 0, null, 0);
@@ -176,7 +197,6 @@ public final class GachaChestGui {
     // ================= Trao thưởng =================
 
     private static void deliverReward(ServerPlayer player, GachaEngine.Roll roll) {
-        player.sendSystemMessage(Component.literal(resultMessage(roll)));
         switch (roll.type()) {
             case KEY_PET -> {
                 ItemStack key = GpItems.petKey(roll.rarity());

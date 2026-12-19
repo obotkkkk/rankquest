@@ -1,7 +1,6 @@
 package com.rankquest.gachapet;
 
 import com.rankquest.api.RankQuestAPI;
-import com.rankquest.api.pet.Pet;
 import com.rankquest.gui.CoreMenu;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -16,23 +15,43 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.Comparator;
 
 /**
- * GUI /pet — bố cục mới:
+ * GUI /pet — danh sách pet người chơi SỞ HỮU, có PHÂN TRANG:
  * <pre>
- * Row 0 : [info] ... [ĐANG TRANG BỊ ⭐ (viền enchant)] ... [đóng]
- * Row 1+ : 3 mục bậc (Thường / Trung Bình / Thượng Cổ), pet sở hữu click → GUI XÁC NHẬN
- *          (chống trượt tay — không còn 1 click là trúng pet)
+ * Row 0 : [info tổng] ... [ĐANG TRANG BỊ ⭐] ... [đóng]
+ * Row 1-3: pet đã sở hữu (27 ô/trang), pet đang trang bị có viền enchant ⭐
+ * Row 4 : [◀ trang trước] [trang x/y] [trang sau ▶] ... [đóng]
  * </pre>
- * Pet đang trang bị có viền enchant + lore đầy đủ chỉ số.
+ * Click pet → GUI XÁC NHẬN (chống trượt tay). Giới hạn 1 pet trang bị của Core giữ nguyên
+ * (không nhầm với giới hạn bộ sưu tập 20/bậc — bộ sưu tập đầy chỉ chặn quay trùng,
+ * không bao giờ xoá/ghi đè pet cũ).
  */
 public final class PetInventoryGui {
+
+    /** Trang đang xem theo player. */
+    private static final Map<UUID, Integer> PAGE = new HashMap<>();
+    /** Số ô pet mỗi trang (3 hàng giữa). */
+    private static final int PAGE_SIZE = 27;
 
     private PetInventoryGui() {
     }
 
     public static void open(ServerPlayer player) {
-        GpOwnership.refresh(player.getUUID());
+        open(player, PAGE.getOrDefault(player.getUUID(), 0));
+    }
+
+    public static void open(ServerPlayer player, int page) {
+        // Đọc cache bất đồng bộ rồi mới dựng GUI (không query DB trên server thread)
+        GpOwnership.refreshAsync(player.getUUID(), () -> openNow(player, Math.max(0, page)));
+    }
+
+    private static void openNow(ServerPlayer player, int page) {
+        if (!player.isAlive() || player.hasDisconnected()) {
+            return;
+        }
         SimpleContainer container = new SimpleContainer(54);
         Map<Integer, CoreMenu.SlotAction> actions = new HashMap<>();
         for (int i = 0; i < 54; i++) {
@@ -40,11 +59,37 @@ public final class PetInventoryGui {
         }
 
         GpPetRegistry.PetDef equipped = GpOwnership.equippedPetDef(player.getUUID());
+        List<GpPetRegistry.PetDef> owned = ownedSorted(player);
+
+        int totalOwned = owned.size();
+        int maxPage = Math.max(0, (totalOwned - 1) / PAGE_SIZE);
+        int safePage = Math.min(page, maxPage);
+        PAGE.put(player.getUUID(), safePage);
 
         container.setItem(0, GpItems.button(Items.BONE, "§6🐾 Pet của tôi",
-                "§7Đã sở hữu: §f" + countOwned(player) + "/" + GpPetRegistry.count(),
+                "§7Đã sở hữu: §f" + totalOwned + "/" + GpPetRegistry.count(),
                 "§7Đang trang bị: §f" + (equipped == null ? "(không có)" : equipped.displayName()),
                 "§eClick pet → GUI xác nhận → trang bị/tháo"));
+
+        // ===== Nút Ẩn/Hiện Pet (ổn định mọi trang - luon o slot 6 hàng đầu) =====
+        boolean petVisible = GpVisibilitySettings.isVisible(player.getUUID());
+        container.setItem(6, visibilityButton(petVisible));
+        actions.put(6, (p, b, t) -> {
+            if (t != ClickType.PICKUP) {
+                return;
+            }
+            boolean nowVisible = GpVisibilitySettings.isVisible(p.getUUID());
+            boolean newVisible = !nowVisible;
+            // 1. Đổi trạng thái (cache cập nhật ngay) + áp dụng hiển thị NGAY (packet)
+            GpVisibilitySettings.setVisible(p.getUUID(), newVisible);
+            GpPetController.applyVisibilityNow(p.getUUID());
+            // 2. Cập nhật icon/tên/lore NGAY trong GUI đang mở - không cần đóng/mở lại
+            container.setItem(6, visibilityButton(newVisible));
+            // 3. Thông báo xác nhận
+            p.sendSystemMessage(Component.literal(newVisible
+                    ? "§a🐾 Đã hiện lại Pet - buff và hiệu ứng vẫn hoạt động bình thường."
+                    : "§7🐾 Đã ẩn Pet khỏi tầm nhìn của bạn - buff và hiệu ứng vẫn hoạt động."));
+        });
 
         // ===== Slot "Đang trang bị" ở giữa hàng đầu =====
         if (equipped != null) {
@@ -60,53 +105,103 @@ public final class PetInventoryGui {
                     "§7Chọn 1 pet bên dưới để trang bị"));
         }
 
-        container.setItem(8, GpItems.button(Items.BARRIER, "§c✖ Đóng"));
-        actions.put(8, (p, b, t) -> {
+        // ===== Grid pet sở hữu (phân trang) =====
+        int start = safePage * PAGE_SIZE;
+        int end = Math.min(totalOwned, start + PAGE_SIZE);
+        int slot = 9;
+        for (int i = start; i < end; i++) {
+            GpPetRegistry.PetDef def = owned.get(i);
+            boolean isEquipped = equipped != null && equipped.typeId().equals(def.typeId());
+            container.setItem(slot, petIcon(def, true, isEquipped));
+            final GpPetRegistry.PetDef petDef = def;
+            actions.put(slot, (p, button, type) -> {
+                if (type == ClickType.PICKUP) {
+                    // Mọi click đều qua GUI xác nhận - chống trượt tay
+                    openConfirm(p, petDef, isEquipped);
+                }
+            });
+            slot++;
+        }
+        if (totalOwned == 0) {
+            container.setItem(22, GpItems.button(Items.GRAY_DYE, "§7Bạn chưa sở hữu pet nào",
+                    "§7Mở §e/gacha§7 để quay Key Pet!"));
+        }
+
+        // ===== Hàng điều hướng =====
+        if (safePage > 0) {
+            container.setItem(45, GpItems.button(Items.ARROW, "§e◀ Trang trước",
+                    "§7Về trang §f" + safePage));
+            actions.put(45, (p, b, t) -> {
+                if (t == ClickType.PICKUP) {
+                    open(p, safePage - 1);
+                }
+            });
+        } else {
+            container.setItem(45, GpItems.button(Items.GRAY_DYE, "§8(Đã là trang đầu)"));
+        }
+        container.setItem(49, GpItems.button(Items.PAPER, "§eTrang " + (safePage + 1) + "/" + (maxPage + 1),
+                "§7Sở hữu: §f" + totalOwned + "/" + GpPetRegistry.count() + " pet",
+                "§7Bộ sưu tập đầy mỗi bậc: §f" + GpState.config().maxPerRarity));
+        if (safePage < maxPage) {
+            container.setItem(51, GpItems.button(Items.ARROW, "§eTrang sau ▶",
+                    "§7Tới trang §f" + (safePage + 2)));
+            actions.put(51, (p, b, t) -> {
+                if (t == ClickType.PICKUP) {
+                    open(p, safePage + 1);
+                }
+            });
+        } else {
+            container.setItem(51, GpItems.button(Items.GRAY_DYE, "§8(Hết trang)"));
+        }
+        container.setItem(53, GpItems.button(Items.BARRIER, "§c✖ Đóng"));
+        actions.put(53, (p, b, t) -> {
             if (t == ClickType.PICKUP) {
+                PAGE.remove(p.getUUID());
                 p.closeContainer();
             }
         });
-
-        // ===== Grid 3 bậc (row 1 trở đi) =====
-        int slot = 9;
-        for (GpPetRarity rarity : GpPetRarity.values()) {
-            container.setItem(slot, rarityHeader(player, rarity));
-            slot += 1;
-            for (GpPetRegistry.PetDef def : GpPetRegistry.byRarity(rarity)) {
-                if (slot >= 54) {
-                    break;
-                }
-                boolean owned = GpOwnership.ownsType(player.getUUID(), def.coreTypeId());
-                boolean isEquipped = equipped != null && equipped.typeId().equals(def.typeId());
-                container.setItem(slot, petIcon(def, owned, isEquipped));
-                if (owned) {
-                    final GpPetRegistry.PetDef petDef = def;
-                    actions.put(slot, (p, button, type) -> {
-                        if (type == ClickType.PICKUP) {
-                            // Mọi click (trái/phải) đều qua GUI xác nhận - chống trượt tay
-                            openConfirm(p, petDef, isEquipped);
-                        }
-                    });
-                }
-                slot++;
-            }
-            slot = ((slot - 9) / 9 + 1) * 9 + 9;
-            if (slot >= 54) {
-                break;
-            }
-        }
 
         player.openMenu(new net.minecraft.world.SimpleMenuProvider(
                 (syncId, inv, ctx) -> new CoreMenu(syncId, inv, container, 6, player.getUUID(), actions),
                 Component.literal("§6🐾 Pet của tôi")));
     }
 
-    private static int countOwned(ServerPlayer player) {
-        int count = 0;
+    /** Danh sách pet đã sở hữu: đang trang bị lên đầu, rồi theo cấp + tên. */
+    private static List<GpPetRegistry.PetDef> ownedSorted(ServerPlayer player) {
+        GpPetRegistry.PetDef equipped = GpOwnership.equippedPetDef(player.getUUID());
+        List<GpPetRegistry.PetDef> out = new ArrayList<>();
         for (GpPetRarity rarity : GpPetRarity.values()) {
-            count += GpOwnership.countByRarity(player.getUUID(), rarity);
+            for (GpPetRegistry.PetDef def : GpPetRegistry.byRarity(rarity)) {
+                if (GpOwnership.ownsType(player.getUUID(), def.coreTypeId())) {
+                    out.add(def);
+                }
+            }
         }
-        return count;
+        Comparator<GpPetRegistry.PetDef> byName = Comparator.comparing(GpPetRegistry.PetDef::displayName);
+        out.sort((a, b) -> {
+            boolean ea = equipped != null && equipped.typeId().equals(a.typeId());
+            boolean eb = equipped != null && equipped.typeId().equals(b.typeId());
+            if (ea != eb) {
+                return ea ? -1 : 1;
+            }
+            int r = a.rarity().compareTo(b.rarity());
+            return r != 0 ? r : byName.compare(a, b);
+        });
+        return out;
+    }
+
+    /**
+     * Nút Ẩn/Hiện Pet: đang hiển thị -> nút "Ẩn Pet" (mắt đóng); đang ẩn -> "Hiện Pet"
+     * (mắt mở). Ẩn CHỈ ẩn hình - pet vẫn equipped, buff/trang bị giữ nguyên.
+     */
+    private static ItemStack visibilityButton(boolean visible) {
+        return visible
+                ? GpItems.button(Items.SPYGLASS, "§cẨn Pet",
+                        "§7Ẩn Pet khỏi tầm nhìn của bạn.",
+                        "§aBuff và hiệu ứng Pet vẫn hoạt động.")
+                : GpItems.button(Items.ENDER_EYE, "§aHiện Pet",
+                        "§7Hiển thị lại Pet của bạn.",
+                        "§aBuff và hiệu ứng Pet vẫn hoạt động.");
     }
 
     // ================= GUI xác nhận (chống trượt tay) =================
@@ -132,25 +227,7 @@ public final class PetInventoryGui {
                 return;
             }
             p.closeContainer();
-            if (currentlyEquipped) {
-                boolean ok = GpOwnership.deactivatePet(p.getUUID());
-                if (ok) {
-                    GpPetController.despawn(p.getUUID());
-                    p.sendSystemMessage(Component.literal("§7🐾 Đã tháo pet."));
-                } else {
-                    p.sendSystemMessage(Component.literal("§cKhông tháo được."));
-                }
-            } else {
-                boolean ok = GpOwnership.activatePet(p.getUUID(), p.getName().getString(), def);
-                if (ok) {
-                    GpPetEffect.announce(p, def);
-                    GpPetEffect.apply(p, def);
-                    GpPetController.spawn(p, def);
-                } else {
-                    p.sendSystemMessage(Component.literal("§cKhông trang bị được pet."));
-                }
-            }
-            open(p);
+            equipAsync(p, def, currentlyEquipped);
         });
         container.setItem(17, GpItems.button(Items.BARRIER, "§c✖ Huỷ"));
         actions.put(17, (p, b, t) -> {
@@ -165,17 +242,50 @@ public final class PetInventoryGui {
                 Component.literal("§eXác nhận " + (currentlyEquipped ? "tháo" : "trang bị") + " pet")));
     }
 
-    // ================= Icon + lore =================
-
-    private static ItemStack rarityHeader(ServerPlayer player, GpPetRarity rarity) {
-        int owned = GpOwnership.countByRarity(player.getUUID(), rarity);
-        int total = GpPetRegistry.byRarity(rarity).size();
-        boolean full = owned >= Math.min(GpState.config().maxPerRarity, total);
-        return GpItems.button(full ? Items.LIME_STAINED_GLASS_PANE : Items.PAPER,
-                rarity.color() + "◆ " + rarity.displayName(),
-                "§7Sở hữu: §f" + owned + "/" + total,
-                full ? "§a✔ Đã sở hữu TOÀN BỘ bậc này!" : "§7Chưa đủ - tiếp tục quay nhé!");
+    /**
+     * Trang bị/tháo pet: ghi DB trên thread DB (không block server thread),
+     * hiệu ứng/spawn pet về server thread xong mới mở lại GUI.
+     */
+    private static void equipAsync(ServerPlayer player, GpPetRegistry.PetDef def, boolean currentlyEquipped) {
+        UUID uuid = player.getUUID();
+        var db = RankQuestAPI.database();
+        if (db == null || !db.isReady()) {
+            player.sendSystemMessage(Component.literal("§cHệ thống chưa sẵn sàng, thử lại sau."));
+            return;
+        }
+        db.async("gachapet.equip." + player.getName().getString(), () -> {
+            boolean ok = currentlyEquipped
+                    ? GpOwnership.deactivatePet(uuid)
+                    : GpOwnership.activatePet(uuid, player.getName().getString(), def);
+            var server = RankQuestAPI.server();
+            Runnable ui = () -> {
+                if (player.hasDisconnected()) {
+                    return;
+                }
+                if (ok && currentlyEquipped) {
+                    GpPetController.despawn(uuid);
+                    // Gỡ đúng buff do pet cấp (không xoá effect từ nguồn khác)
+                    GpPetEffect.clear(uuid);
+                    player.sendSystemMessage(Component.literal("§7🐾 Đã tháo pet."));
+                } else if (ok) {
+                    GpPetEffect.announce(player, def);
+                    GpPetEffect.apply(player, def);
+                    GpPetController.spawn(player, def);
+                } else {
+                    player.sendSystemMessage(Component.literal(currentlyEquipped
+                            ? "§cKhông tháo được." : "§cKhông trang bị được pet."));
+                }
+                open(player);
+            };
+            if (server != null) {
+                server.execute(ui);
+            } else {
+                ui.run();
+            }
+        });
     }
+
+    // ================= Icon + lore =================
 
     private static ItemStack petIcon(GpPetRegistry.PetDef def, boolean owned, boolean equipped) {
         if (!owned) {
@@ -194,11 +304,39 @@ public final class PetInventoryGui {
         lore.add("§7Bậc: " + def.rarity().color() + def.rarity().displayName());
         lore.add("§7Trạng thái: " + (equipped ? "§6⚡ ĐANG TRANG BỊ" : "§fChưa trang bị"));
         lore.add("");
+        addBuffLore(def, lore);
+        String equipment = GpPetEquipment.describe(def);
+        if (!equipment.isEmpty()) {
+            lore.add("§7Trang bị: " + equipment);
+        }
+        lore.add("");
         addStatLore(def, lore);
         lore.add("");
         lore.add(equipped ? "§eClick để THÁO (qua xác nhận)"
                 : "§eClick để TRANG BỊ (qua xác nhận)");
         return GpItems.buttonWithLore(stack, lore);
+    }
+
+    /** Lore buff potion theo plan (đầy đủ buff trong GUI). */
+    public static void addBuffLore(GpPetRegistry.PetDef def, List<String> lore) {
+        var buffs = GpBuffPlan.plan(def.attributes(), def.rarity(),
+                GpPetEffect.buffMin(def.rarity()), GpPetEffect.buffMax(def.rarity()),
+                GpPetEffect.buffAmpMax(def.rarity()));
+        if (buffs.isEmpty()) {
+            lore.add("§7Buff: §8không có (pet Thường)");
+            return;
+        }
+        StringBuilder line = new StringBuilder("§7Buff: ");
+        for (int i = 0; i < buffs.size(); i++) {
+            if (i > 0) {
+                line.append("§7, ");
+            }
+            line.append("§e").append(GpPetEffect.vietnameseName(buffs.get(i).effectId()));
+            if (buffs.get(i).amplifier() > 0) {
+                line.append(" ").append(buffs.get(i).amplifier() + 1);
+            }
+        }
+        lore.add(line.toString());
     }
 
     /** Lore chỉ số đầy đủ (dùng chung cho GUI + xác nhận). */

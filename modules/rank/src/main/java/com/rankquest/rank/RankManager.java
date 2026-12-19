@@ -40,6 +40,9 @@ public final class RankManager {
     /** Cache quyen loi + prefix theo nguoi choi (quest hoi rat nhieu lan/giay). */
     private final java.util.Map<String, Perks> perksCache = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<String, String> prefixCache = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Cache prefix cua rank tu tao (doc tren DB thread trong preload - khong cham server thread). */
+    private final java.util.Map<String, String> customPrefixCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
     /** Cache ability (AbilityTicker hoi moi giay/nguoi, khong cache se query DB lien tuc). */
     private final java.util.Map<String, java.util.List<String>> abilityCache =
             new java.util.concurrent.ConcurrentHashMap<>();
@@ -192,7 +195,11 @@ public final class RankManager {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < out.length(); i++) {
             char c = out.charAt(i);
-            if (c == '§' && i + 1 < out.length()) {
+            if (c == '§') {
+                if (i + 1 >= out.length()) {
+                    // § lở lửng cuối chuỗi -> bỏ (tránh ăn ký tự đầu của tên khi ghép)
+                    continue;
+                }
                 char code = Character.toLowerCase(out.charAt(i + 1));
                 if ("0123456789abcdefklmnorx".indexOf(code) >= 0) {
                     sb.append('§').append(code);
@@ -231,10 +238,39 @@ public final class RankManager {
         return n;
     }
 
+    /**
+     * Tao rank tu ve - bat dong bo tren thread DB, khong block server thread (chat handler).
+     * Ket qua (thong bao) tra ve qua callback tren server thread.
+     */
+    public void createCustomRankFromTicketAsync(String playerName, String ticketId, String customName,
+                                                java.util.function.Consumer<String> reply) {
+        String name = NameKey.of(playerName);
+        String display = chuanHoaTenRank(customName);
+        TicketDef def = ticketStore == null ? null : ticketStore.byId(ticketId);
+        db.async("rank.createCustomTicket", () -> {
+            String message = createCustomRankLocked(name, display, def);
+            replyOnServerThread(reply, message);
+        });
+    }
+
+    /**
+     * Tao rank tu ve - dong bo (dung cho test / API cu). Trong game hay dung
+     * {@link #createCustomRankFromTicketAsync} de khong block server thread.
+     */
     public String createCustomRankFromTicket(String playerName, String ticketId, String customName) {
         String name = NameKey.of(playerName);
         String display = chuanHoaTenRank(customName);
         TicketDef def = ticketStore == null ? null : ticketStore.byId(ticketId);
+        try {
+            return db.sync(() -> createCustomRankLocked(name, display, def));
+        } catch (Exception e) {
+            LOGGER.error("[RankQuest] loi tao rank tu ve: {}", e.toString());
+            return "§c✘ Lỗi cơ sở dữ liệu, chưa tạo rank (vé giữ nguyên).";
+        }
+    }
+
+    /** Logic tao rank tu ve - CHI chay tren thread DB. */
+    private String createCustomRankLocked(String name, String display, TicketDef def) {
         if (isBot(name)) {
             return "§c✘ Bot không tạo được rank.";
         }
@@ -528,6 +564,11 @@ public final class RankManager {
                 activeRankCache.put(name, active == null ? "" : active);
                 RankDef def = store.byId(active);
                 CustomRanks.CustomRank custom = def == null ? customRanks.direct(active) : null;
+                if (custom != null) {
+                    customPrefixCache.put(name, custom.prefix());
+                } else {
+                    customPrefixCache.put(name, "");
+                }
                 if (def != null) {
                     prefixCache.put(name, def.prefix());
                     perksCache.put(name, def.perks() == null ? Perks.NONE : def.perks());
@@ -555,34 +596,48 @@ public final class RankManager {
         });
     }
 
-    /** Prefix hien thi cua rank dang dung (da co ma mau), null neu chua co. */
+    /**
+     * Prefix hien thi cua rank dang dung (da co ma mau), null neu chua co / cache chua nap.
+     * Chi doc cache - khong bao gio cham DB (an toan goi tu server thread).
+     */
     public String activePrefix(String playerName) {
         String key = NameKey.of(playerName);
         if (prefixCache.containsKey(key)) {
             String cached = prefixCache.get(key);
             return cached.isEmpty() ? null : cached; // "" = da biet la khong co rank
         }
+        // Cache lanh: nap nen bat dong bo, lan doc ke tiep se co gia tri
         String value = activePrefixUncached(playerName);
-        trimCaches();
-        prefixCache.put(key, value == null ? "" : value); // CHM khong cho null
+        if (value != null) {
+            trimCaches();
+            prefixCache.put(key, value);
+        }
         return value;
     }
 
+    /**
+     * Prefix tu CACHE thoi - khong bao gio query DB (duoc goi tu server thread: chat, nametag).
+     * Cache duoc nap bat dong bo boi {@link #preload} (join, doi rank, dinh ky).
+     * Chua co du lieu -> tra ve null va kich hoat preload; lan doc sau se co gia tri.
+     */
     private String activePrefixUncached(String playerName) {
-        String active = activeRankId(playerName);
+        String active = activeRankCache.get(playerName);
+        if (active == null) {
+            preload(playerName);
+            return null;
+        }
         RankDef def = store.byId(active);
         if (def != null) {
             return def.prefix();
         }
-        if (active == null) {
+        if (active.isEmpty()) {
             return null;
         }
-        try {
-            CustomRanks.CustomRank custom = customRanks.direct(active);
-            return custom == null ? null : custom.prefix();
-        } catch (SQLException e) {
-            return null;
+        String prefix = customPrefixCache.get(playerName);
+        if (prefix == null) {
+            preload(playerName);
         }
+        return prefix.isEmpty() ? null : prefix;
     }
 
     /** Quyen loi cua rank dang dung (quest slots, cancel, bonus thuong). */
@@ -591,6 +646,7 @@ public final class RankManager {
         String name = NameKey.of(playerName);
         perksCache.remove(name);
         prefixCache.remove(name);
+        customPrefixCache.remove(name);
         abilityCache.remove(name);
         activeRankCache.remove(name);
         preload(name);
@@ -599,6 +655,7 @@ public final class RankManager {
     public void invalidateAll() {
         perksCache.clear();
         prefixCache.clear();
+        customPrefixCache.clear();
         abilityCache.clear();
     }
 
@@ -619,6 +676,9 @@ public final class RankManager {
         }
         if (activeRankCache.size() > CACHE_MAX) {
             trimOne(activeRankCache);
+        }
+        if (customPrefixCache.size() > CACHE_MAX) {
+            trimOne(customPrefixCache);
         }
     }
 

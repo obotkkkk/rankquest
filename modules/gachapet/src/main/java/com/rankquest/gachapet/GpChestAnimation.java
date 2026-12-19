@@ -2,6 +2,7 @@ package com.rankquest.gachapet;
 
 import com.rankquest.api.RankQuestAPI;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
@@ -16,180 +17,434 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Animation rương 3D "vip" (phương án A): rương chest bay + xoay trước mặt người chơi,
- * hiệu ứng particle + sound, rương "mở" (sound nắp + nổ particle), item thưởng hiện ra
- * lơ lửng phát sáng, rồi trao thưởng.
+ * Animation rương gacha "8 rương bay" (v2):
  *
- * <p>Kỹ thuật: Display entity spawn bằng NBT qua {@link EntityType#loadEntityRecursive}
- * (1.21.11 không còn setter công khai cho block_state/item/transformation).
- * Chuyển động mượt qua {@code InterpolationHandler.interpolateTo}.</p>
+ * <ol>
+ *   <li><b>Xuất hiện:</b> 8 rương ảo lần lượt hiện quanh người chơi (phân bố đều trên
+ *       vòng tròn) kèm particle + sound.</li>
+ *   <li><b>Bay vòng:</b> bay quanh người chơi, xoay + ánh sáng, tốc độ tăng dần.</li>
+ *   <li><b>Hội tụ:</b> lần lượt bay về phía trước người chơi, 7 rương phụ biến mất,
+ *       rương chính giữ lại.</li>
+ *   <li><b>Mở rương:</b> rương chính phát sáng + rung nhẹ, mở kèm sound + particle
+ *       theo độ hiếm.</li>
+ *   <li><b>Kết quả:</b> item thưởng lơ lửng phát sáng; nếu trúng Pet mới có animation
+ *       trứng nứt → pet xuất hiện + lấp lánh chúc mừng.</li>
+ * </ol>
+ *
+ * <p><b>Kỹ thuật & an toàn:</b> Display entity spawn bằng NBT (không tạo block thật,
+ * không phá world). Loại rương theo cấp Key: Thường=Chest, Trung Bình=Shulker,
+ * Thượng Cổ=Ender Chest. Mọi entity đều gắn tag để quét dọn khi restart giữa chừng.
+ * Phần thưởng đã được lưu DB TRƯỚC khi animation chạy → animation bị huỷ (disconnect,
+ * chết, đi xa, server restart) không mất phần thưởng, không nhân đôi; {@code onDone}
+ * bảo đảm chạy đúng một lần. Guard bỏ frame khi player offline/đổi world/đi quá xa.</p>
  */
 public final class GpChestAnimation {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("RankQuest");
 
+    /** Tag đánh dấu entity animation để dọn dẹp khi restart giữa chừng. */
+    public static final String ANIM_TAG = "rankquest_gacha_anim";
+
+    /** Loại rương hiển thị theo cấp Key. */
+    public enum ChestKind { CHEST, SHULKER, ENDER }
+
     /** Player đang xem animation (chặn quay tiếp trong lúc animation chạy). */
-    private static final Map<UUID, Boolean> PLAYING = new HashMap<>();
+    private static final Map<UUID, Boolean> PLAYING = new ConcurrentHashMap<>();
 
     private GpChestAnimation() {
     }
 
+    public static void markPlaying(UUID playerId) {
+        if (playerId != null) {
+            PLAYING.put(playerId, true);
+        }
+    }
+
     public static void clearPlaying(UUID playerId) {
-        PLAYING.remove(playerId);
+        if (playerId != null) {
+            PLAYING.remove(playerId);
+        }
     }
 
     public static boolean isPlaying(UUID playerId) {
-        return PLAYING.containsKey(playerId);
+        return playerId != null && PLAYING.containsKey(playerId);
+    }
+
+    /** Dọn trạng thái toàn bộ (server stopping). */
+    public static void clearAll() {
+        PLAYING.clear();
+    }
+
+    /** Quét dọn entity animation sót lại sau restart/crash. */
+    public static void sweepLeftovers(ServerLevel... levels) {
+        int removed = 0;
+        for (ServerLevel level : levels) {
+            List<Entity> doomed = new ArrayList<>();
+            level.getAllEntities().forEach(e -> {
+                if (!e.isRemoved() && e.getTags().contains(ANIM_TAG)) {
+                    doomed.add(e);
+                }
+            });
+            for (Entity e : doomed) {
+                e.discard();
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            LOGGER.info("[GachaPet] da don {} entity animation sot lai sau restart.", removed);
+        }
+    }
+
+    /** Chạy animation mở rương (không reveal pet). */
+    public static void play(ServerPlayer player, ChestKind kind, ItemStack rewardIcon, Runnable onDone) {
+        playReveal(player, kind, rewardIcon, null, false, onDone);
     }
 
     /**
-     * Chạy animation rương mở thưởng.
+     * Chạy animation đầy đủ.
      *
-     * @param rewardIcon  item hiển thị trong ItemDisplay (bản sao, không phải item thật)
-     * @param onDone      gọi trên server thread sau khi animation kết thúc (trao thưởng ở đây)
+     * @param revealDef  pet sẽ "nở ra" sau khi mở rương (null = không reveal pet)
+     * @param isNewPet   true = trúng pet mới (hiệu ứng chúc mừng + reveal trứng)
+     * @param onDone     gọi đúng một lần trên server thread khi kết thúc
      */
-    public static void play(ServerPlayer player, ItemStack rewardIcon, Runnable onDone) {
+    public static void playReveal(ServerPlayer player, ChestKind kind, ItemStack rewardIcon,
+                                  GpPetRegistry.PetDef revealDef, boolean isNewPet, Runnable onDone) {
+        GpConfig cfg = GpState.config();
+        Runnable finish = once(onDone);
         if (player == null || rewardIcon == null || rewardIcon.isEmpty()) {
-            if (onDone != null) {
-                onDone.run();
-            }
+            finish.run();
             return;
         }
-        if (PLAYING.containsKey(player.getUUID())) {
-            // Đang xem animation khác -> trao thưởng luôn, không delay
-            if (onDone != null) {
-                onDone.run();
-            }
+        if (!cfg.chestAnimationEnabled) {
+            finish.run();
             return;
         }
-        PLAYING.put(player.getUUID(), true);
-
+        Vec3 anchor0 = player.position();
         ServerLevel level = player.level() instanceof ServerLevel sl ? sl : null;
         if (level == null) {
-            PLAYING.remove(player.getUUID());
-            if (onDone != null) {
-                onDone.run();
-            }
+            finish.run();
             return;
         }
-
-        Vec3 eye = player.getEyePosition();
-        Vec3 forward = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
-        Vec3 base = eye.add(forward.scale(2.2)).subtract(0, 0.6, 0);
-
-        Entity chest = spawnChest(level, base);
-        if (chest == null) {
-            PLAYING.remove(player.getUUID());
-            if (onDone != null) {
-                onDone.run();
-            }
-            return;
-        }
-        sound(level, base, SoundEvents.ENDER_EYE_LAUNCH, 1.0f, 1.2f);
-
         var sched = RankQuestAPI.scheduler();
         if (sched == null) {
-            cleanup(level, chest, null);
-            PLAYING.remove(player.getUUID());
-            if (onDone != null) {
-                onDone.run();
-            }
+            finish.run();
             return;
         }
 
-        // ===== Pha 1: rương bay lên + xoay (0 -> 18 ticks) =====
-        for (int step = 1; step <= 6; step++) {
-            final int s = step;
-            sched.laterTicks(step * 3, () -> {
-                if (guard(player, level, chest)) {
+        Vec3 anchor = anchor0;
+        Vec3 center = anchor.add(0, 1.1, 0);
+        int n = Math.max(4, cfg.animationChestCount);
+        double radius = 2.4;
+        // Rương chính = rương đầu tiên; tổng ticks chia theo trần config
+        int appearTicks = 14;
+        int orbitTicks = 40;
+        int convergeTicks = 26;
+        int openTicks = 22;
+        int resultTicks = 26;
+        int total = Math.min(cfg.animationMaxTicks, appearTicks + orbitTicks + convergeTicks
+                + openTicks + resultTicks + 12);
+        int resultStart = total - resultTicks;
+        int openStart = resultStart - openTicks;
+        int convergeStart = openStart - convergeTicks;
+        int orbitStart = convergeStart - orbitTicks;
+
+        List<Entity> chests = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+            sched.laterTicks(i * 2, () -> {
+                if (dead(player)) {
                     return;
                 }
-                Vec3 target = base.add(0, 0.06 * s, 0);
-                chest.getInterpolation().interpolateTo(
-                        target,
-                        player.getYRot() + s * 60.0f, // xoay 60°/bước
-                        0.0f);
+                double angle = angleOf(idx, n, 0.0);
+                Vec3 pos = orbitPos(center, radius, angle);
+                Entity chest = spawnChest(level, pos, blockIdOf(kind), idx == 0);
+                if (chest != null) {
+                    chests.add(chest);
+                    if (cfg.animationParticlesEnabled) {
+                        level.sendParticles(ParticleTypes.PORTAL,
+                                pos.x, pos.y + 0.5, pos.z,
+                                Math.min(8, cfg.animationMaxParticlesPerBurst),
+                                0.25, 0.35, 0.25, 0.05);
+                    }
+                    sound(level, pos, SoundEvents.ENDER_EYE_LAUNCH, 0.6f, 1.2f + idx * 0.05f);
+                }
+            });
+        }
+        sound(level, center, SoundEvents.ENDER_EYE_LAUNCH, 1.0f, 1.0f);
+
+        // ===== Pha 2: bay vòng quanh, tốc độ tăng dần =====
+        int orbitSteps = 8;
+        for (int step = 1; step <= orbitSteps; step++) {
+            final int s = step;
+            sched.laterTicks(orbitStart + step * (orbitTicks / orbitSteps), () -> {
+                if (skip(player, level, anchor)) {
+                    return;
+                }
+                double phase = (double) s / orbitSteps;
+                double speed = 0.35 + 0.65 * phase; // tăng dần
+                for (int i = 0; i < chests.size(); i++) {
+                    Entity chest = chests.get(i);
+                    if (chest == null || chest.isRemoved()) {
+                        continue;
+                    }
+                    double angle = angleOf(i, n, phase * speed * Math.PI * 2.0);
+                    Vec3 pos = orbitPos(center, radius * (1.0 - 0.15 * phase), angle);
+                    chest.getInterpolation().interpolateTo(pos, player.getYRot() + s * 45.0f, 0.0f);
+                }
+                if (cfg.animationParticlesEnabled && s % 2 == 0) {
+                    level.sendParticles(ParticleTypes.ENCHANT,
+                            center.x, center.y, center.z,
+                            Math.min(10, cfg.animationMaxParticlesPerBurst),
+                            radius * 0.7, 0.4, radius * 0.7, 0.4);
+                }
             });
         }
 
-        // ===== Pha 2: "mở rương" - sound nắp + particle xoáy (20 ticks) =====
-        sched.laterTicks(20, () -> {
-            if (guard(player, level, chest)) {
+        // ===== Pha 3: hội tụ về điểm trước mặt người chơi, 7 rương phụ biến mất =====
+        Vec3 front = center.add(direction(player).scale(1.6));
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+            final boolean main = idx == 0;
+            sched.laterTicks(convergeStart + idx * 2, () -> {
+                if (skip(player, level, anchor)) {
+                    return;
+                }
+                Entity chest = chests.get(idx);
+                if (chest == null || chest.isRemoved()) {
+                    return;
+                }
+                chest.getInterpolation().interpolateTo(front.add(0, main ? 0 : 0.02 * idx, 0),
+                        player.getYRot(), 0.0f);
+            });
+            if (i > 0) {
+                // rương phụ biến mất dần (poof) sau khi chạm điểm hội tụ
+                sched.laterTicks(convergeStart + convergeTicks - 4 + idx, () -> {
+                    Entity chest = chests.get(idx);
+                    if (chest != null && !chest.isRemoved()) {
+                        if (cfg.animationParticlesEnabled) {
+                            level.sendParticles(ParticleTypes.POOF,
+                                    front.x, front.y, front.z, 4, 0.2, 0.2, 0.2, 0.02);
+                        }
+                        chest.discard();
+                    }
+                });
+            }
+        }
+
+        // ===== Pha 4: rương chính phát sáng + rung nhẹ + mở =====
+        sched.laterTicks(openStart, () -> {
+            if (skip(player, level, anchor) || chests.isEmpty()) {
                 return;
             }
-            sound(level, base, SoundEvents.CHEST_OPEN, 1.0f, 0.8f);
-            level.sendParticles(ParticleTypes.END_ROD,
-                    base.x, base.y + 0.8, base.z, 24, 0.45, 0.45, 0.45, 0.08);
-            level.sendParticles(ParticleTypes.PORTAL,
-                    base.x, base.y + 0.5, base.z, 30, 0.6, 0.4, 0.6, 0.6);
-        });
-
-        // ===== Pha 3: item thưởng hiện ra lơ lửng phát sáng (24 ticks) =====
-        final Entity[] itemHolder = new Entity[1];
-        sched.laterTicks(24, () -> {
-            if (guard(player, level, chest)) {
+            Entity main = chests.get(0);
+            if (main.isRemoved()) {
                 return;
             }
-            Vec3 itemPos = base.add(0, 1.15, 0);
-            itemHolder[0] = spawnItem(level, itemPos, rewardIcon);
-            if (itemHolder[0] != null) {
-                itemHolder[0].getInterpolation().interpolateTo(
-                        itemPos.add(0, 0.25, 0), 0.0f, 0.0f);
-            }
-            level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
-                    itemPos.x, itemPos.y, itemPos.z, 20, 0.4, 0.4, 0.4, 0.35);
-            sound(level, itemPos, SoundEvents.PLAYER_LEVELUP, 1.0f, 1.0f);
+            main.setGlowingTag(true);
+            sound(level, front, SoundEvents.CHEST_OPEN, 1.0f, 0.8f);
         });
-
-        // ===== Pha 4: item nhấp nhô + sparkle =====
         for (int step = 1; step <= 4; step++) {
             final int s = step;
-            sched.laterTicks(30 + step * 6, () -> {
-                if (guard(player, level, chest)) {
+            sched.laterTicks(openStart + step * 3, () -> {
+                if (skip(player, level, anchor)) {
                     return;
                 }
-                Entity item = itemHolder[0];
-                if (item != null) {
-                    double dy = (s % 2 == 0) ? 0.08 : -0.04;
-                    item.getInterpolation().interpolateTo(
-                            base.add(0, 1.15 + 0.25 + dy, 0), 0.0f, 0.0f);
+                Entity main = chests.get(0);
+                if (main == null || main.isRemoved()) {
+                    return;
                 }
-                Vec3 ip = base.add(0, 1.4, 0);
-                level.sendParticles(ParticleTypes.ENCHANT,
-                        ip.x, ip.y, ip.z, 10, 0.35, 0.35, 0.35, 0.6);
+                // rung nhẹ: lệch ngẫu nhiên nhỏ quanh điểm mở
+                Vec3 jitter = front.add((level.random.nextDouble() - 0.5) * 0.08,
+                        (level.random.nextDouble() - 0.5) * 0.05,
+                        (level.random.nextDouble() - 0.5) * 0.08);
+                main.getInterpolation().interpolateTo(jitter, player.getYRot() + s * 4.0f, 0.0f);
             });
         }
-
-        // ===== Pha 5: kết thúc - dọn dẹp + trao thưởng (60 ticks) =====
-        sched.laterTicks(60, () -> {
-            PLAYING.remove(player.getUUID());
-            cleanup(level, chest, itemHolder[0]);
-            sound(level, base, SoundEvents.ALLAY_ITEM_GIVEN, 1.0f, 1.0f);
-            if (onDone != null && !player.hasDisconnected()) {
-                onDone.run();
+        sched.laterTicks(openStart + openTicks - 6, () -> {
+            if (skip(player, level, anchor)) {
+                return;
             }
+            if (cfg.animationParticlesEnabled) {
+                int burst = Math.min(cfg.animationMaxParticlesPerBurst, 30);
+                level.sendParticles(ParticleTypes.END_ROD,
+                        front.x, front.y + 0.6, front.z, burst, 0.45, 0.45, 0.45, 0.08);
+                level.sendParticles(ParticleTypes.PORTAL,
+                        front.x, front.y + 0.4, front.z, burst, 0.5, 0.35, 0.5, 0.5);
+            }
+        });
+
+        // ===== Pha 5: hiển thị kết quả (+ reveal trứng/pet nếu trúng pet mới) =====
+        final Entity[] itemHolder = new Entity[1];
+        sched.laterTicks(resultStart, () -> {
+            if (skip(player, level, anchor)) {
+                return;
+            }
+            Vec3 itemPos = front.add(0, 1.1, 0);
+            itemHolder[0] = spawnItem(level, itemPos, rewardIcon);
+            if (itemHolder[0] != null) {
+                itemHolder[0].getInterpolation().interpolateTo(itemPos.add(0, 0.25, 0), 0.0f, 0.0f);
+            }
+            sound(level, itemPos, SoundEvents.PLAYER_LEVELUP, 1.0f, isNewPet ? 1.4f : 1.0f);
+            if (cfg.animationParticlesEnabled) {
+                level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                        itemPos.x, itemPos.y, itemPos.z,
+                        Math.min(20, cfg.animationMaxParticlesPerBurst), 0.4, 0.4, 0.4, 0.35);
+            }
+            if (revealDef != null && isNewPet && cfg.petRevealAnimationEnabled) {
+                playEggReveal(level, player, front, revealDef, cfg, anchor);
+            } else if (revealDef != null && isNewPet) {
+                // Animation tắt: vẫn spawn pet thật (transaction đã chốt từ trước)
+                GpPetController.spawn(player, revealDef);
+            }
+        });
+
+        // ===== Kết thúc: dọn dẹp + callback đúng một lần =====
+        sched.laterTicks(total, () -> {
+            clearPlaying(player.getUUID());
+            cleanupAll(level, chests, itemHolder[0]);
+            finish.run();
         });
     }
 
-    /** true = nên bỏ qua frame (player out / level khác / entity mất). */
-    private static boolean guard(ServerPlayer player, ServerLevel level, Entity chest) {
-        if (player.hasDisconnected() || !PLAYING.containsKey(player.getUUID())) {
-            cleanup(level, chest, null);
-            PLAYING.remove(player.getUUID());
-            return true;
+    // ================= Reveal trứng -> pet (4.5) =================
+
+    /**
+     * Trứng xuất hiện trước mặt người chơi, xoay + phát sáng + rung, nứt rồi
+     * pet thật xuất hiện (transaction đã xác nhận trước đó) kèm lấp lánh.
+     */
+    private static void playEggReveal(ServerLevel level, ServerPlayer player, Vec3 base,
+                                      GpPetRegistry.PetDef def, GpConfig cfg, Vec3 anchor) {
+        var sched = RankQuestAPI.scheduler();
+        if (sched == null) {
+            GpPetController.spawn(player, def);
+            return;
         }
-        return chest.isRemoved();
+        Vec3 eggPos = base.add(0, 0.9, 0);
+        Entity egg = spawnItem(level, eggPos, eggIcon(def));
+        if (egg != null) {
+            for (int step = 1; step <= 6; step++) {
+                final int s = step;
+                sched.laterTicks(step * 4, () -> {
+                    if (skip(player, level, anchor) || egg.isRemoved()) {
+                        return;
+                    }
+                    egg.getInterpolation().interpolateTo(
+                            eggPos.add((s % 2 == 0 ? 0.05 : -0.05), 0.02 * s, 0),
+                            player.getYRot() + s * 60.0f, 0.0f);
+                    if (cfg.animationParticlesEnabled && s >= 4) {
+                        level.sendParticles(ParticleTypes.CRIT,
+                                eggPos.x, eggPos.y, eggPos.z, 6, 0.2, 0.2, 0.2, 0.1);
+                    }
+                });
+            }
+            // Nứt: sound + nổ particle, trứng biến mất, pet thật xuất hiện
+            sched.laterTicks(28, () -> {
+                if (!egg.isRemoved()) {
+                    egg.discard();
+                }
+                sound(level, eggPos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0f, 0.7f);
+                if (cfg.animationParticlesEnabled) {
+                    level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                            eggPos.x, eggPos.y, eggPos.z, 16, 0.35, 0.35, 0.35, 0.1);
+                    level.sendParticles(ParticleTypes.END_ROD,
+                            eggPos.x, eggPos.y + 0.3, eggPos.z,
+                            Math.min(cfg.animationMaxParticlesPerBurst, 20), 0.4, 0.4, 0.4, 0.05);
+                }
+                if (!dead(player) && !skip(player, level, anchor)) {
+                    GpPetController.spawn(player, def);
+                }
+            });
+        } else {
+            GpPetController.spawn(player, def);
+        }
     }
 
-    private static void cleanup(ServerLevel level, Entity chest, Entity item) {
-        if (chest != null && !chest.isRemoved()) {
-            chest.discard();
+    private static ItemStack eggIcon(GpPetRegistry.PetDef def) {
+        try {
+            var id = net.minecraft.resources.Identifier.parse("minecraft:sniffer_egg");
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
+            ItemStack stack = new ItemStack(item);
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    Component.literal(def.rarity().color() + "✦ " + def.displayName() + " ✦")
+                            .withStyle(s -> s.withItalic(false)));
+            return stack;
+        } catch (Exception e) {
+            return new ItemStack(net.minecraft.world.item.Items.EGG);
+        }
+    }
+
+    // ================= Helpers =================
+
+    private static Runnable once(Runnable task) {
+        if (task == null) {
+            return () -> {
+            };
+        }
+        AtomicBoolean done = new AtomicBoolean(false);
+        return () -> {
+            if (done.compareAndSet(false, true)) {
+                try {
+                    task.run();
+                } catch (Throwable t) {
+                    LOGGER.error("[GachaPet] loi callback sau animation: {}", t.toString());
+                }
+            }
+        };
+    }
+
+    /** true = player đã offline (kết thúc sớm, phần thưởng đã lưu DB an toàn). */
+    private static boolean dead(ServerPlayer player) {
+        return player == null || player.hasDisconnected();
+    }
+
+    /** true = nên kết thúc sớm frame này (offline/chết/đổi world/đi quá xa). */
+    private static boolean skip(ServerPlayer player, ServerLevel level, Vec3 anchor) {
+        if (dead(player) || !player.isAlive()) {
+            return true;
+        }
+        if (!(player.level() instanceof ServerLevel current) || current != level) {
+            return true;
+        }
+        // Người chơi di chuyển quá xa khỏi điểm animation -> kết thúc sớm (thưởng đã lưu DB)
+        return player.position().distanceToSqr(anchor) > 32.0 * 32.0;
+    }
+
+    /** Góc vị trí rương thứ i (phân bố đều + offset quay). */
+    private static double angleOf(int index, int total, double offset) {
+        return offset + index * (Math.PI * 2.0 / Math.max(1, total));
+    }
+
+    private static Vec3 orbitPos(Vec3 center, double radius, double angle) {
+        return center.add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+    }
+
+    private static Vec3 direction(ServerPlayer player) {
+        Vec3 look = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
+        Vec3 flat = new Vec3(look.x, 0, look.z);
+        return flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+    }
+
+    private static String blockIdOf(ChestKind kind) {
+        return switch (kind) {
+            case SHULKER -> "minecraft:shulker_box";
+            case ENDER -> "minecraft:ender_chest";
+            default -> "minecraft:chest";
+        };
+    }
+
+    private static void cleanupAll(ServerLevel level, List<Entity> chests, Entity item) {
+        for (Entity chest : chests) {
+            if (chest != null && !chest.isRemoved()) {
+                chest.discard();
+            }
         }
         if (item != null && !item.isRemoved()) {
             item.discard();
@@ -203,25 +458,28 @@ public final class GpChestAnimation {
 
     // ================= NBT spawn =================
 
-    /** BlockDisplay: rương chest xoay được (billboard FIXED + xoay qua interpolation yRot). */
-    private static Entity spawnChest(ServerLevel level, Vec3 pos) {
+    /** BlockDisplay rương ảo (chest/shulker/ender chest) - không tạo block thật trong world. */
+    private static Entity spawnChest(ServerLevel level, Vec3 pos, String blockId, boolean glowing) {
         try {
             CompoundTag nbt = new CompoundTag();
             nbt.putString("id", "minecraft:block_display");
             CompoundTag state = new CompoundTag();
-            state.putString("Name", "minecraft:chest");
+            state.putString("Name", blockId);
             nbt.put("block_state", state);
             nbt.putString("billboard", "fixed");
-            nbt.putBoolean("glowing", false);
+            nbt.putBoolean("glowing", glowing);
             nbt.putBoolean("invulnerable", true);
             nbt.putBoolean("NoGravity", true);
+            nbt.putString("CustomName", "{\"text\":\"§6✦ Rương Gacha ✦§r\"}");
+            nbt.putBoolean("CustomNameVisible", false);
             nbt.put("brightness", brightness());
-            nbt.put("transformation", transform(1.0f));
+            nbt.put("transformation", transform(0.9f));
             Entity entity = EntityType.loadEntityRecursive(nbt, level,
                     EntitySpawnReason.COMMAND, EntityProcessorKeep.instance());
             if (entity == null) {
                 return null;
             }
+            entity.addTag(ANIM_TAG);
             entity.setPos(pos.x, pos.y, pos.z);
             return level.addFreshEntity(entity) ? entity : null;
         } catch (Exception e) {
@@ -253,6 +511,7 @@ public final class GpChestAnimation {
             if (entity == null) {
                 return null;
             }
+            entity.addTag(ANIM_TAG);
             entity.setPos(pos.x, pos.y, pos.z);
             return level.addFreshEntity(entity) ? entity : null;
         } catch (Exception e) {

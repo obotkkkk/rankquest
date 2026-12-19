@@ -42,6 +42,10 @@ public final class GpPetController {
 
     /** NBT tag đánh dấu entity là pet (để dọn dẹp + tránh bị coi là mob thường). */
     public static final String TAG_PET_ID = "rankquest_gachapet";
+    /** Tag ghi chủ sở hữu trên entity (giữ qua restart vì mob được lưu xuống world). */
+    public static final String TAG_PET_OWNER = "rankquest_gachapet_owner:";
+    /** entity UUID -> owner UUID - dùng cho per-viewer visibility (mixin tracking). */
+    private static final Map<UUID, UUID> ENTITY_OWNER = new HashMap<>();
     /** Khoảng cách teleport (blocks). */
     private static final double TELEPORT_DISTANCE_SQ = 48.0 * 48.0;
     /** Khoảng cách giữ thân (blocks) khi bay theo. */
@@ -104,7 +108,20 @@ public final class GpPetController {
             mob.setPersistenceRequired();   // không despawn
             mob.setSilent(true);
             mob.addTag(TAG_PET_ID);
+            mob.addTag(TAG_PET_OWNER + player.getUUID());
+            // Dọn pet CŨ cùng chủ trong vùng gần (entity pet là mob vanilla được lưu world -
+            // sau restart có thể còn nằm trong chunk, tránh sinh trùng lặp)
+            for (Entity old : level.getEntitiesOfClass(Entity.class,
+                    mob.getBoundingBox().inflate(64.0),
+                    e -> e != mob && !e.isRemoved()
+                            && e.getTags().contains(TAG_PET_OWNER + player.getUUID()))) {
+                ENTITY_OWNER.remove(old.getUUID());
+                old.discard();
+            }
             level.addFreshEntity(mob);
+            ENTITY_OWNER.put(mob.getUUID(), player.getUUID());
+            // Trang bị hiển thị trên mô hình pet (config JSON, không đổi hitbox/AI/UUID)
+            GpPetEquipment.apply(mob, def);
             ACTIVE.put(player.getUUID(), new PetRef(mob, level));
         } catch (Exception e) {
             LOGGER.warn("[GachaPet] không sinh được pet {}: {}", def.typeId(), e.toString());
@@ -118,7 +135,59 @@ public final class GpPetController {
         }
         Entity entity = ref.get();
         if (entity != null) {
+            ENTITY_OWNER.remove(entity.getUUID());
             entity.discard();
+        }
+    }
+
+    /**
+     * Pet này có nên ẩn với viewer không? (chỉ ẩn với CHÍNH CHỦ khi chủ bật "Ẩn Pet").
+     * Gọi từ mixin tracking mỗi tick cho mỗi entity/player - phải RẤT NHẸ: chỉ tra map + cache.
+     */
+    public static boolean isHiddenFrom(Entity entity, ServerPlayer viewer) {
+        if (entity == null || viewer == null || !entity.getTags().contains(TAG_PET_ID)) {
+            return false;
+        }
+        UUID owner = ENTITY_OWNER.get(entity.getUUID());
+        return owner != null && owner.equals(viewer.getUUID())
+                && !GpVisibilitySettings.isVisible(owner);
+    }
+
+    /**
+     * Áp dụng trạng thái hiển thị NGAY LẬP TỨC cho chủ (gọi trên server thread khi bấm
+     * nút Ẩn/Hiện trong GUI): ẩn -> bỏ tracking chủ (packet remove); hiện -> pair lại
+     * ngay (vanilla gửi đầy đủ spawn + trang bị). Không dùng khi entity chưa track.
+     */
+    public static void applyVisibilityNow(UUID ownerId) {
+        if (ownerId == null) {
+            return;
+        }
+        var server = com.rankquest.api.RankQuestAPI.server();
+        ServerPlayer owner = server == null ? null : server.getPlayerList().getPlayer(ownerId);
+        if (owner == null) {
+            return;
+        }
+        PetRef ref = ACTIVE.get(ownerId);
+        Entity pet = ref == null ? null : ref.get();
+        if (pet == null || !(pet.level() instanceof ServerLevel level)) {
+            return;
+        }
+        try {
+            Object tracker = ((com.rankquest.gachapet.mixin.ChunkMapEntityMapAccessor)
+                    level.getChunkSource().chunkMap).rankquest$entityMap().get(pet.getId());
+            if (tracker == null) {
+                return; // chưa được track (ngoài tầm nhìn) - mixin sẽ tự xử lý khi vào tầm
+            }
+            if (isHiddenFrom(pet, owner)) {
+                ((com.rankquest.gachapet.mixin.PetTrackingMixin) tracker)
+                        .rankquest$invokeRemovePlayer(owner);
+            } else {
+                ((com.rankquest.gachapet.mixin.PetTrackingMixin) tracker)
+                        .rankquest$invokeUpdatePlayer(owner);
+            }
+        } catch (Exception e) {
+            LOGGER.warn("[GachaPet] khong ap dung hien thi pet ngay duoc (se tu dong dong bo theo tick): {}",
+                    e.toString());
         }
     }
 
@@ -139,11 +208,22 @@ public final class GpPetController {
             }
             GpPetRegistry.PetDef def = GpOwnership.equippedPetDef(owner.getUUID());
             if (def == null) {
-                // Đã tháo pet
+                // Đã tháo pet: gỡ buff do pet cấp (theo dõi nguồn - không xoá effect ngoài)
+                GpBuffManager.remove(owner.getUUID());
                 discardQuietly(entry.getValue());
                 iterator.remove();
                 continue;
             }
+            // Cache sở hữu cũ -> làm mới bất đồng bộ (thread DB, không block tick)
+            if (GpOwnership.isStale(owner.getUUID())) {
+                GpOwnership.refresh(owner.getUUID());
+            }
+            // Reassert buff theo chu kỳ config (không cộng dồn - amplifier cố định)
+            if (server.getTickCount() % Math.max(20, GpState.config().buffReapplyTicks) == 0) {
+                GpBuffManager.reassert(owner, def);
+            }
+            // Lấp lánh theo cấp pet (config bật/tắt + số particle)
+            sparkle(owner, def, server.getTickCount());
             Entity entity = entry.getValue().get();
             if (entity == null) {
                 // Entity mất (crash/restart/chunk unload) - sinh lại
@@ -184,6 +264,67 @@ public final class GpPetController {
         }
     }
 
+    /**
+     * Người chơi online có pet trang bị nhưng KHÔNG có entry theo dõi (vừa relog, vừa join,
+     * hoặc entity mất sau restart) -> sinh lại pet. Sửa bug "buff còn nhưng không thấy pet":
+     * sau disconnect map bị xoá nên vòng tick cũ không bao giờ duyệt lại player này.
+     */
+    private static void respawnMissing(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (ACTIVE.containsKey(player.getUUID())) {
+                continue;
+            }
+            GpPetRegistry.PetDef def = GpOwnership.equippedPetDef(player.getUUID());
+            if (def == null) {
+                continue;
+            }
+            // Cache cũ -> làm mới bất đồng bộ; pet sẽ sinh ở chu kỳ tick kế tiếp
+            if (GpOwnership.isStale(player.getUUID())) {
+                GpOwnership.refresh(player.getUUID());
+                continue;
+            }
+            spawn(player, def);
+        }
+    }
+
+    /** Hiệu ứng lấp lánh liên tục khi pet đang trang bị - theo cấp, có giới hạn tài nguyên. */
+    private static void sparkle(ServerPlayer owner, GpPetRegistry.PetDef def, long tickCount) {
+        GpConfig cfg = GpState.config();
+        if (!cfg.petSparkleEnabled || !cfg.animationParticlesEnabled) {
+            return;
+        }
+        if (tickCount % Math.max(10, cfg.sparklePeriodTicks) != 0) {
+            return;
+        }
+        int count = switch (def.rarity()) {
+            case RARE -> cfg.sparkleRareCount;
+            case UNCOMMON -> cfg.sparkleUncommonCount;
+            default -> cfg.sparkleCommonCount;
+        };
+        if (count <= 0 || !(owner.level() instanceof ServerLevel level)) {
+            return;
+        }
+        Entity pet = ACTIVE.get(owner.getUUID()) == null ? null : ACTIVE.get(owner.getUUID()).get();
+        if (pet == null) {
+            return;
+        }
+        Vec3 pos = pet.position().add(0, 0.8, 0);
+        var particle = switch (def.rarity()) {
+            case RARE -> ParticleTypes.END_ROD;       // nổi bật nhất
+            case UNCOMMON -> ParticleTypes.HAPPY_VILLAGER;
+            default -> ParticleTypes.CLOUD;           // Thường: khiêm tốn
+        };
+        // Per-viewer: chủ ẩn pet -> KHÔNG gửi particle cho chủ, người khác vẫn thấy
+        boolean ownerHidden = !GpVisibilitySettings.isVisible(owner.getUUID());
+        for (ServerPlayer viewer : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(pet)) {
+            if (ownerHidden && viewer.getUUID().equals(owner.getUUID())) {
+                continue;
+            }
+            level.sendParticles(viewer, particle, false, false,
+                    pos.x, pos.y, pos.z, count, 0.3, 0.3, 0.3, 0.01);
+        }
+    }
+
     private static void discardQuietly(PetRef ref) {
         Entity entity = ref.get();
         if (entity != null) {
@@ -210,5 +351,6 @@ public final class GpPetController {
             discardQuietly(ref);
         }
         ACTIVE.clear();
+        ENTITY_OWNER.clear();
     }
 }

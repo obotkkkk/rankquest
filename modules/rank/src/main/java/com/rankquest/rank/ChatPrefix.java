@@ -41,8 +41,12 @@ public final class ChatPrefix {
             if (server == null) {
                 return true;
             }
-            Component name = Component.literal("<" + sender.getName().getString() + "> ");
-            Component line = Component.literal(prefix).append(name).append(message.decoratedContent());
+            // Prefix giữ nguyên 100% (kể cả khoảng trắng "[ dev ]", mã màu, ký tự đặc biệt);
+            // khoảng trắng phân tách là component RIÊNG nên không bao giờ dính vào username.
+            Component line = Component.literal(PrefixText.sanitize(prefix))
+                    .append(Component.literal(" "))
+                    .append(Component.literal("<" + sender.getName().getString() + "> "))
+                    .append(message.decoratedContent());
             server.getPlayerList().broadcastSystemMessage(line, false);
             RankQuestRank.LOGGER.info("[chat] {}", line.getString());
             return false; // da tu phat lai voi tien to

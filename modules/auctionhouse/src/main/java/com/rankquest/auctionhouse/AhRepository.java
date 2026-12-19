@@ -47,6 +47,11 @@ public final class AhRepository {
 
     private final DatabaseManager db;
 
+    /** DatabaseManager (dung cho cac tac vu bat dong bo tu AhManager). */
+    public DatabaseManager db() {
+        return db;
+    }
+
     public AhRepository(DatabaseManager db) {
         this.db = db;
     }

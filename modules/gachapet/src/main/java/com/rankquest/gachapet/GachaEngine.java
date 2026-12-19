@@ -28,13 +28,88 @@ public final class GachaEngine {
         return Math.max(1, price);
     }
 
-    /** Trọng số mặc định của rương: rương càng đắt càng dễ ra Key. */
+    /** Trọng số PHẦN CÒN LẠI (sau khi trừ tỷ lệ Key) của rương: [Key*, ThẻPoint, Quặng, Rỗng].
+     *  Phần tử 0 chỉ còn mang tính tương thích hiển thị - xác suất Key thật dùng keyXxxPercent. */
     public static int[] weightsFor(GpConfig cfg, String chestNum) {
         return switch (chestNum) {
             case "2" -> new int[]{cfg.chest2KeyPet, cfg.chest2PointCard, cfg.chest2Ore, cfg.chest2Empty};
             case "3" -> new int[]{cfg.chest3KeyPet, cfg.chest3PointCard, cfg.chest3Ore, cfg.chest3Empty};
             default -> new int[]{cfg.chest1KeyPet, cfg.chest1PointCard, cfg.chest1Ore, cfg.chest1Empty};
         };
+    }
+
+    /** Tổng tỷ lệ nhận Key theo từng lần mở rương (% - thống nhất cho cả 3 rương). */
+    public static double keyChancePercent(GpConfig cfg) {
+        return Math.max(0, cfg.keyCommonPercent) + Math.max(0, cfg.keyUncommonPercent)
+                + Math.max(0, cfg.keyRarePercent);
+    }
+
+    /**
+     * Quay 1 lượt mở rương theo mô hình v2:
+     * <ol>
+     *   <li>Trước tiên quay tỷ lệ Key (mặc định 12%: 5% Thường + 4% Trung Bình + 3% Thượng Cổ),
+     *       thống nhất cho cả ba loại rương.</li>
+     *   <li>88% còn lại chia cho Thẻ Point / Quặng / Rỗng GIỮ NGUYÊN tương quan trọng số
+     *       hiện có của rương (chuẩn hoá về tổng 88% - không tăng giá trị kinh tế trung bình).</li>
+     * </ol>
+     */
+    public static RewardType rollOutcomeType(GpConfig cfg, String chestNum) {
+        double keyChance = keyChancePercent(cfg);
+        if (keyChance > 0 && RANDOM.nextDouble() * 100.0 < keyChance) {
+            return RewardType.KEY_PET;
+        }
+        int[] w = weightsFor(cfg, chestNum);
+        return rollNonKey(w[1], w[2], w[3]);
+    }
+
+    /** Chia phần không-Key theo trọng số tương đối (tự chuẩn hoá về 100% của 88%). */
+    private static RewardType rollNonKey(int pointCard, int ore, int empty) {
+        int total = Math.max(0, pointCard) + Math.max(0, ore) + Math.max(0, empty);
+        if (total <= 0) {
+            return RewardType.EMPTY;
+        }
+        int roll = RANDOM.nextInt(total);
+        if ((roll -= Math.max(0, pointCard)) < 0) {
+            return RewardType.POINT_CARD;
+        }
+        if ((roll -= Math.max(0, ore)) < 0) {
+            return RewardType.ORE;
+        }
+        return RewardType.EMPTY;
+    }
+
+    /** Bậc Key trúng: theo keyXxxPercent (5/4/3) - nhưnh nhất cho cả ba loại rương. */
+    public static GpPetRarity rollKeyRarity(GpConfig cfg) {
+        double common = Math.max(0, cfg.keyCommonPercent);
+        double uncommon = Math.max(0, cfg.keyUncommonPercent);
+        double rare = Math.max(0, cfg.keyRarePercent);
+        double total = common + uncommon + rare;
+        if (total <= 0) {
+            return GpPetRarity.COMMON;
+        }
+        double roll = RANDOM.nextDouble() * total;
+        if ((roll -= common) < 0) {
+            return GpPetRarity.COMMON;
+        }
+        if ((roll -= uncommon) < 0) {
+            return GpPetRarity.UNCOMMON;
+        }
+        return GpPetRarity.RARE;
+    }
+
+    /** Tỷ lệ nhận Pet MỚI khi mở Key Pet (%) - cấu hình riêng từng loại Key. */
+    public static double petSuccessPercent(GpConfig cfg, GpPetRarity rarity) {
+        return switch (rarity) {
+            case UNCOMMON -> Math.max(0, cfg.uncommonPetSuccessPercent);
+            case RARE -> Math.max(0, cfg.rarePetSuccessPercent);
+            default -> Math.max(0, cfg.commonPetSuccessPercent);
+        };
+    }
+
+    /** Quay có trúng Pet mới không khi mở Key (pet càng hiếm càng khó). */
+    public static boolean rollPetSuccess(GpConfig cfg, GpPetRarity rarity) {
+        double pct = petSuccessPercent(cfg, rarity);
+        return pct > 0 && RANDOM.nextDouble() * 100.0 < pct;
     }
 
     /** Quay 1 lượt: trả về loại thưởng theo trọng số. */
@@ -58,27 +133,9 @@ public final class GachaEngine {
         return RewardType.EMPTY;
     }
 
-    /** Bậc Key trúng theo trọng số của rương (rương đắt -> key bậc cao hơn). */
+    /** (cũ) Giữ cho tương thích API - bậc Key giờ nhưnh nhất mọi rương, xem {@link #rollKeyRarity(GpConfig)}. */
     public static GpPetRarity rollKeyRarity(GpConfig cfg, String chestNum) {
-        int common = cfg.keyCommonWeight;
-        int uncommon = cfg.keyUncommonWeight;
-        int rare = cfg.keyRareWeight;
-        // Rương 2/3 dịch chuyển phần trăm về bậc cao
-        if ("2".equals(chestNum)) {
-            common = Math.max(1, common / 2);
-        } else if ("3".equals(chestNum)) {
-            common = Math.max(1, common / 4);
-            uncommon = Math.max(1, uncommon * 3 / 2);
-        }
-        int total = common + uncommon + rare;
-        int roll = RANDOM.nextInt(Math.max(1, total));
-        if ((roll -= common) < 0) {
-            return GpPetRarity.COMMON;
-        }
-        if ((roll -= uncommon) < 0) {
-            return GpPetRarity.UNCOMMON;
-        }
-        return GpPetRarity.RARE;
+        return rollKeyRarity(cfg);
     }
 
     /** Số Point của Thẻ Point trúng được. */
@@ -91,6 +148,17 @@ public final class GachaEngine {
         // 70%..130% của mốc gốc
         double factor = 0.7 + RANDOM.nextDouble() * 0.6;
         return Math.max(1, Math.round(base * factor));
+    }
+
+    /** Chọn 1 item linh tinh + số lượng (dùng khi quay hụt). */
+    public static Roll rollFiller(GpConfig cfg) {
+        List<String> fillers = cfg.fillerItems;
+        if (fillers == null || fillers.isEmpty()) {
+            return new Roll(RewardType.EMPTY, null, 0, null, 0);
+        }
+        String item = fillers.get(RANDOM.nextInt(fillers.size()));
+        int count = cfg.fillerMinCount + RANDOM.nextInt(Math.max(1, cfg.fillerMaxCount - cfg.fillerMinCount + 1));
+        return new Roll(RewardType.ORE, null, 0, item, count);
     }
 
     /** Quặng random từ danh sách + số lượng. */
