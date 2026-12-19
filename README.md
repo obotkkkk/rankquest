@@ -5,7 +5,7 @@ Install `rankquest-core` first, then add only the feature modules you want.
 
 ## Artifacts
 
-The current source version is **1.10.0**. Each artifact has its own GitHub
+The current source version is **1.11.0**. Each artifact has its own GitHub
 Release and downloadable JAR:
 
 | Artifact | Description | Release |
@@ -19,8 +19,8 @@ Release and downloadable JAR:
 | `rankquest-economyshop` | Item shop (`/itemshop`), sell GUI (`/sellgui`), `/sell`, `/sellhand`, `/sellall` | Source build |
 | `rankquest-taixiu` | Point-based Tài Xỉu game with a stable countdown bar, hidden-by-default seed, and optional webhooks | [Tài Xỉu 1.4.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-taixiu-v1.4.0) |
 | `rankquest-veso` | Daily scratch-off lottery (`/veso`): 7 hidden items vs 7 daily targets, up to 2,000,000 Point | Source build |
-| `rankquest-gachapet` | CS:GO-style gacha chest + pet entity system (60 pets × 3 tiers), `/pet` inventory, tax-reducing buff via Pet modifier API | v1.11.0 (unchanged) |
-| `rankquest-auctionhouse` | Auction House 6×9 GUI (`/ah`): sell BIN, atomic purchases via EconomyCoreApi, pending-item storage, history, soulbound blacklist | v1.11.0 (unchanged) |
+| `rankquest-gachapet` | CS:GO-style gacha chest + pet entity system (60 pets × 3 tiers), `/pet` inventory, tax-reducing buff via Pet modifier API | [Gacha Pet 1.11.0](https://github.com/obotkkkk/rankquest/releases/tag/v1.11.0) |
+| `rankquest-auctionhouse` | Auction House 6×9 GUI (`/ah`): sell BIN, atomic purchases via EconomyCoreApi, pending-item storage, history, soulbound blacklist | [Auction House 1.11.0](https://github.com/obotkkkk/rankquest/releases/tag/v1.11.0) |
 
 Download the JAR and README asset from each release. Put the core JAR and the
 selected module JARs in the server's `mods/` directory. Feature modules require
