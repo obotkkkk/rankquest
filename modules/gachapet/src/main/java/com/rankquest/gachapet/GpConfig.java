@@ -26,24 +26,24 @@ public final class GpConfig {
 
     // ===== Giá rương (Point) =====
     public long chest1Price = 500;
-    public long chest2Price = 1500;
-    public long chest3Price = 5000;
+    public long chest2Price = 2500;
+    public long chest3Price = 10000;
 
     // ===== Trọng số quay từng rương [Key, ThẻPoint, Quặng, Rỗng] =====
-    public int chest1KeyPet = 20;
-    public int chest1PointCard = 30;
-    public int chest1Ore = 35;
-    public int chest1Empty = 15;
+    public int chest1KeyPet = 8;
+    public int chest1PointCard = 10;
+    public int chest1Ore = 60;
+    public int chest1Empty = 22;
 
-    public int chest2KeyPet = 30;
-    public int chest2PointCard = 30;
-    public int chest2Ore = 30;
-    public int chest2Empty = 10;
+    public int chest2KeyPet = 14;
+    public int chest2PointCard = 8;
+    public int chest2Ore = 64;
+    public int chest2Empty = 14;
 
-    public int chest3KeyPet = 45;
-    public int chest3PointCard = 25;
-    public int chest3Ore = 25;
-    public int chest3Empty = 5;
+    public int chest3KeyPet = 20;
+    public int chest3PointCard = 6;
+    public int chest3Ore = 66;
+    public int chest3Empty = 8;
 
     // ===== Trọng số bậc Key (trong rương đã trúng Key) =====
     public int keyCommonWeight = 60;

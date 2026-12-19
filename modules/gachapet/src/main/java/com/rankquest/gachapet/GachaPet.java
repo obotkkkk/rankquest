@@ -42,7 +42,7 @@ public final class GachaPet implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             GpPetController.despawn(handler.player.getUUID());
             // Dọn trạng thái spin giữa chừng - tránh chặn lượt quay sau khi relog
-            GachaChestGui.clearSpin(handler.player.getUUID());
+            GpChestAnimation.clearPlaying(handler.player.getUUID());
         });
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) ->
                 GpPetEffect.sync(player));

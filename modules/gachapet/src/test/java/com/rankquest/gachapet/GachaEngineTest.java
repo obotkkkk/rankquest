@@ -21,7 +21,23 @@ class GachaEngineTest {
         GpConfig c = cfg();
         assertTrue(GachaEngine.chestPrice(c, "1") < GachaEngine.chestPrice(c, "2"));
         assertTrue(GachaEngine.chestPrice(c, "2") < GachaEngine.chestPrice(c, "3"));
-        assertEquals(1500, GachaEngine.chestPrice(c, "2"));
+        assertEquals(2500, GachaEngine.chestPrice(c, "2"));
+        assertEquals(10000, GachaEngine.chestPrice(c, "3"));
+    }
+
+    @Test void oreRateIncreasesWithChestTierAndPointDecreases() {
+        GpConfig c = cfg();
+        int[] w1 = GachaEngine.weightsFor(c, "1");
+        int[] w2 = GachaEngine.weightsFor(c, "2");
+        int[] w3 = GachaEngine.weightsFor(c, "3");
+        // Quặng/Item: Thường < Shulker < Ender
+        assertTrue(w1[2] < w2[2] && w2[2] < w3[2],
+                "tỉ lệ item phải tăng theo bậc rương: " + w1[2] + "/" + w2[2] + "/" + w3[2]);
+        // Thẻ Point: càng VIP càng nhỏ
+        assertTrue(w1[1] > w2[1] && w2[1] > w3[1],
+                "tỉ lệ Point phải giảm theo bậc rương: " + w1[1] + "/" + w2[1] + "/" + w3[1]);
+        // Key: tổng thể thấp hơn hẳn trước đây (trần 20%)
+        assertTrue(w3[0] <= 20 && w1[0] <= 10, "Key phải bị siết");
     }
 
     @Test void rollTypeRespectsWeights() {

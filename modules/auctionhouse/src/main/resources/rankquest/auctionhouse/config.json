@@ -1,7 +1,7 @@
 {
   "enabled": true,
   "currency": "POINT",
-  "max_listings_default": 10,
+  "max_listings_default": 5,
   "max_listings_op": 20,
   "default_expiration_hours": 48,
   "min_price": 100,

@@ -22,7 +22,7 @@ public final class AhConfig {
     // ----- config.json -----
     public boolean enabled = true;
     public String currency = "POINT";
-    public int max_listings_default = 10;
+    public int max_listings_default = 5;
     public int max_listings_op = 20;
     public int default_expiration_hours = 48;
     public String min_price = "100";

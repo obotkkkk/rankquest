@@ -76,47 +76,72 @@ public final class KeyOpenGui {
                 Component.literal("§e🔑 Quay Pet " + rarity.displayName())));
     }
 
-    /** Quay 1 lần bằng key: tiêu 1 key, kết quả theo pool còn thiếu. */
+    /** Quay 1 lần bằng key: tiêu 1 key → animation rương 3D → kết quả theo pool còn thiếu. */
     private static void roll(ServerPlayer player, GpPetRarity rarity) {
+        if (GpChestAnimation.isPlaying(player.getUUID())) {
+            player.sendSystemMessage(Component.literal("§cĐang quay, chờ xong nhé!"));
+            return;
+        }
         // 1. Tìm + tiêu 1 key đúng bậc (trước khi random - chống nhân bản kết quả)
         if (!consumeKey(player, rarity)) {
             player.sendSystemMessage(Component.literal("§cBạn không có Key Pet bậc này!"));
             return;
         }
-        // 2. Pool còn thiếu (đã loại pet sở hữu)
+        // 2. Pool còn thiếu (đã loại pet sở hữu) - roll TRƯỚC để biết icon hiển thị
         GpPetRegistry.PetDef won = GachaEngine.pickMissingPet(
                 GpPetRegistry.byRarity(rarity),
                 GpOwnership.ownedTypeIds(player.getUUID()));
-        if (won != null) {
-            // 3a. Trúng pet mới: mở khóa + auto trang bị nếu đang trống
-            boolean activated = GpOwnership.activatePet(player.getUUID(),
-                    player.getName().getString(), won);
-            GpOwnership.refresh(player.getUUID());
-            player.sendSystemMessage(Component.literal(
-                    "§a🎉 CHÚC MỪNG! Bạn mở khóa " + won.label() + "§a!"));
-            if (activated) {
-                GpPetEffect.announce(player, won);
-                GpPetEffect.apply(player, won);
-                GpPetController.spawn(player, won);
-            } else {
-                player.sendSystemMessage(Component.literal(
-                        "§7Đã lưu vào §f/pet §7- chuột phải để trang bị."));
-            }
-            open(player, rarity);
-            return;
-        }
-        // 3b. Hụt: 50% item linh tinh / 50% rỗng
         GpConfig cfg = GpState.config();
-        if (java.util.concurrent.ThreadLocalRandom.current().nextBoolean()
-                && !cfg.fillerItems.isEmpty()) {
-            String filler = cfg.fillerItems.get(
-                    java.util.concurrent.ThreadLocalRandom.current().nextInt(cfg.fillerItems.size()));
-            giveItem(player, filler, 8);
-            player.sendSystemMessage(Component.literal("§7Hụt pet - nhận vài item linh tinh."));
-        } else {
-            player.sendSystemMessage(Component.literal("§cHụt rồi! Chúc may mắn lần sau."));
+        boolean fillerWin = won == null && java.util.concurrent.ThreadLocalRandom.current().nextBoolean()
+                && !cfg.fillerItems.isEmpty();
+        String filler = fillerWin ? cfg.fillerItems.get(
+                java.util.concurrent.ThreadLocalRandom.current().nextInt(cfg.fillerItems.size())) : null;
+
+        // 3. Animation rương mở với icon kết quả
+        ItemStack icon = won != null ? petIconItem(won)
+                : (filler != null ? itemIconOf(filler) : new ItemStack(net.minecraft.world.item.Items.BARRIER));
+        player.closeContainer();
+        GpChestAnimation.play(player, icon, () -> {
+            if (won != null) {
+                // 4a. Trúng pet mới: mở khóa + auto trang bị nếu đang trống
+                boolean activated = GpOwnership.activatePet(player.getUUID(),
+                        player.getName().getString(), won);
+                GpOwnership.refresh(player.getUUID());
+                player.sendSystemMessage(Component.literal(
+                        "§a🎉 CHÚC MỪNG! Bạn mở khóa " + won.label() + "§a!"));
+                if (activated) {
+                    GpPetEffect.announce(player, won);
+                    GpPetEffect.apply(player, won);
+                    GpPetController.spawn(player, won);
+                } else {
+                    player.sendSystemMessage(Component.literal(
+                            "§7Đã lưu vào §f/pet §7- chuột phải để trang bị."));
+                }
+            } else if (filler != null) {
+                giveItem(player, filler, 8);
+                player.sendSystemMessage(Component.literal("§7Hụt pet - nhận vài item linh tinh."));
+            } else {
+                player.sendSystemMessage(Component.literal("§cHụt rồi! Chúc may mắn lần sau."));
+            }
+        });
+    }
+
+    /** Icon 3D cho pet trúng thưởng (item đại diện mob, có tên pet). */
+    private static ItemStack petIconItem(GpPetRegistry.PetDef def) {
+        ItemStack stack = PetInventoryGui.mobIconItem(def);
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                Component.literal(def.label()).withStyle(s -> s.withItalic(false)));
+        return stack;
+    }
+
+    private static ItemStack itemIconOf(String itemId) {
+        try {
+            var id = net.minecraft.resources.Identifier.parse(itemId);
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
+            return new ItemStack(item);
+        } catch (Exception e) {
+            return new ItemStack(net.minecraft.world.item.Items.PAPER);
         }
-        open(player, rarity);
     }
 
     /** Tiêu 1 key đúng bậc (duyệt túi + hotbar). */

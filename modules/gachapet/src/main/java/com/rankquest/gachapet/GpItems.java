@@ -149,6 +149,21 @@ public final class GpItems {
         return stack;
     }
 
+    /** Ghi lore lên stack có sẵn (giữ CUSTOM_NAME + components đã set). */
+    public static ItemStack buttonWithLore(ItemStack stack, List<String> loreLines) {
+        if (loreLines != null && !loreLines.isEmpty()) {
+            List<Component> lines = new ArrayList<>();
+            for (String line : loreLines) {
+                if (line == null) {
+                    continue;
+                }
+                lines.add(Component.literal(line).withStyle(s -> s.withItalic(false)));
+            }
+            stack.set(DataComponents.LORE, new ItemLore(lines));
+        }
+        return stack;
+    }
+
     public static ItemStack pane() {
         return button(Items.GRAY_STAINED_GLASS_PANE, " ");
     }

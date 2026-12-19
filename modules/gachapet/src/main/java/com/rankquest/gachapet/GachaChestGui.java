@@ -17,26 +17,12 @@ import net.minecraft.world.item.Items;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 
 /**
- * GUI /gacha: chọn 1 trong 3 rương, hiệu ứng nòng quay CS:GO ở hàng giữa rồi trả thưởng.
- *
- * <pre>
- * Row 0-1   : pane + tiêu đề
- * Row 2     : [Rương 1] [Rương 2] [Rương 3]  (slot 10, 12, 14)
- * Row 3-4   : nòng quay 9 ô (slots 18-26, 27-35) - marker chạy ngang, chậm dần
- * Row 5     : pane
- * </pre>
+ * GUI /gacha: 3 rương — Rương Thường (CHEST) / Rương Shulker (SHULKER_BOX) / Rương Ender (ENDER_CHEST).
+ * Mua xong → đóng GUI → **animation rương 3D bay + mở trước mặt** (GpChestAnimation) → trao thưởng.
  */
 public final class GachaChestGui {
-
-    private static final Map<UUID, Boolean> SPINNING = new HashMap<>();
-
-    /** Dọn trạng thái spin (player out giữa lúc quay - tránh chặn lượt sau). */
-    public static void clearSpin(UUID playerId) {
-        SPINNING.remove(playerId);
-    }
 
     private GachaChestGui() {
     }
@@ -49,50 +35,71 @@ public final class GachaChestGui {
             container.setItem(i, GpItems.pane());
         }
         container.setItem(4, GpItems.button(Items.NETHER_STAR, "§6🎲 Gacha Pet",
-                "§7Chọn 1 trong 3 rương để quay",
-                "§7Thưởng: §eKey Pet §7/ §bThẻ Point §7/ §fQuặng"));
+                "§7Chọn 1 trong 3 rương — rương mở ngay trước mặt bạn!",
+                "§7Thưởng: §eKey Pet §7/ §bThẻ Point §7/ §fQuặng & Item"));
 
-        addChestButton(player, container, actions, 10, "1", "§fRương 1 – Thường", Items.CHEST);
-        addChestButton(player, container, actions, 12, "2", "§bRương 2 – Trung Bình", Items.ENDER_CHEST);
-        addChestButton(player, container, actions, 14, "3", "§dRương 3 – Thượng Cổ", Items.ENDER_CHEST);
+        addChestButton(player, container, actions, 10, "1", "§f📦 Rương Thường", Items.CHEST);
+        addChestButton(player, container, actions, 12, "2", "§a🎒 Rương Shulker", Items.SHULKER_BOX);
+        addChestButton(player, container, actions, 14, "3", "§d🟣 Rương Ender", Items.ENDER_CHEST);
 
-        // Nòng quay: hàng 3 (slots 18-26)
-        for (int i = 18; i <= 26; i++) {
-            container.setItem(i, GpItems.pane());
-        }
-        container.setItem(22, GpItems.button(Items.HOPPER, "§e⬇ Kết quả rơi xuống đây ⬇"));
+        // Hàng dưới: tỷ lệ tóm tắt
+        container.setItem(28, GpItems.button(Items.NETHER_STAR, "§e🔑 Key Pet",
+                "§7Thường: §f" + pct("1", 0) + "§7 · Shulker: §f" + pct("2", 0)
+                        + "§7 · Ender: §f" + pct("3", 0)));
+        container.setItem(30, GpItems.button(Items.SUNFLOWER, "§b💎 Thẻ Point",
+                "§7Thường: §f" + pct("1", 1) + "§7 · Shulker: §f" + pct("2", 1)
+                        + "§7 · Ender: §f" + pct("3", 1)));
+        container.setItem(32, GpItems.button(Items.RAW_IRON, "§f⛏ Quặng & Item",
+                "§7Thường: §f" + pct("1", 2) + "§7 · Shulker: §f" + pct("2", 2)
+                        + "§7 · Ender: §f" + pct("3", 2)));
+        container.setItem(34, GpItems.button(Items.BARRIER, "§7Rỗng",
+                "§7Thường: §f" + pct("1", 3) + "§7 · Shulker: §f" + pct("2", 3)
+                        + "§7 · Ender: §f" + pct("3", 3)));
+
+        container.setItem(53, GpItems.button(Items.BARRIER, "§c✖ Đóng"));
+        actions.put(53, (p, b, t) -> {
+            if (t == ClickType.PICKUP) {
+                p.closeContainer();
+            }
+        });
 
         player.openMenu(new net.minecraft.world.SimpleMenuProvider(
                 (syncId, inv, ctx) -> new CoreMenu(syncId, inv, container, 6, player.getUUID(), actions),
                 Component.literal("§6🎲 Gacha Pet")));
     }
 
+    private static String pct(String chestNum, int index) {
+        int[] w = GachaEngine.weightsFor(GpState.config(), chestNum);
+        int total = w[0] + w[1] + w[2] + w[3];
+        return total <= 0 ? "0%" : String.format("%.0f%%", 100.0 * w[index] / total);
+    }
+
     private static void addChestButton(ServerPlayer player, SimpleContainer container,
                                        Map<Integer, CoreMenu.SlotAction> actions,
                                        int slot, String chestNum, String title, Item item) {
         long price = GachaEngine.chestPrice(GpState.config(), chestNum);
+        String keyNote = switch (chestNum) {
+            case "2" -> "§7Key nghiêng về §aTrung Bình";
+            case "3" -> "§7Key dễ ra §dThượng Cổ nhất";
+            default -> "§7Key bậc §7Thường";
+        };
         container.setItem(slot, GpItems.button(item, title,
                 "§7Giá: §e" + price + " Point",
-                "§7Tỷ lệ Key: §f" + keyPercent(chestNum) + "%",
-                "§aClick để mua + quay"));
+                "§7Key Pet: §f" + pct(chestNum, 0) + " §7· Thẻ Point: §f" + pct(chestNum, 1),
+                keyNote,
+                "§aClick để mua + mở rương!"));
         actions.put(slot, (p, button, type) -> {
             if (type == ClickType.PICKUP) {
-                buyAndSpin(p, chestNum);
+                buyAndOpen(p, chestNum);
             }
         });
     }
 
-    private static String keyPercent(String chestNum) {
-        int[] w = GachaEngine.weightsFor(GpState.config(), chestNum);
-        int total = w[0] + w[1] + w[2] + w[3];
-        return total <= 0 ? "0" : String.format("%.0f", 100.0 * w[0] / total);
-    }
+    // ================= Mua + mở rương 3D =================
 
-    // ================= Mua + quay =================
-
-    public static void buyAndSpin(ServerPlayer player, String chestNum) {
-        if (SPINNING.containsKey(player.getUUID())) {
-            player.sendSystemMessage(Component.literal("§cĐang quay, chờ xong nhé!"));
+    public static void buyAndOpen(ServerPlayer player, String chestNum) {
+        if (GpChestAnimation.isPlaying(player.getUUID())) {
+            player.sendSystemMessage(Component.literal("§cĐang mở rương, chờ xong nhé!"));
             return;
         }
         GpConfig cfg = GpState.config();
@@ -117,10 +124,11 @@ public final class GachaChestGui {
                 return;
             }
             player.sendSystemMessage(Component.literal(
-                    "§aĐã trừ §e" + price + " Point §a- đang quay..."));
+                    "§aĐã trừ §e" + price + " Point §a- rương đang bay tới..."));
             GachaEngine.Roll roll = preRoll(cfg, chestNum);
-            SPINNING.put(player.getUUID(), true);
-            spinAnimation(player, roll, 0);
+            // Đóng GUI để xem animation 3D
+            player.closeContainer();
+            GpChestAnimation.play(player, resultIcon(roll), () -> deliverReward(player, roll));
         });
     }
 
@@ -134,104 +142,68 @@ public final class GachaChestGui {
         };
     }
 
-    /** Nòng quay CS:GO: marker chạy ngang nhanh dần chậm dần rồi dừng, sau đó trả thưởng. */
-    private static void spinAnimation(ServerPlayer player, GachaEngine.Roll roll, int step) {
-        var sched = RankQuestAPI.scheduler();
-        if (sched == null) {
-            SPINNING.remove(player.getUUID());
-            deliverReward(player, roll);
-            return;
-        }
-        // Nhận container đang mở của player để vẽ nòng
-        SimpleContainer strip = spinStripOf(player);
-        if (strip != null) {
-            int markerSlot = 18 + (step % 9);
-            for (int i = 18; i <= 26; i++) {
-                strip.setItem(i, GpItems.pane());
-            }
-            strip.setItem(markerSlot, GpItems.button(Items.GOLD_NUGGET,
-                    "§e★ " + step + " §7..."));
-        }
-        if (step >= 24) {
-            SPINNING.remove(player.getUUID());
-            if (strip != null) {
-                strip.setItem(22, resultIcon(roll));
-            }
-            player.sendSystemMessage(Component.literal(resultMessage(roll)));
-            deliverReward(player, roll);
-            return;
-        }
-        // Chậm dần: delay tăng dần 2 -> 6 ticks
-        int delay = step < 12 ? 2 : (step < 20 ? 4 : 6);
-        sched.laterTicks(delay, () -> spinAnimation(player, roll, step + 1));
-    }
-
-    private static SimpleContainer spinStripOf(ServerPlayer player) {
-        if (player.containerMenu instanceof CoreMenu menu
-                && menu.container() instanceof SimpleContainer simple
-                && simple.getContainerSize() == 54) {
-            return simple;
-        }
-        return null;
-    }
-
     private static ItemStack resultIcon(GachaEngine.Roll roll) {
         return switch (roll.type()) {
-            case KEY_PET -> GpItems.button(Items.NETHER_STAR,
-                    "§e🔑 Key Pet " + roll.rarity().displayName());
-            case POINT_CARD -> GpItems.button(Items.SUNFLOWER,
-                    "§b💎 Thẻ Point §f" + roll.points());
-            case ORE -> GpItems.button(Items.RAW_IRON, "§f⛏ Quặng x" + roll.oreCount());
-            default -> GpItems.button(Items.BARRIER, "§cRỗng!");
+            case KEY_PET -> GpItems.petKey(roll.rarity());
+            case POINT_CARD -> GpItems.pointCard(roll.points());
+            case ORE -> oreIcon(roll.oreItem(), roll.oreCount());
+            default -> new ItemStack(Items.BARRIER);
         };
+    }
+
+    private static ItemStack oreIcon(String oreId, int count) {
+        try {
+            var id = net.minecraft.resources.Identifier.parse(oreId);
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
+            ItemStack stack = new ItemStack(item, Math.max(1, Math.min(64, count)));
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    Component.literal("§f⛏ x" + count).withStyle(s -> s.withItalic(false)));
+            return stack;
+        } catch (Exception e) {
+            return new ItemStack(Items.RAW_IRON, Math.max(1, Math.min(64, count)));
+        }
     }
 
     private static String resultMessage(GachaEngine.Roll roll) {
         return switch (roll.type()) {
-            case KEY_PET -> "§e🔑 Trúng Key Pet " + roll.rarity().displayName() + "§e!";
-            case POINT_CARD -> "§b💎 Trúng Thẻ Point §f" + roll.points() + " Point§b!";
+            case KEY_PET -> "§e🔑 Trúng Key Pet " + roll.rarity().displayName() + "§e! Chuột phải để quay pet.";
+            case POINT_CARD -> "§b💎 Trúng Thẻ Point §f" + roll.points() + " Point§b! Chuột phải để nhận.";
             case ORE -> "§f⛏ Trúng " + roll.oreCount() + "x quặng!";
             default -> "§7Lần này hụt rồi... thử lại nhé!";
         };
     }
 
-    // ================= Trả thưởng =================
+    // ================= Trao thưởng =================
 
     private static void deliverReward(ServerPlayer player, GachaEngine.Roll roll) {
+        player.sendSystemMessage(Component.literal(resultMessage(roll)));
         switch (roll.type()) {
-            case KEY_PET -> giveKey(player, roll.rarity());
-            case POINT_CARD -> givePointCard(player, roll.points());
-            case ORE -> giveOre(player, roll.oreItem(), roll.oreCount());
+            case KEY_PET -> {
+                ItemStack key = GpItems.petKey(roll.rarity());
+                if (!player.getInventory().add(key)) {
+                    player.drop(key, false);
+                }
+            }
+            case POINT_CARD -> {
+                ItemStack card = GpItems.pointCard(roll.points());
+                if (!player.getInventory().add(card)) {
+                    player.drop(card, false);
+                }
+            }
+            case ORE -> {
+                try {
+                    var id = net.minecraft.resources.Identifier.parse(roll.oreItem());
+                    var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
+                    ItemStack stack = new ItemStack(item, roll.oreCount());
+                    if (!player.getInventory().add(stack)) {
+                        player.drop(stack, false);
+                    }
+                } catch (Exception e) {
+                    player.sendSystemMessage(Component.literal("§7(Quặng lỗi id: " + roll.oreItem() + ")"));
+                }
+            }
             case EMPTY -> {
             }
-        }
-    }
-
-    private static void giveKey(ServerPlayer player, GpPetRarity rarity) {
-        ItemStack key = GpItems.petKey(rarity);
-        if (!player.getInventory().add(key)) {
-            player.drop(key, false);
-            player.sendSystemMessage(Component.literal("§eTúi đầy - Key rơi xuống đất!"));
-        }
-    }
-
-    private static void givePointCard(ServerPlayer player, long points) {
-        ItemStack card = GpItems.pointCard(points);
-        if (!player.getInventory().add(card)) {
-            player.drop(card, false);
-        }
-    }
-
-    private static void giveOre(ServerPlayer player, String oreId, int count) {
-        try {
-            var id = net.minecraft.resources.Identifier.parse(oreId);
-            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
-            ItemStack stack = new ItemStack(item, count);
-            if (!player.getInventory().add(stack)) {
-                player.drop(stack, false);
-            }
-        } catch (Exception e) {
-            player.sendSystemMessage(Component.literal("§7(Quặng lỗi id: " + oreId + ")"));
         }
     }
 }
