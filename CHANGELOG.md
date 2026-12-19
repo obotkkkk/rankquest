@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.12.6
+
+Sửa 2 bug cưỡi pet (theo phản hồi):
+- **Pet chạy vòng liên tục không cưỡi được:** target "sau lưng" tính theo yaw camera —
+  xoay camera là target đổi, pet chạy theo mãi. Giờ chỉ tính chủ **di chuyển thật** (đứng
+  yên/xoay camera không tính); chủ đứng yên + pet đã gần điểm sau lưng (≤2.2 block) thì
+  pet **đứng nghỉ** -> dễ click cưỡi.
+- **Cưỡi lên rồi bị xường ngay:** `UseEntityCallback` bắn cho CẢ 2 tay — tay chính cưỡi
+  lên, tay phụ thấy đã có passenger nên xường ngay. Giờ chỉ xử lý **main hand**; đang
+  cưỡi thì click không làm gì (xường bằng Shift như vanilla).
+
 ## 1.12.5
 
 - **Trao thưởng ĐÚNG LÚC (sửa "chưa quay xong đã phát quà"):** thưởng chỉ trao SAU khi

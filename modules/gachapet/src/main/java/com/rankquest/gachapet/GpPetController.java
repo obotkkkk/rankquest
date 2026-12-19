@@ -68,6 +68,9 @@ public final class GpPetController {
         final WeakReference<ServerLevel> level;
         /** Vận tốc dọc mô phỏng (đi bộ tự nhiên có trọng lực). */
         double vy;
+        /** Vị trí chủ lần trước - để biết chủ có DI CHUYỂN không (xoay camera không tính). */
+        double lastOwnerX = Double.NaN;
+        double lastOwnerZ = Double.NaN;
 
         PetRef(Entity entity, ServerLevel level) {
             this.entity = new WeakReference<>(entity);
@@ -247,11 +250,18 @@ public final class GpPetController {
     }
 
     /**
-     * Chuột phải lên pet (chỉ chủ) để CƯỡI / XUỐNG.
+     * Chuột phải lên pet (chỉ chủ, CHỈ TAY CHÍNH) để CƯỠI.
+     * Sửa bug "cưỡi lên rồi bị xường ngay": UseEntityCallback bắn cho CẢ 2 tay - tay 1
+     * cưỡi lên, tay 2 thấy hasPassenger -> xường ngay. Giờ: chỉ main hand mount;
+     * đang cưỡi thì click KHÔNG làm gì (xường bằng Shift như vanilla).
      *
      * @return true = đã xử lý (consume event)
      */
-    public static boolean handleRideClick(ServerPlayer player, Entity entity) {
+    public static boolean handleRideClick(ServerPlayer player, Entity entity,
+                                          net.minecraft.world.InteractionHand hand) {
+        if (hand != net.minecraft.world.InteractionHand.MAIN_HAND) {
+            return false; // bỏ qua offhand - nguyên nhân cưỡi rồi xường ngay
+        }
         if (player == null || entity == null
                 || !GpState.config().petRideEnabled
                 || !entity.getTags().contains(TAG_PET_ID)) {
@@ -262,10 +272,7 @@ public final class GpPetController {
             return false; // không phải pet của mình -> không ăn click
         }
         if (entity.hasPassenger(player)) {
-            player.stopRiding();
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "§7🐾 Đã xuống pet."));
-            return true;
+            return true; // đang cưỡi: click không làm gì (xường bằng Shift)
         }
         if (player.isPassenger()) {
             return false; // đang cưỡi thứ khác
@@ -388,12 +395,21 @@ public final class GpPetController {
      * không "dịch chuyển" theo vị trí. Nếu bị chặn thì tự nhảy qua block 1 cao.
      */
     private static void walkFollow(ServerPlayer owner, Entity pet, PetRef ref) {
+        Vec3 ownerPos = owner.position();
+        // Chủ có DI CHUYỂN thật không? (xoay camera/đứng yên KHÔNG tính - sửa bug pet
+        // chạy vòng lặp mãi không đứng yên để chủ click cưỡi)
+        boolean ownerMoved = Double.isNaN(ref.lastOwnerX)
+                || (ownerPos.x - ref.lastOwnerX) * (ownerPos.x - ref.lastOwnerX)
+                        + (ownerPos.z - ref.lastOwnerZ) * (ownerPos.z - ref.lastOwnerZ) > 0.0025;
+        ref.lastOwnerX = ownerPos.x;
+        ref.lastOwnerZ = ownerPos.z;
+
         Vec3 target = behindPoint(owner);
         Vec3 petPos = pet.position();
         double dx = target.x - petPos.x;
         double dz = target.z - petPos.z;
         double distSq = dx * dx + dz * dz;
-        if (petPos.distanceTo(owner.position()) > TELEPORT_DISTANCE) {
+        if (petPos.distanceTo(ownerPos) > TELEPORT_DISTANCE) {
             // Quá xa: teleport về sau lưng chủ (vẫn giữ hành vi cũ)
             pet.snapTo(target.x, owner.getY() + 0.8, target.z, owner.getYRot(), 0.0f);
             ref.vy = 0;
@@ -401,6 +417,13 @@ public final class GpPetController {
                 ownerLevel.sendParticles(ParticleTypes.PORTAL,
                         petPos.x, petPos.y + 1.0, petPos.z, 12, 0.3, 0.5, 0.3, 0.05);
             }
+            return;
+        }
+        // Chủ đứng yên + pet đã gần điểm sau lưng -> ĐỨNG NGHỈ (dễ click cưỡi,
+        // không chạy vòng theo camera)
+        if (!ownerMoved && distSq < 2.2 * 2.2) {
+            moveNaturally(pet, ref, 0, 0, 0, 0); // chỉ trọng lực, đứng yên
+            pet.setYRot(lerpAngle(pet.getYRot(), owner.getYRot(), 0.25f));
             return;
         }
         double speed = 0.0;

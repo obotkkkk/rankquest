@@ -41,7 +41,7 @@ public final class GachaPet implements ModInitializer {
                             || !(entity instanceof net.minecraft.world.entity.Mob)) {
                         return net.minecraft.world.InteractionResult.PASS;
                     }
-                    return GpPetController.handleRideClick(sp, entity)
+                    return GpPetController.handleRideClick(sp, entity, hand)
                             ? net.minecraft.world.InteractionResult.SUCCESS
                             : net.minecraft.world.InteractionResult.PASS;
                 });
