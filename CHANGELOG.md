@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.12.3
+
+- **Pet di chuyển MƯỢT + BAY LƯỢN (theo yêu cầu):** bỏ kiểu nhảy 0.35 block mỗi 0.5s
+  ("dứt dứt") — giờ pet di chuyển **mỗi tick** với tốc độ tỉ lệ khoảng cách (gần thì chậm
+  êm, xa thì tăng tốc tối đa ~9 block/s), bay lơ lửng sau vai chủ (cao ~1.1 block + nhấp
+  nhô sin nhẹ như đang bay), xoay theo chủ bằng lerp góc (không giật khi quay người).
+  Bảo trì nặng (buff/sparkle/sweep/dimension) vẫn chu kỳ 10 ticks — không tăng chi phí
+  DB/tick xử lý nặng.
+- **Thu nhỏ pet = nửa người chơi:** attribute vanilla `SCALE` — mặc định **0.9 block**
+  (≈ nửa player 1.8), tính theo chiều cao từng loại mob (rồng to thu về cùng kích thước
+  with sói nhỏ). Config `petScaleHeight` (0 = tắt). Hitbox thay đổi chuẩn vanilla
+  (refreshDimensions) nên không lọt tường.
+- (Kèm theo từ bản chưa release trước đó) **Pet tuỳ chỉnh bằng file JSON**:
+  `config/rankquest/pets.json` + `config/rankquest/pets/*.json`.
+
+**Kiểm chứng:** build xanh, 471 test pass; `Attributes.SCALE` xác nhận tồn tại trong
+1.21.11 mappings; di chuyển per-tick không đụng DB.
+
 ## 1.12.2
 
 Bản vá khẩn theo log server thật (crash + pet kẹt cổng nether + pet JSON).

@@ -64,6 +64,7 @@
   "sparkleUncommonCount": 5,
   "sparkleRareCount": 9,
   "sparklePeriodTicks": 30,
+  "petScaleHeight": 0.9,
   "equipmentByRarity": {
     "COMMON": {},
     "UNCOMMON": {

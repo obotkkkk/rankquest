@@ -51,6 +51,8 @@ public final class GpPetController {
     private static final Map<UUID, UUID> ENTITY_OWNER = new HashMap<>();
     /** Khoảng cách teleport (blocks). */
     private static final double TELEPORT_DISTANCE_SQ = 48.0 * 48.0;
+    /** Khoảng cách teleport (blocks, khong binh phuong - dung voi length()). */
+    private static final double TELEPORT_DISTANCE = 48.0;
     /** Khoảng cách giữ thân (blocks) khi bay theo. */
     private static final double FOLLOW_DISTANCE = 2.5;
     /** Chu kỳ cập nhật vị trí (ticks) - 10 tick = 0.5s, đủ mượt cho di chuyển chậm. */
@@ -110,6 +112,8 @@ public final class GpPetController {
             mob.setInvulnerable(true);      // bất tử
             mob.setPersistenceRequired();   // không despawn
             mob.setSilent(true);
+            // Thu nhỏ pet về đúng chiều cao config (mặc định 0.9 block ≈ nửa player 1.8)
+            applyScale(mob);
             mob.addTag(TAG_PET_ID);
             mob.addTag(TAG_PET_OWNER + player.getUUID());
             // Dọn pet CŨ cùng chủ trong vùng gần (entity pet là mob vanilla được lưu world -
@@ -205,11 +209,33 @@ public final class GpPetController {
     private record PendingSpawn(ServerPlayer owner, GpPetRegistry.PetDef def) {
     }
 
-    /** Tick: bay theo chủ + teleport khi quá xa. Chạy mỗi TICK_PERIOD ticks. */
+    /**
+     * Tick chính: bảo trì nặng (offline/tháo/dimension/buff/sparkle/sweep) mỗi
+     * TICK_PERIOD ticks, còn DI CHUYỂN chạy MỖI TICK để mượt (không dứt dứt).
+     */
     public static void tick(MinecraftServer server) {
-        if (server.getTickCount() % TICK_PERIOD != 0) {
-            return;
+        long tickCount = server.getTickCount();
+        if (tickCount % TICK_PERIOD == 0) {
+            maintenance(server);
         }
+        // Di chuyển mượt mỗi tick - chi phí thấp (toán vector + setPos cho từng pet)
+        if (!ACTIVE.isEmpty()) {
+            for (Map.Entry<UUID, PetRef> entry : ACTIVE.entrySet()) {
+                ServerPlayer owner = server.getPlayerList().getPlayer(entry.getKey());
+                if (owner == null) {
+                    continue; // offline - bảo trì sẽ dọn
+                }
+                Entity pet = entry.getValue().get();
+                if (pet == null || pet.level() != owner.level()) {
+                    continue; // mất/đổi dimension - bảo trì sẽ sinh lại
+                }
+                followSmooth(owner, pet, tickCount);
+            }
+        }
+    }
+
+    /** Bảo trì định kỳ mỗi 10 ticks (mọi việc trừ di chuyển mượt). */
+    private static void maintenance(MinecraftServer server) {
         // Dọn pet BỊ KẸT/STRAY (kẹt ở cổng nether, sót sau crash, nhân bản qua cổng)
         // định kỳ 60s - chỉ quét level đang có người chơi (rẻ).
         if (server.getTickCount() % 1200 == 0) {
@@ -268,7 +294,6 @@ public final class GpPetController {
             if (entity instanceof Mob mob) {
                 mob.setPortalCooldown(20);
             }
-            follow(owner, entity);
         }
         // Sinh pet SAU khi vòng lặp kết thúc - không còn mutation trong iteration
         for (PendingSpawn pending : deferredSpawns) {
@@ -313,28 +338,60 @@ public final class GpPetController {
         }
     }
 
-    private static void follow(ServerPlayer owner, Entity pet) {
-        Vec3 target = owner.position();
+    /**
+     * Di chuyển MƯỢT mỗi tick: bay lượn về điểm lơ lửng sau vai chủ (độ cao nhấp nhô
+     * sin nhẹ như đang bay), tốc độ tỉ lệ khoảng cách (gần thì chậm lại êm, xa thì
+     * tăng tốc) - hết cảnh "dứt dứt" vì tick 10 lần/s nhảy 0.35 block.
+     */
+    private static void followSmooth(ServerPlayer owner, Entity pet, long tickCount) {
+        Vec3 target = hoverTarget(owner, tickCount);
         Vec3 petPos = pet.position();
-        double distSq = petPos.distanceToSqr(target);
-        if (distSq > TELEPORT_DISTANCE_SQ) {
-            // Quá xa: teleport về sau lưng chủ
-            pet.snapTo(target.x - offsetBehind(owner), target.y + 0.5, target.z,
-                    owner.getYRot(), 0.0f);
+        Vec3 offset = target.subtract(petPos);
+        double dist = offset.length();
+        if (dist > TELEPORT_DISTANCE) {
+            // Quá xa: teleport về sau lưng chủ (vẫn giữ hành vi cũ)
+            Vec3 behind = behindPoint(owner);
+            pet.snapTo(behind.x, owner.getY() + 0.8, behind.z, owner.getYRot(), 0.0f);
             if (owner.level() instanceof ServerLevel ownerLevel) {
                 ownerLevel.sendParticles(ParticleTypes.PORTAL,
                         petPos.x, petPos.y + 1.0, petPos.z, 12, 0.3, 0.5, 0.3, 0.05);
             }
             return;
         }
-        // Bay lượn tới điểm sau lưng chủ (NoAI nên tự set vị trí)
-        if (distSq > FOLLOW_DISTANCE * FOLLOW_DISTANCE) {
-            Vec3 dir = target.subtract(petPos).normalize().scale(0.35);
-            pet.setPos(petPos.add(dir));
-            pet.setYRot(owner.getYRot());
-        } else {
-            pet.setYRot(owner.getYRot());
+        if (dist > 0.06) {
+            // Tốc độ theo khoảng cách: 0.06..0.45 block/tick (max ~9 block/s khi xa)
+            double speed = Math.min(0.45, Math.max(0.06, dist * 0.18));
+            pet.setPos(petPos.add(offset.scale(speed / dist)));
         }
+        // Xoay êm về hướng chủ (lerp góc - không giật khi quay người)
+        pet.setYRot(lerpAngle(pet.getYRot(), owner.getYRot(), 0.25f));
+    }
+
+    /** Điểm bay: sau vai chủ, cao hơn chân ~1.1 block + nhấp nhô sin (cảm giác đang bay). */
+    private static Vec3 hoverTarget(ServerPlayer owner, long tickCount) {
+        Vec3 behind = behindPoint(owner);
+        double bob = Math.sin(tickCount * 0.12) * 0.18;
+        return new Vec3(behind.x, owner.getY() + 1.1 + bob, behind.z);
+    }
+
+    /** Điểm sau lưng chủ (tính đúng theo yaw: yaw 0 = hướng +Z). */
+    private static Vec3 behindPoint(ServerPlayer owner) {
+        double yawRad = Math.toRadians(owner.getYRot());
+        double fx = -Math.sin(yawRad);
+        double fz = Math.cos(yawRad);
+        return owner.position().subtract(fx * FOLLOW_DISTANCE, 0, fz * FOLLOW_DISTANCE);
+    }
+
+    /** Nội suy góc an toàn (không nhảy qua biên 360°). */
+    private static float lerpAngle(float current, float target, float factor) {
+        float delta = target - current;
+        while (delta > 180.0f) {
+            delta -= 360.0f;
+        }
+        while (delta < -180.0f) {
+            delta += 360.0f;
+        }
+        return current + delta * factor;
     }
 
     /**
@@ -405,8 +462,28 @@ public final class GpPetController {
         }
     }
 
-    private static double offsetBehind(ServerPlayer owner) {
-        return Math.cos(Math.toRadians(owner.getYRot())) * FOLLOW_DISTANCE;
+    /**
+     * Thu nhỏ pet qua attribute SCALE của vanilla (1.20.5+): tính scale theo chiều cao
+     * cơ bản của mob để đạt đúng chiều cao config (vd 0.9 = nửa player). Hitbox thay
+     * đổi theo scale một cách chuẩn của vanilla (refreshDimensions) - không lọt tường.
+     */
+    private static void applyScale(Mob mob) {
+        double targetHeight = GpState.config().petScaleHeight;
+        if (targetHeight <= 0) {
+            return; // tắt thu nhỏ
+        }
+        try {
+            var scaleAttr = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+            if (scaleAttr == null) {
+                return; // mob không hỗ trợ attribute scale -> bỏ qua an toàn
+            }
+            float baseHeight = Math.max(0.1f, mob.getType().getHeight());
+            float scale = (float) Math.max(0.05, Math.min(2.0, targetHeight / baseHeight));
+            scaleAttr.setBaseValue(scale);
+            mob.refreshDimensions();
+        } catch (Exception e) {
+            LOGGER.debug("[GachaPet] khong thu nho duoc pet {}: {}", mob.getType(), e.toString());
+        }
     }
 
     /** EntityType từ string "minecraft:wolf" - fallback CHICKEN nếu sai tên. */

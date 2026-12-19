@@ -129,6 +129,9 @@ public final class GpConfig {
     /** Chu kỳ lấp lánh (ticks). */
     public int sparklePeriodTicks = 30;
 
+    /** Chiều cao pet sau thu nhỏ (block) - 0.9 ≈ nửa người chơi 1.8. 0 = tắt thu nhỏ. */
+    public double petScaleHeight = 0.9;
+
     // ===== v2: Trang bị pet (hiển thị trên mô hình) =====
     /** Bộ trang bị mặc định theo cấp: head/chest/legs/feet/mainhand/offhand. */
     public Map<String, Map<String, String>> equipmentByRarity = new LinkedHashMap<>();
@@ -193,6 +196,8 @@ public final class GpConfig {
         sparkleUncommonCount = Math.max(0, sparkleUncommonCount);
         sparkleRareCount = Math.max(0, sparkleRareCount);
         sparklePeriodTicks = Math.max(10, sparklePeriodTicks);
+        petScaleHeight = (Double.isNaN(petScaleHeight) || Double.isInfinite(petScaleHeight)
+                || petScaleHeight < 0) ? 0 : Math.min(3.0, petScaleHeight);
         if (equipmentByRarity == null) equipmentByRarity = new LinkedHashMap<>();
         if (petEquipment == null) petEquipment = new LinkedHashMap<>();
         if (equipmentByRarity.isEmpty()) {
