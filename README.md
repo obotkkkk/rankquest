@@ -20,6 +20,7 @@ Release and downloadable JAR:
 | `rankquest-taixiu` | Point-based Tài Xỉu game with a stable countdown bar, hidden-by-default seed, and optional webhooks | [Tài Xỉu 1.4.0](https://github.com/obotkkkk/rankquest/releases/tag/rankquest-taixiu-v1.4.0) |
 | `rankquest-veso` | Daily scratch-off lottery (`/veso`): 7 hidden items vs 7 daily targets, up to 2,000,000 Point | Source build |
 | `rankquest-gachapet` | CS:GO-style gacha chest + pet entity system (60 pets × 3 tiers), `/pet` inventory, tax-reducing buff via Pet modifier API | v1.11.0 (unchanged) |
+| `rankquest-auctionhouse` | Auction House 6×9 GUI (`/ah`): sell BIN, atomic purchases via EconomyCoreApi, pending-item storage, history, soulbound blacklist | v1.11.0 (unchanged) |
 
 Download the JAR and README asset from each release. Put the core JAR and the
 selected module JARs in the server's `mods/` directory. Feature modules require

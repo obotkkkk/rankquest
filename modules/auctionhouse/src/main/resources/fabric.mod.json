@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-auctionhouse",
+  "version": "${version}",
+  "name": "RankQuest Auction House",
+  "description": "Auction House 6x9 GUI: đăng bán BIN, mua an toàn qua EconomyCoreApi, thuế routing, kho chờ nhận, lịch sử, blacklist item soulbound. Chuyển đổi từ Auction-House plugin (ElaineQheart, GPL-3.0).",
+  "authors": ["Jok"],
+  "license": "GPL-3.0-only",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.rankquest.auctionhouse.AuctionHouseMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=3.0.0"
+  }
+}

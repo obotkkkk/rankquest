@@ -1,0 +1,18 @@
+base {
+    archivesName = 'rankquest-auctionhouse'
+}
+
+dependencies {
+    implementation project(':rankquest-core')
+}
+
+// Loom dua classes named (mojmap) vao compileClasspath nhung testRuntimeClasspath
+// van lay jar da remap sang intermediary. Thay jar project bang named output khi chay test.
+configurations.testRuntimeClasspath {
+    exclude group: 'com.rankquest'
+}
+
+dependencies {
+    testRuntimeOnly rootProject.project(':rankquest-core').sourceSets.main.output
+    testRuntimeOnly "org.xerial:sqlite-jdbc:3.54.1.0"
+}

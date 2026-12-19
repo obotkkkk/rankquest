@@ -18,12 +18,13 @@ project(':core').name = 'rankquest-core'
 // Cac module tinh nang nam trong modules/ va chi duoc include neu co mat.
 // ---------------------------------------------------------------------------
 def optionalModules = [
-        'quest'     : 'rankquest-quest',
-        'rank'      : 'rankquest-rank',
-        'shop'      : 'rankquest-shop',
-        'economyshop': 'rankquest-economyshop',
-        'gachapet'  : 'rankquest-gachapet',
-        'top'       : 'rankquest-top',
+        'quest'       : 'rankquest-quest',
+        'rank'        : 'rankquest-rank',
+        'shop'        : 'rankquest-shop',
+        'economyshop' : 'rankquest-economyshop',
+        'gachapet'    : 'rankquest-gachapet',
+        'auctionhouse': 'rankquest-auctionhouse',
+        'top'         : 'rankquest-top',
         'truyna'    : 'rankquest-truyna',
         'taixiu'    : 'rankquest-taixiu',
         'thachdau'  : 'rankquest-thachdau',

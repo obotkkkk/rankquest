@@ -1,0 +1,18 @@
+{
+  "enabled": true,
+  "currency": "POINT",
+  "max_listings_default": 10,
+  "max_listings_op": 20,
+  "default_expiration_hours": 48,
+  "min_price": 100,
+  "max_price": 100000000,
+  "listing_fee": 0,
+  "listing_fee_percent": 0.0,
+  "transaction_tax_category": "auction_fee",
+  "allow_self_purchase": false,
+  "offline_payout": true,
+  "pending_item_storage": true,
+  "pending_payment_timeout_seconds": 90,
+  "announce_new_listing": true,
+  "page_size": 28
+}

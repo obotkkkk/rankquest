@@ -1,0 +1,8 @@
+{
+  "blocked_item_ids": [],
+  "blocked_components": ["gp:item_type"],
+  "blocked_name_keywords": [],
+  "notes": "blocked_components: mọi item mang custom data component với key này bị cấm bán (Pet Key soulbound, Point Card...). Đổi tên/lore KHÔNG bỏ được component nên không thể lách.",
+  "blocked_uuid_locked": true,
+  "block_admin_items": true
+}
