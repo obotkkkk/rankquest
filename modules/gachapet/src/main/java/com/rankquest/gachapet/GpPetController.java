@@ -55,13 +55,19 @@ public final class GpPetController {
     private static final double TELEPORT_DISTANCE = 48.0;
     /** Khoảng cách giữ thân (blocks) khi bay theo. */
     private static final double FOLLOW_DISTANCE = 2.5;
-    /** Chu kỳ cập nhật vị trí (ticks) - 10 tick = 0.5s, đủ mượt cho di chuyển chậm. */
+    /** Chu kỳ cập nhật vị trí (ticks) - 10 tick = 0.5s cho bảo trì; di chuyển chạy mỗi tick. */
     private static final int TICK_PERIOD = 10;
+    /** Trọng lực mô phỏng mỗi tick (khoảng bằng vanilla ~0.08). */
+    private static final double GRAVITY = 0.08;
+    /** Trần tốc độ rơi (blocks/tick). */
+    private static final double MAX_FALL = 1.0;
 
-    /** Trạng thái pet của 1 người chơi: entity reference + level (tránh scan mọi world). */
+    /** Trạng thái pet của 1 người chơi: entity reference + level + vận tốc rơi hiện tại. */
     private static final class PetRef {
         final WeakReference<Entity> entity;
         final WeakReference<ServerLevel> level;
+        /** Vận tốc dọc mô phỏng (đi bộ tự nhiên có trọng lực). */
+        double vy;
 
         PetRef(Entity entity, ServerLevel level) {
             this.entity = new WeakReference<>(entity);
@@ -218,7 +224,7 @@ public final class GpPetController {
         if (tickCount % TICK_PERIOD == 0) {
             maintenance(server);
         }
-        // Di chuyển mượt mỗi tick - chi phí thấp (toán vector + setPos cho từng pet)
+        // Di chuyển tự nhiên mỗi tick - đi bộ (trọng lực + va chạm) hoặc bị cưỡi
         if (!ACTIVE.isEmpty()) {
             for (Map.Entry<UUID, PetRef> entry : ACTIVE.entrySet()) {
                 ServerPlayer owner = server.getPlayerList().getPlayer(entry.getKey());
@@ -229,9 +235,48 @@ public final class GpPetController {
                 if (pet == null || pet.level() != owner.level()) {
                     continue; // mất/đổi dimension - bảo trì sẽ sinh lại
                 }
-                followSmooth(owner, pet, tickCount);
+                PetRef ref = entry.getValue();
+                if (pet.hasPassenger(owner)) {
+                    // Đang bị cưỡi -> pet di chuyển theo điều khiển của chủ
+                    rideControl(owner, pet, ref);
+                } else {
+                    walkFollow(owner, pet, ref);
+                }
             }
         }
+    }
+
+    /**
+     * Chuột phải lên pet (chỉ chủ) để CƯỡI / XUỐNG.
+     *
+     * @return true = đã xử lý (consume event)
+     */
+    public static boolean handleRideClick(ServerPlayer player, Entity entity) {
+        if (player == null || entity == null
+                || !GpState.config().petRideEnabled
+                || !entity.getTags().contains(TAG_PET_ID)) {
+            return false;
+        }
+        UUID owner = ENTITY_OWNER.get(entity.getUUID());
+        if (owner == null || !owner.equals(player.getUUID())) {
+            return false; // không phải pet của mình -> không ăn click
+        }
+        if (entity.hasPassenger(player)) {
+            player.stopRiding();
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "§7🐾 Đã xuống pet."));
+            return true;
+        }
+        if (player.isPassenger()) {
+            return false; // đang cưỡi thứ khác
+        }
+        boolean ok = player.startRiding(entity, true, false);
+        if (ok) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "§a🐾 Đã cưỡi " + entity.getName().getString()
+                            + "§a! Di chuyển bằng WASD, §eSpace §ađể nhảy, §eShift §ađể xuống."));
+        }
+        return true;
     }
 
     /** Bảo trì định kỳ mỗi 10 ticks (mọi việc trừ di chuyển mượt). */
@@ -339,40 +384,120 @@ public final class GpPetController {
     }
 
     /**
-     * Di chuyển MƯỢT mỗi tick: bay lượn về điểm lơ lửng sau vai chủ (độ cao nhấp nhô
-     * sin nhẹ như đang bay), tốc độ tỉ lệ khoảng cách (gần thì chậm lại êm, xa thì
-     * tăng tốc) - hết cảnh "dứt dứt" vì tick 10 lần/s nhảy 0.35 block.
+     * Đi theo chủ TỰ NHIÊN: đi bộ có trọng lực + va chạm (Entity.move) như mob thường,
+     * không "dịch chuyển" theo vị trí. Nếu bị chặn thì tự nhảy qua block 1 cao.
      */
-    private static void followSmooth(ServerPlayer owner, Entity pet, long tickCount) {
-        Vec3 target = hoverTarget(owner, tickCount);
+    private static void walkFollow(ServerPlayer owner, Entity pet, PetRef ref) {
+        Vec3 target = behindPoint(owner);
         Vec3 petPos = pet.position();
-        Vec3 offset = target.subtract(petPos);
-        double dist = offset.length();
-        if (dist > TELEPORT_DISTANCE) {
+        double dx = target.x - petPos.x;
+        double dz = target.z - petPos.z;
+        double distSq = dx * dx + dz * dz;
+        if (petPos.distanceTo(owner.position()) > TELEPORT_DISTANCE) {
             // Quá xa: teleport về sau lưng chủ (vẫn giữ hành vi cũ)
-            Vec3 behind = behindPoint(owner);
-            pet.snapTo(behind.x, owner.getY() + 0.8, behind.z, owner.getYRot(), 0.0f);
+            pet.snapTo(target.x, owner.getY() + 0.8, target.z, owner.getYRot(), 0.0f);
+            ref.vy = 0;
             if (owner.level() instanceof ServerLevel ownerLevel) {
                 ownerLevel.sendParticles(ParticleTypes.PORTAL,
                         petPos.x, petPos.y + 1.0, petPos.z, 12, 0.3, 0.5, 0.3, 0.05);
             }
             return;
         }
-        if (dist > 0.06) {
-            // Tốc độ theo khoảng cách: 0.06..0.45 block/tick (max ~9 block/s khi xa)
-            double speed = Math.min(0.45, Math.max(0.06, dist * 0.18));
-            pet.setPos(petPos.add(offset.scale(speed / dist)));
+        double speed = 0.0;
+        if (distSq > 1.2 * 1.2) {
+            // Tốc độ theo khoảng cách ngang: 0.1 -> 0.45 block/tick (~9 block/s)
+            double dist = Math.sqrt(distSq);
+            speed = Math.min(0.45, Math.max(0.1, dist * 0.18));
         }
-        // Xoay êm về hướng chủ (lerp góc - không giật khi quay người)
+        moveNaturally(pet, ref, dx, dz, speed, 0.0);
         pet.setYRot(lerpAngle(pet.getYRot(), owner.getYRot(), 0.25f));
     }
 
-    /** Điểm bay: sau vai chủ, cao hơn chân ~1.1 block + nhấp nhô sin (cảm giác đang bay). */
-    private static Vec3 hoverTarget(ServerPlayer owner, long tickCount) {
-        Vec3 behind = behindPoint(owner);
-        double bob = Math.sin(tickCount * 0.12) * 0.18;
-        return new Vec3(behind.x, owner.getY() + 1.1 + bob, behind.z);
+    /**
+     * Di chuyển vật lý tự nhiên: trọng lực + va chạm + tự nhảy khi bị block chặn.
+     * Dùng Entity.move (MoverType.SELF) nên pet KHÔNG xuyên tường, rơi đúng vật lý,
+     * client tự animate chân theo delta vị trí - nhìn như mob đi bộ bình thường.
+     */
+    private static void moveNaturally(Entity pet, PetRef ref,
+                                      double dx, double dz, double speed, double jumpBoost) {
+        double vx = 0;
+        double vz = 0;
+        if (speed > 0 && (dx != 0 || dz != 0)) {
+            double len = Math.sqrt(dx * dx + dz * dz);
+            vx = dx / len * speed;
+            vz = dz / len * speed;
+        }
+        boolean onGround = pet.onGround();
+        double vy;
+        if (jumpBoost > 0 && onGround) {
+            vy = jumpBoost; // nhảy (cưỡi pet bấm space)
+        } else {
+            ref.vy = Math.max(-MAX_FALL, ref.vy - GRAVITY);
+            vy = ref.vy;
+            if (onGround && vy < 0) {
+                vy = 0; // đứng trên đất - không rơi tiếp
+                ref.vy = 0;
+            }
+        }
+        pet.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(vx, vy, vz));
+        // Tự nhảy qua block 1 cao khi bị chặn ngang (như mob vanilla có pathfinding)
+        if (pet.horizontalCollision && pet.onGround()) {
+            ref.vy = 0.42;
+            pet.setDeltaMovement(pet.getDeltaMovement().x, 0.42, pet.getDeltaMovement().z);
+            pet.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, 0.42, 0));
+            ref.vy = 0;
+        }
     }
+
+    /**
+     * CƯỠI PET: pet đi theo điều khiển của người cưỡi (chỉ chủ) - tiến/lùi/rẽ theo input,
+     * space để nhảy, có trọng lực + va chạm như cưỡi ngựa.
+     */
+    private static void rideControl(ServerPlayer rider, Entity pet, PetRef ref) {
+        GpConfig cfg = GpState.config();
+        double speed = Math.max(0.1, cfg.petRideSpeed);
+        // Input của người cưỡi (mojmap public fields)
+        float forward = rider.zza;
+        float strafe = rider.xxa;
+        double yawRad = Math.toRadians(rider.getYRot());
+        double fx = -Math.sin(yawRad);
+        double fz = Math.cos(yawRad);
+        // left = quay forward 90°: (fz, -fx)
+        double dx = fx * forward + fz * strafe;
+        double dz = fz * forward - fx * strafe;
+        double len = Math.sqrt(dx * dx + dz * dz);
+        if (len > 1.0) {
+            dx /= len;
+            dz /= len;
+        }
+        double jumpBoost = 0;
+        boolean wantsJump = isJumping(rider);
+        if (wantsJump && pet.onGround()) {
+            jumpBoost = Math.max(0.3, cfg.petRideJumpPower);
+        }
+        if (len > 0.01 || jumpBoost > 0 || !pet.onGround()) {
+            moveNaturally(pet, ref, dx, dz, speed * Math.max(0.0, Math.min(1.0, len)), jumpBoost);
+        } else {
+            moveNaturally(pet, ref, 0, 0, 0, 0);
+        }
+        pet.setYRot(rider.getYRot());
+    }
+
+    /** Đọc cờ nhảy của rider (field protected - dùng reflection cache, fail -> false). */
+    private static boolean isJumping(ServerPlayer rider) {
+        try {
+            if (JUMPING_FIELD == null) {
+                JUMPING_FIELD = net.minecraft.world.entity.LivingEntity.class
+                        .getDeclaredField("jumping");
+                JUMPING_FIELD.setAccessible(true);
+            }
+            return JUMPING_FIELD.getBoolean(rider);
+        } catch (Throwable t) {
+            return false; // degrade: không nhảy được nhưng vẫn cưỡi/di chuyển
+        }
+    }
+
+    private static java.lang.reflect.Field JUMPING_FIELD;
 
     /** Điểm sau lưng chủ (tính đúng theo yaw: yaw 0 = hướng +Z). */
     private static Vec3 behindPoint(ServerPlayer owner) {

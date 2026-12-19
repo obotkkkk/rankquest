@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.12.4
+
+- **Pet đi bộ TỰ NHIÊN (hết "dịch chuyển"):** di chuyển dùng `Entity.move` vật lý — có
+  trọng lực, va chạm (không xuyên tường), rơi đúng vật lý, **tự nhảy** qua block 1 cao khi
+  bị chặn (như mob vanilla); client tự animate chân theo delta vị trí. Không còn trượt/lơ
+  lửng theo điểm hover.
+- **Cưỡi pet (mới):** chuột phải lên pet (chỉ chủ) để cưỡi — WASD điều khiển, Space nhảy,
+  Shift xuống. Tốc độ/lực nhảy trong config (`petRideEnabled`, `petRideSpeed` 0.6,
+  `petRideJumpPower` 0.55). Pet đang bị cưỡi không tự đi theo; discard/respawn theo
+  dimension vẫn hoạt động (passenger tự được nhả an toàn).
+
 ## 1.12.3
 
 - **Pet di chuyển MƯỢT + BAY LƯỢN (theo yêu cầu):** bỏ kiểu nhảy 0.35 block mỗi 0.5s

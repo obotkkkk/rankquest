@@ -120,6 +120,14 @@ public final class GpConfig {
     /** Khoảng tick reapplied buff (20 = 1 giây). */
     public int buffReapplyTicks = 40;
 
+    // ===== v2: Cưỡi pet =====
+    /** Cho phép chuột phải lên pet để cưỡi (chỉ chủ). */
+    public boolean petRideEnabled = true;
+    /** Tốc độ cưỡi (blocks/tick; 0.6 ≈ 12 block/s). */
+    public double petRideSpeed = 0.6;
+    /** Lực nhảy khi cưỡi bấm space. */
+    public double petRideJumpPower = 0.55;
+
     // ===== v2: Lấp lánh pet đang trang bị =====
     public boolean petSparkleEnabled = true;
     /** Số particle mỗi đợt lấp lánh theo cấp (0 = tắt ở cấp đó). */
@@ -198,6 +206,10 @@ public final class GpConfig {
         sparklePeriodTicks = Math.max(10, sparklePeriodTicks);
         petScaleHeight = (Double.isNaN(petScaleHeight) || Double.isInfinite(petScaleHeight)
                 || petScaleHeight < 0) ? 0 : Math.min(3.0, petScaleHeight);
+        petRideSpeed = (Double.isNaN(petRideSpeed) || Double.isInfinite(petRideSpeed))
+                ? 0.6 : Math.max(0.1, Math.min(2.5, petRideSpeed));
+        petRideJumpPower = (Double.isNaN(petRideJumpPower) || Double.isInfinite(petRideJumpPower))
+                ? 0.55 : Math.max(0.2, Math.min(1.5, petRideJumpPower));
         if (equipmentByRarity == null) equipmentByRarity = new LinkedHashMap<>();
         if (petEquipment == null) petEquipment = new LinkedHashMap<>();
         if (equipmentByRarity.isEmpty()) {

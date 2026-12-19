@@ -33,8 +33,18 @@ public final class GachaPet implements ModInitializer {
         // 1. Tick: pet đi theo + giữ buff (mỗi 10 ticks Controller tự phân kỳ)
         ServerTickEvents.END_SERVER_TICK.register(GachaPet::tick);
 
-        // 2. Chuột phải Pet Key / Thẻ Point
+        // 2. Chuột phải Pet Key / Thẻ Point; chuột phải lên PET để cưỡi/xuống
         UseItemCallback.EVENT.register(GachaPet::onUseItem);
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register(
+                (player, world, hand, entity, hitResult) -> {
+                    if (world.isClientSide() || !(player instanceof ServerPlayer sp)
+                            || !(entity instanceof net.minecraft.world.entity.Mob)) {
+                        return net.minecraft.world.InteractionResult.PASS;
+                    }
+                    return GpPetController.handleRideClick(sp, entity)
+                            ? net.minecraft.world.InteractionResult.SUCCESS
+                            : net.minecraft.world.InteractionResult.PASS;
+                });
 
         // 3. Đồng bộ khi join / quit / đổi dimension / respawn
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {

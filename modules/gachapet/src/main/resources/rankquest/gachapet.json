@@ -65,6 +65,9 @@
   "sparkleRareCount": 9,
   "sparklePeriodTicks": 30,
   "petScaleHeight": 0.9,
+  "petRideEnabled": true,
+  "petRideSpeed": 0.6,
+  "petRideJumpPower": 0.55,
   "equipmentByRarity": {
     "COMMON": {},
     "UNCOMMON": {
