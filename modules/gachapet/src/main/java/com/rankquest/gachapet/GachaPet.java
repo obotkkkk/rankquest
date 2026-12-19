@@ -39,8 +39,11 @@ public final class GachaPet implements ModInitializer {
         // 3. Đồng bộ khi join / quit / đổi dimension / respawn
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 GpPetEffect.sync(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                GpPetController.despawn(handler.player.getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            GpPetController.despawn(handler.player.getUUID());
+            // Dọn trạng thái spin giữa chừng - tránh chặn lượt quay sau khi relog
+            GachaChestGui.clearSpin(handler.player.getUUID());
+        });
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) ->
                 GpPetEffect.sync(player));
         net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register(

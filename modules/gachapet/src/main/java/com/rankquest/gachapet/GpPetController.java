@@ -8,13 +8,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -25,10 +26,15 @@ import java.util.UUID;
  *
  * <p>Hành vi (spec I):</p>
  * <ul>
- *   <li><b>Bất tử:</b> invulnerable + không nhận sát thương (dọn tick health).</li>
+ *   <li><b>Bất tử:</b> invulnerable (mob.setInvulnerable).</li>
  *   <li><b>Không va chạm:</b> NoAI - không đẩy người chơi, không cản đào block.</li>
  *   <li><b>Đi theo:</b> bay lượn sau lưng chủ, teleport về khi chủ đi quá xa.</li>
  * </ul>
+ *
+ * <p><b>Tối ưu RAM/CPU:</b> giữ {@link WeakReference} tới entity thay vì scan toàn bộ
+ * entity trong mọi world mỗi tick (Level.getEntity là quét tuyến tính O(số entity) —
+ * với server đông sẽ đốt CPU + sinh garbage mỗi chu kỳ). Scan fallback chỉ chạy khi
+ * reference đã chết (crash/restart/chunk unload).</p>
  */
 public final class GpPetController {
 
@@ -40,11 +46,35 @@ public final class GpPetController {
     private static final double TELEPORT_DISTANCE_SQ = 48.0 * 48.0;
     /** Khoảng cách giữ thân (blocks) khi bay theo. */
     private static final double FOLLOW_DISTANCE = 2.5;
-    /** Chu kỳ cập nhật (ticks). */
+    /** Chu kỳ cập nhật vị trí (ticks) - 10 tick = 0.5s, đủ mượt cho di chuyển chậm. */
     private static final int TICK_PERIOD = 10;
 
-    /** ownerUuid -> entity id đang là pet. */
-    private static final Map<UUID, Integer> ACTIVE = new HashMap<>();
+    /** Trạng thái pet của 1 người chơi: entity reference + level (tránh scan mọi world). */
+    private static final class PetRef {
+        final WeakReference<Entity> entity;
+        final WeakReference<ServerLevel> level;
+
+        PetRef(Entity entity, ServerLevel level) {
+            this.entity = new WeakReference<>(entity);
+            this.level = new WeakReference<>(level);
+        }
+
+        Entity get() {
+            Entity e = entity.get();
+            if (e == null || e.isRemoved()) {
+                return null;
+            }
+            ServerLevel known = level.get();
+            // Chỉ tra level đã biết - KHÔNG scan mọi world mỗi tick
+            if (known != null && known.getEntity(e.getId()) == e) {
+                return e;
+            }
+            return null;
+        }
+    }
+
+    /** ownerUuid -> pet state. */
+    private static final Map<UUID, PetRef> ACTIVE = new HashMap<>();
 
     private GpPetController() {
     }
@@ -73,57 +103,50 @@ public final class GpPetController {
             mob.setInvulnerable(true);      // bất tử
             mob.setPersistenceRequired();   // không despawn
             mob.setSilent(true);
-            CompoundTag marker = new CompoundTag();
-            marker.putString(TAG_PET_ID, def.typeId());
-            mob.setPersistenceRequired();
             mob.addTag(TAG_PET_ID);
             level.addFreshEntity(mob);
-            ACTIVE.put(player.getUUID(), mob.getId());
+            ACTIVE.put(player.getUUID(), new PetRef(mob, level));
         } catch (Exception e) {
             LOGGER.warn("[GachaPet] không sinh được pet {}: {}", def.typeId(), e.toString());
         }
     }
 
     public static void despawn(UUID ownerId) {
-        Integer entityId = ACTIVE.remove(ownerId);
-        if (entityId == null) {
+        PetRef ref = ACTIVE.remove(ownerId);
+        if (ref == null) {
             return;
         }
-        MinecraftServer server = RankQuestAPI.server();
-        if (server == null) {
-            return;
-        }
-        Entity entity = findEntity(server, entityId);
+        Entity entity = ref.get();
         if (entity != null) {
             entity.discard();
         }
     }
 
-    /** Tick: bay theo chủ + teleport khi quá xa + giữ bất tử. Chạy mỗi TICK_PERIOD ticks. */
+    /** Tick: bay theo chủ + teleport khi quá xa. Chạy mỗi TICK_PERIOD ticks. */
     public static void tick(MinecraftServer server) {
-        if (server.getTickCount() % TICK_PERIOD != 0) {
-            return;
+        if (server.getTickCount() % TICK_PERIOD != 0 || ACTIVE.isEmpty()) {
+            return; // không có pet -> chi phí = 1 lần check map rỗng
         }
-        Iterator<Map.Entry<UUID, Integer>> iterator = ACTIVE.entrySet().iterator();
+        Iterator<Map.Entry<UUID, PetRef>> iterator = ACTIVE.entrySet().iterator();
         while (iterator.hasNext()) {
-            Map.Entry<UUID, Integer> entry = iterator.next();
+            Map.Entry<UUID, PetRef> entry = iterator.next();
             ServerPlayer owner = server.getPlayerList().getPlayer(entry.getKey());
             if (owner == null) {
                 // Offline: dọn pet (relog sẽ sinh lại)
-                removeEntity(server, entry.getValue());
+                discardQuietly(entry.getValue());
                 iterator.remove();
                 continue;
             }
             GpPetRegistry.PetDef def = GpOwnership.equippedPetDef(owner.getUUID());
             if (def == null) {
                 // Đã tháo pet
-                removeEntity(server, entry.getValue());
+                discardQuietly(entry.getValue());
                 iterator.remove();
                 continue;
             }
-            Entity entity = findEntity(server, entry.getValue());
-            if (entity == null || entity.isRemoved()) {
-                // Entity mất (crash/restart) - sinh lại
+            Entity entity = entry.getValue().get();
+            if (entity == null) {
+                // Entity mất (crash/restart/chunk unload) - sinh lại
                 spawn(owner, def);
                 continue;
             }
@@ -161,25 +184,15 @@ public final class GpPetController {
         }
     }
 
-    private static double offsetBehind(ServerPlayer owner) {
-        return Math.cos(Math.toRadians(owner.getYRot())) * FOLLOW_DISTANCE;
-    }
-
-    private static Entity findEntity(MinecraftServer server, int entityId) {
-        for (ServerLevel level : server.getAllLevels()) {
-            Entity entity = level.getEntity(entityId);
-            if (entity != null) {
-                return entity;
-            }
-        }
-        return null;
-    }
-
-    private static void removeEntity(MinecraftServer server, int entityId) {
-        Entity entity = findEntity(server, entityId);
+    private static void discardQuietly(PetRef ref) {
+        Entity entity = ref.get();
         if (entity != null) {
             entity.discard();
         }
+    }
+
+    private static double offsetBehind(ServerPlayer owner) {
+        return Math.cos(Math.toRadians(owner.getYRot())) * FOLLOW_DISTANCE;
     }
 
     /** EntityType từ string "minecraft:wolf" - fallback CHICKEN nếu sai tên. */
@@ -193,6 +206,9 @@ public final class GpPetController {
 
     /** Cleanup khi server stopping. */
     public static void clearAll() {
+        for (PetRef ref : ACTIVE.values()) {
+            discardQuietly(ref);
+        }
         ACTIVE.clear();
     }
 }

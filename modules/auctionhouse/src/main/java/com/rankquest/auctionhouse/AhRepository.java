@@ -458,7 +458,7 @@ public final class AhRepository {
                 "SELECT listing_id,seller_uuid,seller_name,price_decimal,item_nbt,item_id,item_label,quantity,"
                         + "status,buyer_uuid,buyer_name,fee_decimal,tax_decimal,net_decimal,transaction_id,"
                         + "created_at,expires_at,closed_at FROM auction_listings WHERE seller_uuid=? "
-                        + "AND status IN ('open','pending_payment') ORDER BY created_at DESC")) {
+                        + "AND status IN ('open','pending_payment') ORDER BY created_at DESC LIMIT 45")) {
             ps.setString(1, sellerUuid);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) out.add(readListing(rs));

@@ -33,6 +33,11 @@ public final class GachaChestGui {
 
     private static final Map<UUID, Boolean> SPINNING = new HashMap<>();
 
+    /** Dọn trạng thái spin (player out giữa lúc quay - tránh chặn lượt sau). */
+    public static void clearSpin(UUID playerId) {
+        SPINNING.remove(playerId);
+    }
+
     private GachaChestGui() {
     }
 
