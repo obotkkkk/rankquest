@@ -239,9 +239,12 @@ public final class GpPetController {
                     continue; // mất/đổi dimension - bảo trì sẽ sinh lại
                 }
                 PetRef ref = entry.getValue();
-                if (pet.hasPassenger(owner)) {
+                if (pet.hasPassenger(owner) || owner.getVehicle() == pet) {
                     // Đang bị cưỡi -> pet di chuyển theo điều khiển của chủ
                     rideControl(owner, pet, ref);
+                } else if (owner.isPassenger()) {
+                    // Chủ đang cưỡi thứ khác -> pet đứng chờ (không chạy theo trượt phù)
+                    moveNaturally(pet, ref, 0, 0, 0, 0);
                 } else {
                     walkFollow(owner, pet, ref);
                 }
@@ -282,6 +285,9 @@ public final class GpPetController {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "§a🐾 Đã cưỡi " + entity.getName().getString()
                             + "§a! Di chuyển bằng WASD, §eSpace §ađể nhảy, §eShift §ađể xuống."));
+        } else {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "§cKhông cưỡi được ngay lúc này, thử lại nhé."));
         }
         return true;
     }
@@ -475,13 +481,22 @@ public final class GpPetController {
     /**
      * CƯỠI PET: pet đi theo điều khiển của người cưỡi (chỉ chủ) - tiến/lùi/rẽ theo input,
      * space để nhảy, có trọng lực + va chạm như cưỡi ngựa.
+     *
+     * <p><b>Đọc input ĐÚNG API 1.21.2+:</b> khi đang ngồi trên vehicle, client gửi
+     * {@code ServerboundPlayerInputPacket} và server đọc qua
+     * {@link ServerPlayer#getLastClientInput()} (record Input: forward/backward/left/
+     * right/jump/shift/sprint). Các field cũ {@code xxa/zza} KHÔNG được cập nhật khi
+     * passenger — đây là nguyên nhân pet không nghe điều khiển.</p>
      */
     private static void rideControl(ServerPlayer rider, Entity pet, PetRef ref) {
         GpConfig cfg = GpState.config();
         double speed = Math.max(0.1, cfg.petRideSpeed);
-        // Input của người cưỡi (mojmap public fields)
-        float forward = rider.zza;
-        float strafe = rider.xxa;
+        var input = rider.getLastClientInput();
+        float forward = (input.forward() ? 1f : 0f) - (input.backward() ? 1f : 0f);
+        float strafe = (input.left() ? 1f : 0f) - (input.right() ? 1f : 0f);
+        if (input.sprint()) {
+            speed = Math.min(2.5, speed * 1.6); // sprint cưỡi nhanh hơn
+        }
         double yawRad = Math.toRadians(rider.getYRot());
         double fx = -Math.sin(yawRad);
         double fz = Math.cos(yawRad);
@@ -494,8 +509,7 @@ public final class GpPetController {
             dz /= len;
         }
         double jumpBoost = 0;
-        boolean wantsJump = isJumping(rider);
-        if (wantsJump && pet.onGround()) {
+        if (input.jump() && pet.onGround()) {
             jumpBoost = Math.max(0.3, cfg.petRideJumpPower);
         }
         if (len > 0.01 || jumpBoost > 0 || !pet.onGround()) {
@@ -505,22 +519,6 @@ public final class GpPetController {
         }
         pet.setYRot(rider.getYRot());
     }
-
-    /** Đọc cờ nhảy của rider (field protected - dùng reflection cache, fail -> false). */
-    private static boolean isJumping(ServerPlayer rider) {
-        try {
-            if (JUMPING_FIELD == null) {
-                JUMPING_FIELD = net.minecraft.world.entity.LivingEntity.class
-                        .getDeclaredField("jumping");
-                JUMPING_FIELD.setAccessible(true);
-            }
-            return JUMPING_FIELD.getBoolean(rider);
-        } catch (Throwable t) {
-            return false; // degrade: không nhảy được nhưng vẫn cưỡi/di chuyển
-        }
-    }
-
-    private static java.lang.reflect.Field JUMPING_FIELD;
 
     /** Điểm sau lưng chủ (tính đúng theo yaw: yaw 0 = hướng +Z). */
     private static Vec3 behindPoint(ServerPlayer owner) {

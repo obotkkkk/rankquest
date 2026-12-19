@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.12.7
+
+Sửa "cưỡi rồi nhưng không điều khiển được":
+- **Nguyên nhân:** đọc input người cưỡi qua field `xxa/zza` — các field này KHÔNG được cập
+  nhật khi player là passenger. Từ 1.21.2+, client gửi `ServerboundPlayerInputPacket`
+  khi ngồi trên vehicle và server đọc qua `ServerPlayer.getLastClientInput()` (record
+  `Input`: forward/backward/left/right/jump/shift/sprint).
+- **Fix:** điều khiển pet theo `getLastClientInput()` — WASD + Space + **Sprint (x1.6 tốc
+  độ)** hoạt động đúng; bỏ reflection đọc field `jumping`.
+- Phụ trợ: khi chủ đang cưỡi (bất kể vehicle nào) pet không còn "chạy trượt theo" — đứng
+  chờ; startRiding thất bại sẽ có thông báo thay vì im lặng.
+
 ## 1.12.6
 
 Sửa 2 bug cưỡi pet (theo phản hồi):
