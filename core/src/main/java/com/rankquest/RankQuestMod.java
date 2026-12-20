@@ -6,6 +6,8 @@ import com.rankquest.api.event.EventBus;
 import com.rankquest.command.CommandRegistry;
 import com.rankquest.command.CoreAdminCommands;
 import com.rankquest.command.CoreCommands;
+import com.rankquest.command.ResetCommands;
+import com.rankquest.command.RqHelpCommands;
 import com.rankquest.command.TaxCommands;
 import com.rankquest.config.ConfigManager;
 import com.rankquest.db.DatabaseManager;
@@ -126,6 +128,8 @@ public final class RankQuestMod implements ModInitializer {
             CoreCommands.register(dispatcher);
             CoreAdminCommands.register();
             TaxCommands.register();
+            ResetCommands.register();
+            RqHelpCommands.register();
             CommandRegistry.install(dispatcher);
         });
 

@@ -67,14 +67,30 @@ public final class GpPetFileLoader {
         public List<String> files = new ArrayList<>();
     }
 
-    /** Cấu trúc 1 file pet (thuần dữ liệu, test được). */
+    /** Cấu trúc 1 file pet (thuần dữ liệu, test được).
+     *
+     *  <p>v3 thêm: {@code group} (animal | monster | boss - phân loại cấu hình được),
+     *  {@code allowGacha} (pet có xuất hiện trong gacha không, mặc định true),
+     *  {@code entityType} (bí danh của "mob" theo spec mẫu).
+     *  Chỉ số/buff random KHÔNG khai báo trong file - được random MỘT LẦN theo nhóm
+     *  khi người chơi nhận pet (GpPetRoller); attributes cố định trong file (vd giảm
+     *  thuế) luôn được giữ nguyên và merge với kết quả random.</p> */
     public static final class PetFileDef {
         public String id;
         public String display;
         public String mob;
+        /** bí danh theo spec: "entityType" thay thế cho "mob" nếu thiếu. */
+        public String entityType;
         public String rarity;
         public Boolean enabled;
         public String icon;
+        /** v3: animal | monster | boss (không khai báo = suy theo rarity). */
+        public String group;
+        /** v3: cho phép pet này xuất hiện trong gacha (mặc định true). */
+        public Boolean allowGacha;
+        /** v3: giữ cho tương thích spec - true (mặc định) = random theo nhóm khi cấp. */
+        public Boolean randomStats;
+        public Boolean randomBuffs;
         public Map<String, String> attributes = new LinkedHashMap<>();
         public Map<String, String> equipment = new LinkedHashMap<>();
     }
@@ -182,6 +198,8 @@ public final class GpPetFileLoader {
                 }
                 GpPetRegistry.PetDef petDef = toPetDef(def);
                 if (GpPetRegistry.registerCustom(petDef)) {
+                    // v3: nhóm + allowGacha khai báo trong file JSON
+                    GpPetRegistry.setFlags(petDef.typeId(), def.group, def.allowGacha);
                     loaded++;
                 } else {
                     skipped++;
@@ -211,8 +229,9 @@ public final class GpPetFileLoader {
         if (!ID_PATTERN.matcher(id).matches()) {
             return "id '" + def.id + "' khong hop le (chi a-z 0-9 _, do dai 2-32)";
         }
-        if (def.mob == null || def.mob.isBlank()) {
-            return "thieu 'mob' (vd minecraft:fox)";
+        if ((def.mob == null || def.mob.isBlank())
+                && (def.entityType == null || def.entityType.isBlank())) {
+            return "thieu 'mob'/'entityType' (vd minecraft:fox)";
         }
         if (def.display != null && def.display.length() > 40) {
             return "'display' qua dai (toi da 40 ky tu)";
@@ -227,7 +246,8 @@ public final class GpPetFileLoader {
 
     private static GpPetRegistry.PetDef toPetDef(PetFileDef def) {
         String id = def.id.trim().toLowerCase(java.util.Locale.ROOT);
-        String mob = def.mob.trim().toLowerCase(java.util.Locale.ROOT);
+        String rawMob = (def.mob == null || def.mob.isBlank()) ? def.entityType : def.mob;
+        String mob = (rawMob == null ? "" : rawMob).trim().toLowerCase(java.util.Locale.ROOT);
         if (!mob.contains(":")) {
             mob = "minecraft:" + mob;
         }

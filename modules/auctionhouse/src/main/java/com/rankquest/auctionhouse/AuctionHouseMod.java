@@ -45,6 +45,11 @@ public final class AuctionHouseMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+            com.rankquest.config.ConfigResetRegistry.register("auctionhouse", "Đấu giá (phí, cấu hình)",
+                    "/rankquest/auctionhouse.json",
+                    () -> net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                            .resolve("auctionhouse/auctionhouse.json"),
+                    () -> AhConfig.reload());
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
                 bootstrap(server);

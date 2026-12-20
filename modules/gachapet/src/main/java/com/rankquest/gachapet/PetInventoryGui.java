@@ -1,6 +1,7 @@
 package com.rankquest.gachapet;
 
 import com.rankquest.api.RankQuestAPI;
+import com.rankquest.api.pet.Pet;
 import com.rankquest.gui.CoreMenu;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -98,7 +99,7 @@ public final class PetInventoryGui {
 
         // ===== Slot "Đang trang bị" ở giữa hàng đầu =====
         if (equipped != null) {
-            ItemStack equippedIcon = petIcon(equipped, true, true);
+            ItemStack equippedIcon = petIcon(player, equipped, true, true);
             container.setItem(4, equippedIcon);
             actions.put(4, (p, b, t) -> {
                 if (t == ClickType.PICKUP) {
@@ -117,7 +118,7 @@ public final class PetInventoryGui {
         for (int i = start; i < end; i++) {
             GpPetRegistry.PetDef def = owned.get(i);
             boolean isEquipped = equipped != null && equipped.typeId().equals(def.typeId());
-            container.setItem(slot, petIcon(def, true, isEquipped));
+            container.setItem(slot, petIcon(player, def, true, isEquipped));
             final GpPetRegistry.PetDef petDef = def;
             actions.put(slot, (p, button, type) -> {
                 if (type == ClickType.PICKUP) {
@@ -144,9 +145,12 @@ public final class PetInventoryGui {
         } else {
             container.setItem(45, GpItems.button(Items.GRAY_DYE, "§8(Đã là trang đầu)"));
         }
+        String capLine = GpState.config().maxPerRarity <= 0
+                ? "§7Giới hạn mỗi bậc: §aKHÔNG GIỚI HẠN"
+                : "§7Bộ sưu tập đầy mỗi bậc: §f" + GpState.config().maxPerRarity;
         container.setItem(49, GpItems.button(Items.PAPER, "§eTrang " + (safePage + 1) + "/" + (maxPage + 1),
                 "§7Sở hữu: §f" + totalOwned + "/" + GpPetRegistry.count() + " pet",
-                "§7Bộ sưu tập đầy mỗi bậc: §f" + GpState.config().maxPerRarity));
+                capLine));
         if (safePage < maxPage) {
             container.setItem(51, GpItems.button(Items.ARROW, "§eTrang sau ▶",
                     "§7Tới trang §f" + (safePage + 2)));
@@ -217,7 +221,7 @@ public final class PetInventoryGui {
         for (int i = 0; i < 27; i++) {
             container.setItem(i, GpItems.pane());
         }
-        container.setItem(11, petIcon(def, true, currentlyEquipped));
+        container.setItem(11, petIcon(player, def, true, currentlyEquipped));
         String action = currentlyEquipped ? "§cTHÁO pet này?" : "§aTRANG BỊ pet này?";
         container.setItem(13, GpItems.button(Items.PAPER, "§eXác nhận",
                 action,
@@ -292,14 +296,21 @@ public final class PetInventoryGui {
 
     // ================= Icon + lore =================
 
-    private static ItemStack petIcon(GpPetRegistry.PetDef def, boolean owned, boolean equipped) {
+    private static ItemStack petIcon(ServerPlayer player, GpPetRegistry.PetDef def, boolean owned, boolean equipped) {
         if (!owned) {
             return GpItems.button(Items.GRAY_DYE, "§8???",
                     "§7Chưa sở hữu", "§7Quay Key " + def.rarity().displayName() + " để mở khóa");
         }
         ItemStack stack = mobIconItem(def);
+        // v3: tên tuỳ chỉnh (Thẻ đổi tên Pet) theo UUID pet - ưu tiên hơn tên mặc định
+        Pet instance = GpOwnership.ownedPetOfType(player.getUUID(), def.coreTypeId());
+        String customName = instance == null ? null
+                : instance.attributes().get(GpPetRoller.KEY_CUSTOM_NAME);
+        String shown = customName != null && !customName.isBlank()
+                ? customName + " §8(" + def.label() + "§8)"
+                : def.label();
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(
-                        (equipped ? "§6⭐ " : "") + def.label())
+                        (equipped ? "§6⭐ " : "") + shown)
                 .withStyle(s -> s.withItalic(false)));
         if (equipped) {
             // Viền enchant = đang trang bị
@@ -308,14 +319,28 @@ public final class PetInventoryGui {
         List<String> lore = new ArrayList<>();
         lore.add("§7Bậc: " + def.rarity().color() + def.rarity().displayName());
         lore.add("§7Trạng thái: " + (equipped ? "§6⚡ ĐANG TRANG BỊ" : "§fChưa trang bị"));
+        boolean rolled = instance != null && GpPetRoller.isRolled(instance.attributes());
+        if (rolled) {
+            // v3: chỉ số/buff RIÊNG của con pet này (random 1 lần khi nhận, lưu theo UUID)
+            lore.add("§7Nhóm: " + GpPetEffect.groupDisplayName(
+                    instance.attributes().getOrDefault(GpPetRoller.KEY_GROUP, "animal")));
+        }
         lore.add("");
-        addBuffLore(def, lore);
+        if (rolled) {
+            addBuffLoreAttrs(instance.attributes(), lore);
+        } else {
+            addBuffLore(def, lore);
+        }
         String equipment = GpPetEquipment.describe(def);
         if (!equipment.isEmpty()) {
             lore.add("§7Trang bị: " + equipment);
         }
         lore.add("");
-        addStatLore(def, lore);
+        if (rolled) {
+            addStatLoreAttrs(instance.attributes(), lore);
+        } else {
+            addStatLore(def, lore);
+        }
         lore.add("");
         lore.add(equipped ? "§eClick để THÁO (qua xác nhận)"
                 : "§eClick để TRANG BỊ (qua xác nhận)");
@@ -344,9 +369,45 @@ public final class PetInventoryGui {
         lore.add(line.toString());
     }
 
+    /** v3: lore buff theo attribute map của INSTANCE (kết quả random đã lưu theo UUID). */
+    public static void addBuffLoreAttrs(java.util.Map<String, String> attrs, List<String> lore) {
+        List<String> ids = new ArrayList<>();
+        for (String k : attrs.keySet()) {
+            if (k.startsWith("buff.")) {
+                ids.add(k.substring("buff.".length()));
+            }
+        }
+        if (ids.isEmpty()) {
+            lore.add("§7Buff: §8không có");
+            return;
+        }
+        StringBuilder line = new StringBuilder("§7Buff: ");
+        for (int i = 0; i < ids.size(); i++) {
+            if (i > 0) {
+                line.append("§7, ");
+            }
+            int amp = 0;
+            try {
+                amp = Math.max(0, Math.min(4,
+                        Integer.parseInt(attrs.get("buff." + ids.get(i)).trim())));
+            } catch (RuntimeException ignored) {
+                // sai format -> coi như mức I
+            }
+            line.append("§e").append(GpPetEffect.vietnameseName(ids.get(i)));
+            if (amp > 0) {
+                line.append(" ").append(amp + 1);
+            }
+        }
+        lore.add(line.toString());
+    }
+
     /** Lore chỉ số đầy đủ (dùng chung cho GUI + xác nhận). */
     public static void addStatLore(GpPetRegistry.PetDef def, List<String> lore) {
-        var attrs = def.attributes();
+        addStatLoreAttrs(def.attributes(), lore);
+    }
+
+    /** v3: lore chỉ số theo attribute map (instance đã random hoặc def legacy). */
+    public static void addStatLoreAttrs(java.util.Map<String, String> attrs, List<String> lore) {
         var income = GpPetStatSchema.parsePercent(attrs.get(GpPetStatSchema.ATTR_TAX_INCOME_REDUCE));
         if (income.signum() > 0) {
             lore.add(String.format("§7– Giảm thuế TNCN: §e%.0f%%", income.doubleValue() * 100));
@@ -391,6 +452,34 @@ public final class PetInventoryGui {
         if (xp > 0) {
             lore.add("§7– Kinh nghiệm: §a+" + xp + "%");
         }
+        // v3: chỉ số random theo instance - áp lên CHỦ NHÂN qua attribute modifier
+        double maxHealth = parseDouble(attrs.get(GpPetRoller.STAT_MAX_HEALTH));
+        if (maxHealth > 0) {
+            lore.add("§7– Máu tối đa: §a+" + trim1(maxHealth) + " ♥");
+        }
+        double atkDmg = parseDouble(attrs.get(GpPetRoller.STAT_ATTACK_DAMAGE));
+        if (atkDmg > 0) {
+            lore.add("§7– Sát thương: §c+" + trim1(atkDmg));
+        }
+        double armor = parseDouble(attrs.get(GpPetRoller.STAT_ARMOR));
+        if (armor > 0) {
+            lore.add("§7– Giáp: §b+" + trim1(armor));
+        }
+        double moveSpd = parseDouble(attrs.get(GpPetRoller.STAT_MOVE_SPEED));
+        if (moveSpd > 0) {
+            lore.add("§7– Tốc độ di chuyển: §b+" + trim1(moveSpd) + "%");
+        }
+        double atkSpd = parseDouble(attrs.get(GpPetRoller.STAT_ATTACK_SPEED));
+        if (atkSpd > 0) {
+            lore.add("§7– Tốc độ đánh: §e+" + trim1(atkSpd) + "%");
+        }
+    }
+
+    /** Làm tròn 1 chữ số thập phân để lore gọn. */
+    private static String trim1(double v) {
+        return new java.math.BigDecimal(Double.toString(v))
+                .setScale(1, java.math.RoundingMode.DOWN)
+                .stripTrailingZeros().toPlainString();
     }
 
     private static double parseDouble(String raw) {

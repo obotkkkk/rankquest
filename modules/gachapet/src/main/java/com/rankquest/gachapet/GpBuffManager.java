@@ -40,16 +40,29 @@ public final class GpBuffManager {
 
     /** playerId -> (effectId -> Applied). */
     private static final Map<UUID, Map<String, Applied>> GRANTED = new ConcurrentHashMap<>();
+    /** v3: player -> petId đang áp (để gỡ đúng attribute modifier khi tháo pet). */
+    private static final Map<UUID, String> APPLIED_PET = new ConcurrentHashMap<>();
 
     private GpBuffManager() {
     }
 
-    /** Áp buff theo plan của pet đang trang bị (idempotent - không cộng dồn). */
+    /** Áp buff theo plan của pet đang trang bị (idempotent - không cộng dồn).
+     *  <p>v3: nếu pet instance đã được random MỘT LẦN (dấu {@code rolled} trong
+     *  Pet.attributes) thì dùng ĐÚNG buff/chỉ số đã lưu - không suy lại, không random lại;
+     *  chỉ số attribute (stat.*) áp lên chủ nhân qua {@link GpAttributeManager}.</p> */
     public static void apply(ServerPlayer player, GpPetRegistry.PetDef def) {
         if (player == null || def == null) {
             return;
         }
         GpConfig cfg = GpState.config();
+        // ===== v3: pet instance đã random -> dùng kết quả đã lưu =====
+        com.rankquest.api.pet.Pet pet = GpOwnership.activePet(player.getUUID());
+        if (pet != null && pet.typeId().equals(def.coreTypeId())
+                && GpPetRoller.isRolled(pet.attributes())) {
+            applyInstance(player, pet, def);
+            return;
+        }
+        // ===== Legacy: pet cũ chưa random (giữ nguyên hành vi - không random lại) =====
         int minBuffs;
         int maxBuffs;
         int maxAmp;
@@ -85,6 +98,44 @@ public final class GpBuffManager {
     }
 
     /**
+     * v3: áp buff + chỉ số ĐÃ RANDOM của pet instance (từ Pet.attributes).
+     * Idempotent: amplifier luôn bằng giá trị đã lưu nên không cộng dồn; attribute
+     * modifier dùng Identifier đạo hàm từ petId nên add lại là thay thế.
+     */
+    private static void applyInstance(ServerPlayer player, com.rankquest.api.pet.Pet pet,
+                                      GpPetRegistry.PetDef def) {
+        // Chỉ số (stat.*) -> attribute modifier trên CHỦ NHÂN
+        GpAttributeManager.apply(player, pet);
+        APPLIED_PET.put(player.getUUID(), pet.petId());
+        Map<String, Applied> granted = GRANTED.computeIfAbsent(player.getUUID(),
+                k -> new ConcurrentHashMap<>());
+        granted.clear(); // re-assert đúng bộ buff đã lưu (không tích tụ key cũ)
+        for (Map.Entry<String, String> e : pet.attributes().entrySet()) {
+            if (!e.getKey().startsWith("buff.")) {
+                continue;
+            }
+            String effectId = e.getKey().substring("buff.".length());
+            Holder<MobEffect> effect = effectOf(effectId);
+            if (effect == null) {
+                LOGGER.warn("[GachaPet] buff '{}' không hỗ trợ - bỏ qua (pet {})", effectId, pet.petId());
+                continue;
+            }
+            int amp = parseAmplifier(e.getValue());
+            player.addEffect(new MobEffectInstance(effect, FOREVER, amp, true, false));
+            granted.put(effectId, new Applied(amp, System.currentTimeMillis()));
+        }
+    }
+
+    /** Parse amplifier từ attribute đã random; sai format -> 0, trần 0..4. */
+    private static int parseAmplifier(String raw) {
+        try {
+            return Math.max(0, Math.min(4, Integer.parseInt(raw.trim())));
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    /**
      * Reassert buff định kỳ (đi theo tick của pet) - giữ buff đúng plan,
      * không cộng dồn vì amplifier luôn bằng plan.
      */
@@ -100,8 +151,13 @@ public final class GpBuffManager {
         if (playerId == null) {
             return;
         }
+        // v3: gỡ attribute modifier của pet đang áp (nếu có) - chỉ gỡ modifier của mình
+        String appliedPetId = APPLIED_PET.remove(playerId);
         Map<String, Applied> granted = GRANTED.remove(playerId);
         ServerPlayer player = onlineOf(playerId);
+        if (player != null && appliedPetId != null) {
+            GpAttributeManager.clear(player, appliedPetId);
+        }
         if (player == null || granted == null || granted.isEmpty()) {
             return;
         }

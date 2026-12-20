@@ -59,6 +59,11 @@ public final class TruyNaModule implements ModInitializer {
         TruynaCommands.register();
         TruynaEvents.register();
 
+            com.rankquest.config.ConfigResetRegistry.register("truyna", "Truy nã 24h",
+                    "/rankquest/truyna.json",
+                    () -> net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                            .resolve("rankquest/truyna/truyna.json"),
+                    TruynaConfig::reload);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             TruynaConfig config = TruynaConfig.get();
             TruynaManager m = manager();

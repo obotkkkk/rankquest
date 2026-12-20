@@ -1,0 +1,14 @@
+RankQuest TEST REPORT - GACHA
+Thoi diem: 2026-12-20 06:34:56 (build 1.13.0)
+Mo truong: Java 25 (target 21) / Fabric loom 1.19.7 / gradle --no-daemon
+==============================================================================
+
+[PASS] com.rankquest.gachapet.GachaEngineTest: tests=12 failures=0 errors=0 skipped=0
+
+TONG: 12 test, 0 fail, 0 error
+
+GHI CHU TRUNG THUC (pham vi kiem thu):
+- Ty le Key 5/4/3% (tong 12%) + 88% con lai chuan hoa theo trong so - DUNG SPEC (GachaEngineTest tu truoc).
+- Ty le mo Key ra Pet rieng tung loai Key (25/15/10 mac dinh) - config.
+- Khong nhan pet trung (pickMissingPet loc owned); pool gacha = pet allowGacha + trong so nhom (animal>monster>boss - pickMissingPetWeighted co duoc kiem qua GpConfigAndSchemaTest? - xem pet-test).
+- Ket qua chot + luu DB TRUOC animation; animation chi hien thi; ngat giua chung -> trao tai disconnect/respawn/join (da fix chet-mat-qua).

@@ -29,9 +29,13 @@ public final class GpItems {
     public static final String TAG_TYPE = "gp:item_type";
     public static final String TYPE_PET_KEY = "gachapet:key";
     public static final String TYPE_POINT_CARD = "gachapet:point_card";
+    /** v3: Thẻ đổi tên Pet (Shop VIP bán - dùng Shift+chuột phải lên pet của mình). */
+    public static final String TYPE_PET_NAME_CARD = "gachapet:pet_name_card";
     public static final String TAG_RARITY = "gp:rarity";
     public static final String TAG_TOKEN = "gp:key_token";
     public static final String TAG_POINTS = "gp:points";
+    /** v3: tên đã nhập trên thẻ (rỗng = chưa nhập - chưa tiêu thẻ). */
+    public static final String TAG_CARD_NAME = "gp:card_name";
 
     private static final Identifier KEY_ITEM_ID = Identifier.parse("minecraft:nether_star");
     private static final Identifier CARD_ITEM_ID = Identifier.parse("minecraft:paper");
@@ -74,6 +78,65 @@ public final class GpItems {
         tag.putLong(TAG_POINTS, points);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return stack;
+    }
+
+    // ================= Thẻ đổi tên Pet (v3) =================
+
+    /** Thẻ đổi tên Pet - danh tính nằm trong CUSTOM_DATA nên không giả mạo được. */
+    public static ItemStack petNameCard() {
+        ItemStack stack = new ItemStack(itemOf(Identifier.parse("minecraft:name_tag"), Items.NAME_TAG));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("§6§lThẻ Đổi Tên Pet")
+                .withStyle(s -> s.withItalic(false)));
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.literal("§7– Chuột phải: nhập tên muốn đặt"));
+        lore.add(Component.literal("§7– Chuột phải lần nữa: đổi tên khác trên thẻ"));
+        lore.add(Component.literal("§e– Shift + chuột phải vào Pet của bạn để đổi tên"));
+        lore.add(Component.literal("§7– Hỗ trợ mã màu &a &b &c &6, hex &#FFAA00, icon ♥ ★"));
+        lore.add(Component.literal("§8Tiêu 1 thẻ mỗi lần đổi tên pet"));
+        stack.set(DataComponents.LORE, new ItemLore(lore));
+        CompoundTag tag = new CompoundTag();
+        tag.putString(TAG_TYPE, TYPE_PET_NAME_CARD);
+        tag.putString(TAG_CARD_NAME, "");
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        return stack;
+    }
+
+    public static boolean isPetNameCard(ItemStack stack) {
+        return tagType(stack).equals(TYPE_PET_NAME_CARD);
+    }
+
+    /** Tên đã nhập trên thẻ (null nếu không phải thẻ; "" = chưa nhập). */
+    public static String cardTypedName(ItemStack stack) {
+        CustomData data = stack == null ? null : stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return null;
+        }
+        CompoundTag tag = data.copyTag();
+        return tag.contains(TAG_CARD_NAME) ? tag.getString(TAG_CARD_NAME).orElse("") : null;
+    }
+
+    /** Ghi tên đã nhập lên thẻ (chỉ sửa tên trên thẻ - CHƯA tiêu thẻ). */
+    public static void setCardTypedName(ItemStack stack, String name) {
+        if (stack == null) {
+            return;
+        }
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        CompoundTag tag = data == null ? new CompoundTag() : data.copyTag();
+        tag.putString(TAG_TYPE, TYPE_PET_NAME_CARD);
+        tag.putString(TAG_CARD_NAME, name == null ? "" : name);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        boolean hasName = name != null && !name.isBlank();
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(hasName
+                ? "§6§lThẻ Đổi Tên Pet §f→ " + name
+                : "§6§lThẻ Đổi Tên Pet").withStyle(s -> s.withItalic(false)));
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.literal(hasName
+                ? "§7Tên sẽ áp: " + name
+                : "§7– Chuột phải: nhập tên muốn đặt"));
+        lore.add(Component.literal("§7– Chuột phải lần nữa: đổi tên khác trên thẻ"));
+        lore.add(Component.literal("§e– Shift + chuột phải vào Pet của bạn để đổi tên"));
+        lore.add(Component.literal("§8Tiêu 1 thẻ mỗi lần đổi tên pet"));
+        stack.set(DataComponents.LORE, new ItemLore(lore));
     }
 
     // ================= Nhận diện =================

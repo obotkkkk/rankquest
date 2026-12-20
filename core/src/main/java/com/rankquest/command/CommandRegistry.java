@@ -42,6 +42,11 @@ public final class CommandRegistry {
         RQ_GROUPS.computeIfAbsent(name, k -> new ArrayList<>()).add(filler);
     }
 
+    /** Tên các nhóm lệnh ĐÃ đăng ký (thứ tự đăng ký) - dùng cho /rq help tổng. */
+    public static synchronized java.util.List<String> groupNames() {
+        return List.copyOf(RQ_GROUPS.keySet());
+    }
+
     public static synchronized void install(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandDispatcher<CommandSourceStack> last = LAST_DISPATCHER.get();
         if (dispatcher == last) {

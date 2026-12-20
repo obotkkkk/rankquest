@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "enabled": true,
+  "notifyRadius": 16.0,
+  "cooldownSeconds": 120,
+  "dailyLimit": 20,
+  "soundEnabled": true,
+  "messages": {
+    "prefix": "§e[ĂN XIN] ",
+    "beg": "§e🙏 §f{player} §7đang ăn xin Point gần đây. Muốn cho thì dùng §f/bothi {player} <point>§7!",
+    "sent": "§eĐã kêu xin trong bán kính §f{radius} §7block - chờ người tốt bụng nhé!",
+    "cooldown": "§cXin quá nhanh - chờ §e{seconds}s§c nữa.",
+    "dailyLimit": "§cBạn đã xin đủ §e{limit} §clần hôm nay.",
+    "disabled": "§cĂn xin đang bị tắt trên server này."
+  }
+}

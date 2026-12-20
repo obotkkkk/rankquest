@@ -175,8 +175,17 @@ public final class GachaChestGui {
             // Thưởng CHỈ trao SAU KHI quay xong (yêu cầu mới). Kết quả đã chốt trước đó
             // nên disconnect/restart giữa animation vẫn không mất: sự kiện disconnect
             // sẽ trao ngay phần đang chờ.
-            GpChestAnimation.registerPendingDelivery(player,
-                    () -> deliverBatch(player, rollResults));
+            // v3 FIX "chết cùng lúc nhận quà": resolve FRESH player theo UUID lúc trao;
+            // player đang chết/respawn -> trả false, phần thưởng GIỮ LẠI trao khi respawn/join.
+            java.util.UUID playerId = player.getUUID();
+            GpChestAnimation.registerPendingDelivery(playerId, () -> {
+                ServerPlayer now = GpChestAnimation.onlineAlive(playerId);
+                if (now == null) {
+                    return false; // offline / đang chết - thử lại khi respawn hoặc join
+                }
+                deliverBatch(now, rollResults);
+                return true;
+            });
             GpChestAnimation.play(player, chestKindOf(chestNum), bestIcon,
                     () -> player.sendSystemMessage(Component.literal(
                             "§a🏁 Đã mở xong! Phần thưởng đã vào túi.")));

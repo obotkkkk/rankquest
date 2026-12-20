@@ -66,6 +66,7 @@ com.rankquest.api.RankQuestAPI$TopRankHook#grant(java.lang.String,java.lang.Stri
 com.rankquest.api.RankQuestAPI$TopRankHook#revoke(java.lang.String,java.lang.String):java.lang.String
 com.rankquest.command.CommandRegistry#addPlayer(com.mojang.brigadier.builder.LiteralArgumentBuilder):void
 com.rankquest.command.CommandRegistry#addRqGroup(java.lang.String,java.util.function.Consumer):void
+com.rankquest.command.CommandRegistry#groupNames():java.util.List
 com.rankquest.command.CommandRegistry#install(com.mojang.brigadier.CommandDispatcher):void
 com.rankquest.command.CoreCommands#ctor()
 com.rankquest.command.CoreCommands#register(com.mojang.brigadier.CommandDispatcher):void

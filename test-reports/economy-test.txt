@@ -1,0 +1,30 @@
+RankQuest TEST REPORT - ECONOMY + MODULE MOI
+Thoi diem: 2026-12-20 06:34:56 (build 1.13.0)
+Mo truong: Java 25 (target 21) / Fabric loom 1.19.7 / gradle --no-daemon
+==============================================================================
+
+[PASS] com.rankquest.EconomyTest: tests=15 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.IncomeTaxTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.MigrationCompatTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.PetTaxModifierTest: tests=12 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.PointAmountFlexibleTest: tests=7 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.ServerBankTest: tests=2 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.TaxConfigUpgradeTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.TaxServiceTest: tests=9 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.TransactionServiceTest: tests=12 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.TransferTaxTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.antrom.AnTromLogicTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.anxin.AnXinConfigTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.bothi.BoThiLogicTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.EconomyShopConfigTest: tests=16 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.EconomyShopRegistrationTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.ShopPriceMigrationTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.ShopTaxIntegrationTest: tests=7 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.vipshop.VipShopConfigTest: tests=4 failures=0 errors=0 skipped=0
+
+TONG: 121 test, 0 fail, 0 error
+
+GHI CHU TRUNG THUC (pham vi kiem thu):
+- Kinh te: EconomyCoreApi/TransactionService (idempotency, thu), ServerBank, migration tuong thich, PointAmount (hau to 50k/1m/1.5m - /pay DUNG SAN tu truoc, /bothi dung chung).
+- Module moi: BoThiLogic (tu choi tu gui/bot/so tien/cooldown, rollback cooldown khi that bai), AnTromLogic (config sane, bo dem ngay, failBroadcast bat dinh), AnXinConfig (thong bao dan /bothi, khong tu che giao dich). VipShopConfig (JSON, chuan hoa, ma mau).
+- Giao dich that qua TransactionService chay TREN SERVER - unit test chi kiem logic dau vao; double-transaction da chan bang idempotency key rieng moi lan goi (co so san /pay).

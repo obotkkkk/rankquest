@@ -56,45 +56,87 @@ public final class GpChestAnimation {
     /** Loại rương hiển thị theo cấp Key. */
     public enum ChestKind { CHEST, SHULKER, ENDER }
 
-    /** Player đang xem animation (chặn quay tiếp trong lúc animation chạy). */
-    private static final Map<UUID, Boolean> PLAYING = new ConcurrentHashMap<>();
+    /** Player đang xem animation (chặn quay tiếp trong lúc animation chạy).
+     *  <p>v3 FIX bug "kẹt Đang quay": giá trị = thời điểm HẾT HẠN (ms). Cờ luôn tự
+     *  mở khoá sau animationMaxTicks + 10s dù mọi đường thông thường bị lỡ (exception
+     *  giữa chừng, server lag, lỗi NBT...) - không bao giờ kẹt vĩnh viễn nữa.</p> */
+    private static final Map<UUID, Long> PLAYING = new ConcurrentHashMap<>();
     /**
      * Thưởng CHỜ TRAO: chỉ trao SAU khi animation kết thúc (đúng yêu cầu "chưa quay xong
      * không phát quà"). Kết quả đã chốt + lưu DB TRƯỚC đó nên an toàn; nếu người chơi
      * disconnect/restart GIỮA animation thì trao NGAY tại sự kiện disconnect (player
      * entity còn tồn tại, inventory vẫn được lưu sau đó) - không mất thưởng.
      */
-    private static final Map<UUID, Runnable> PENDING_DELIVERY = new ConcurrentHashMap<>();
+    /**
+     * Thưởng CHỜ TRAO: chỉ trao SAU khi animation kết thúc. v3 FIX "chết cùng lúc nhận
+     * quà => mất item": giá trị là {@link BooleanSupplier} - trả về TRUE chỉ khi trao
+     * THÀNH CÔNG cho player CÒN SỐNG (resolve FRESH theo UUID, không dùng entity cũ đã
+     * chết/respawn). Trả về false -> GIỮ LẠI và tự thử lại khi respawn/join/disconnect.
+     * Không mất thưởng, không nhân đôi (bỏ khỏi sổ chỉ khi đã trao xong).
+     */
+    private static final Map<UUID, java.util.function.BooleanSupplier> PENDING_DELIVERY = new ConcurrentHashMap<>();
 
-    /** Đăng ký phần thưởng chờ trao sau animation. */
-    public static void registerPendingDelivery(ServerPlayer player, Runnable delivery) {
-        if (player != null && delivery != null) {
-            PENDING_DELIVERY.put(player.getUUID(), delivery);
+    /** Đăng ký phần thưởng chờ trao sau animation (thử lại tới khi trao được). */
+    public static void registerPendingDelivery(UUID playerId, java.util.function.BooleanSupplier delivery) {
+        if (playerId != null && delivery != null) {
+            PENDING_DELIVERY.put(playerId, delivery);
         }
     }
 
-    /** Trao phần thưởng đang chờ (gọi khi animation xong HOẶC player disconnect). */
-    public static void firePendingDelivery(UUID playerId) {
+    /**
+     * Thử trao phần thưởng đang chờ (animation xong / disconnect / respawn / join).
+     *
+     * @return true nếu đã trao xong (hoặc không còn gì để trao); false nếu chưa trao được
+     *         (player chết/đang respawn) - phần thưởng vẫn giữ lại để thử lần sau.
+     */
+    public static boolean firePendingDelivery(UUID playerId) {
         if (playerId == null) {
-            return;
+            return true;
         }
-        Runnable delivery = PENDING_DELIVERY.remove(playerId);
-        if (delivery != null) {
-            try {
-                delivery.run();
-            } catch (Throwable t) {
-                LOGGER.error("[GachaPet] loi trao thuong cho {}: {}", playerId, t.toString());
-            }
+        java.util.function.BooleanSupplier delivery = PENDING_DELIVERY.get(playerId);
+        if (delivery == null) {
+            return true;
         }
+        boolean done;
+        try {
+            done = delivery.getAsBoolean();
+        } catch (Throwable t) {
+            LOGGER.error("[GachaPet] loi trao thuong cho {}: {}", playerId, t.toString());
+            done = false; // giữ lại, thử lần sau (không mất)
+        }
+        if (done) {
+            PENDING_DELIVERY.remove(playerId, delivery);
+        }
+        return done;
+    }
+
+    /** Player online VÀ còn sống (không đang chết/respawn) theo UUID - null nếu không. */
+    public static ServerPlayer onlineAlive(UUID playerId) {
+        var server = RankQuestAPI.server();
+        if (server == null || playerId == null) {
+            return null;
+        }
+        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+        if (player == null || player.isRemoved() || !player.isAlive()) {
+            return null;
+        }
+        return player;
     }
 
     private GpChestAnimation() {
     }
 
+    /** Đánh dấu đang quay - kèm hạn tự mở khoá (animation trần tối đa + 10s dự phòng). */
     public static void markPlaying(UUID playerId) {
         if (playerId != null) {
-            PLAYING.put(playerId, true);
+            PLAYING.put(playerId, playingDeadlineMs());
         }
+    }
+
+    /** Hạn tự mở khoá: trần animation (ticks) đổi ra ms + 10 giây dự phòng. */
+    private static long playingDeadlineMs() {
+        int maxTicks = Math.max(40, GpState.config().animationMaxTicks);
+        return System.currentTimeMillis() + maxTicks * 50L + 10_000L;
     }
 
     public static void clearPlaying(UUID playerId) {
@@ -104,7 +146,20 @@ public final class GpChestAnimation {
     }
 
     public static boolean isPlaying(UUID playerId) {
-        return playerId != null && PLAYING.containsKey(playerId);
+        if (playerId == null) {
+            return false;
+        }
+        Long deadline = PLAYING.get(playerId);
+        if (deadline == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() > deadline) {
+            // Hết hạn: tự mở khoá (đường clear thông thường đã lỡ - exception/lag)
+            PLAYING.remove(playerId, deadline);
+            LOGGER.warn("[GachaPet] animation lock cua {} het han tu dong (bug guard).", playerId);
+            return false;
+        }
+        return true;
     }
 
     /** Dọn trạng thái toàn bộ (server stopping) - VẪN trao các thưởng đang chờ (không mất). */
@@ -117,8 +172,26 @@ public final class GpChestAnimation {
 
     /** Quét dọn entity animation sót lại sau restart/crash. */
     public static void sweepLeftovers(ServerLevel... levels) {
+        int removed = sweepLeftoversNow(levels);
+        if (removed > 0) {
+            LOGGER.info("[GachaPet] da don {} entity animation sot lai sau restart.", removed);
+        }
+    }
+
+    /**
+     * v3: Quét dọn TRỰC TIẾP entity animation bị kẹt (rương/hiệu ứng hiển thị vĩnh viễn
+     * sau khi animation bị gián đoạn bởi exception/crash) - chạy được BẤT KỲ lúc nào
+     * qua lệnh admin {@code /rq gachapet clearchests}. Chỉ discard entity có tag
+     * {@link #ANIM_TAG} (do mod sinh ra) - không đụng block/entity thật của người chơi.
+     *
+     * @return số entity đã xoá
+     */
+    public static int sweepLeftoversNow(ServerLevel... levels) {
         int removed = 0;
         for (ServerLevel level : levels) {
+            if (level == null) {
+                continue;
+            }
             List<Entity> doomed = new ArrayList<>();
             level.getAllEntities().forEach(e -> {
                 if (!e.isRemoved() && e.getTags().contains(ANIM_TAG)) {
@@ -130,9 +203,7 @@ public final class GpChestAnimation {
                 removed++;
             }
         }
-        if (removed > 0) {
-            LOGGER.info("[GachaPet] da don {} entity animation sot lai sau restart.", removed);
-        }
+        return removed;
     }
 
     /** Chạy animation mở rương (không reveal pet). */
@@ -151,26 +222,61 @@ public final class GpChestAnimation {
                                   GpPetRegistry.PetDef revealDef, boolean isNewPet, Runnable onDone) {
         GpConfig cfg = GpState.config();
         Runnable finish = once(onDone);
+        // v3 FIX bug "kẹt đang quay": mọi đường thoát sớm đều phải mở khoá + trao thưởng
+        // (onDone của caller đã clearPlaying; try/catch dưới bảo vệ thêm nếu task throw).
         if (player == null || rewardIcon == null || rewardIcon.isEmpty()) {
+            clearPlaying(player == null ? null : player.getUUID());
+            firePendingDelivery(player == null ? null : player.getUUID());
             finish.run();
             return;
         }
         if (!cfg.chestAnimationEnabled) {
+            clearPlaying(player.getUUID());
+            firePendingDelivery(player.getUUID());
             finish.run();
             return;
         }
         Vec3 anchor0 = player.position();
         ServerLevel level = player.level() instanceof ServerLevel sl ? sl : null;
         if (level == null) {
+            clearPlaying(player.getUUID());
+            firePendingDelivery(player.getUUID());
             finish.run();
             return;
         }
         var sched = RankQuestAPI.scheduler();
         if (sched == null) {
+            clearPlaying(player.getUUID());
+            firePendingDelivery(player.getUUID());
             finish.run();
             return;
         }
+        // Làm mới hạn tự mở khoá từ lúc animation THỰC SỰ bắt đầu (DB latency không ăn vào hạn)
+        markPlaying(player.getUUID());
+        try {
+            scheduleAnimation(player, level, cfg, kind, rewardIcon, revealDef, isNewPet, finish);
+        } catch (Throwable t) {
+            // BUG GUARD: lỗi khi xếp lịch (vd NBT/registry) -> KHÔNG kẹt cờ, KHÔNG mất thưởng:
+            // dọn entity đã sinh, mở khoá, trao thưởng đang chờ và gọi callback đúng 1 lần.
+            LOGGER.error("[GachaPet] loi xếp lịch animation - kết thúc an toàn: {}", t.toString(), t);
+            try {
+                cleanupAll(level, List.of(), null);
+            } catch (RuntimeException ignored) {
+                // dọn hết mức có thể, không ném thêm lỗi
+            }
+            clearPlaying(player.getUUID());
+            firePendingDelivery(player.getUUID());
+            finish.run();
+        }
+    }
 
+    /** Toàn bộ lịch animation (tách khỏi playReveal để bọc try/catch trọn vẹn). */
+    private static void scheduleAnimation(ServerPlayer player, ServerLevel level, GpConfig cfg,
+                                          ChestKind kind, ItemStack rewardIcon,
+                                          GpPetRegistry.PetDef revealDef,
+                                          boolean isNewPet, Runnable finish) {
+        var sched = RankQuestAPI.scheduler();
+        Vec3 anchor0 = player.position();
         Vec3 anchor = anchor0;
         Vec3 center = anchor.add(0, 1.1, 0);
         int n = Math.max(4, cfg.animationChestCount);

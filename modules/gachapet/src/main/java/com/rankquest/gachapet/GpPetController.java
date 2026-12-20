@@ -1,6 +1,7 @@
 package com.rankquest.gachapet;
 
 import com.rankquest.api.RankQuestAPI;
+import com.rankquest.api.pet.Pet;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -45,6 +46,12 @@ public final class GpPetController {
 
     /** NBT tag đánh dấu entity là pet (để dọn dẹp + tránh bị coi là mob thường). */
     public static final String TAG_PET_ID = "rankquest_gachapet";
+
+    /** v3: entity này có phải pet đang triệu hồi của owner không (cho Thẻ đổi tên). */
+    public static boolean isOwnedBy(Entity entity, UUID ownerId) {
+        return entity != null && ownerId != null
+                && ownerId.equals(ENTITY_OWNER.get(entity.getUUID()));
+    }
     /** Tag ghi chủ sở hữu trên entity (giữ qua restart vì mob được lưu xuống world). */
     public static final String TAG_PET_OWNER = "rankquest_gachapet_owner:";
     /** entity UUID -> owner UUID - dùng cho per-viewer visibility (mixin tracking). */
@@ -116,7 +123,16 @@ public final class GpPetController {
             }
             Vec3 pos = player.position();
             mob.snapTo(pos.x - 1.0, pos.y + 0.5, pos.z, player.getYRot(), 0.0f);
-            mob.setCustomName(Component.literal(def.label()
+            // v3: tên tuỳ chỉnh (Thẻ đổi tên Pet) lưu theo UUID pet - ưu tiên hơn tên JSON
+            String shown = def.label();
+            Pet activePet = GpOwnership.activePet(player.getUUID());
+            if (activePet != null && activePet.typeId().equals(def.coreTypeId())) {
+                String custom = activePet.attributes().get(GpPetRoller.KEY_CUSTOM_NAME);
+                if (custom != null && !custom.isBlank()) {
+                    shown = custom;
+                }
+            }
+            mob.setCustomName(Component.literal(shown
                     + " §7(của §f" + player.getName().getString() + "§7)"));
             mob.setCustomNameVisible(true);
             mob.setNoAi(true);              // không va chạm AI, không đẩy player
@@ -482,7 +498,11 @@ public final class GpPetController {
         boolean onGround = pet.onGround();
         double vy;
         if (jumpBoost > 0 && onGround) {
-            vy = jumpBoost; // nhảy (cưỡi pet bấm space)
+            // v3 FIX "cưỡi pet không nhảy lên nổi 1 block": động lượng nhảy PHẢI được
+            // giữ trong ref.vy để các tick sau tiếp tục bay lên theo trọng lực. Trước đây
+            // vy chỉ dùng đúng 1 tick rồi ref.vy lại = 0 -> pet nhấc ~0.5 block rồi tụt.
+            vy = jumpBoost;
+            ref.vy = jumpBoost;
         } else {
             ref.vy = Math.max(-MAX_FALL, ref.vy - GRAVITY);
             vy = ref.vy;
@@ -492,12 +512,14 @@ public final class GpPetController {
             }
         }
         pet.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(vx, vy, vz));
-        // Tự nhảy qua block 1 cao khi bị chặn ngang (như mob vanilla có pathfinding)
+        // Tự nhảy qua block 1 cao khi bị chặn ngang (như mob vanilla có pathfinding).
+        // v3 FIX: chỉ set động lượng (0.42 = cú nhảy vanilla ≈ 1.25 block) và ĐỂ các
+        // tick sau mang theo trọng lực - trước đây gán ref.vy = 0 ngay sau 1 move
+        // nên chỉ nhấc 0.42 rồi rơi, không bao giờ lên nổi block đầy.
         if (pet.horizontalCollision && pet.onGround()) {
-            ref.vy = 0.42;
-            pet.setDeltaMovement(pet.getDeltaMovement().x, 0.42, pet.getDeltaMovement().z);
-            pet.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, 0.42, 0));
-            ref.vy = 0;
+            ref.vy = Math.max(ref.vy, 0.42);
+            pet.setDeltaMovement(pet.getDeltaMovement().x, Math.max(
+                    pet.getDeltaMovement().y, 0.42), pet.getDeltaMovement().z);
         }
     }
 
@@ -533,13 +555,22 @@ public final class GpPetController {
         }
         double jumpBoost = 0;
         if (ref.flying) {
-            // PET BIẾT BAY khi cưỡi: Space = bay LÊN liên tục, thả ra thì lơ lửng
-            // (không rơi); WASD điều khiển ngang như cưỡi ngựa.
+            // PET BIẾT BAY khi cưỡi: Space = bay LÊN liên tục; thả ra lơ lửng êm;
+            // v3 MỚI - BAY THEO TẦM NHÌN: ngước lên = bò lên từ từ, cúi đầu xuống =
+            // HẠ TỪ TỪ theo độ cúi (như bay elytra/creative), không cần bấm phím nào.
             if (input.jump()) {
                 ref.vy = Math.min(0.6, ref.vy + 0.12);
             } else {
-                ref.vy = ref.vy * 0.6; // giảm dần - lơ lửng êm
-                if (Math.abs(ref.vy) < 0.01) {
+                float pitch = rider.getXRot(); // -90 = nhìn thẳng lên, +90 = nhìn thẳng xuống
+                double pitchVy = 0;
+                if (Math.abs(pitch) > 12) {
+                    // vùng chết ±12° để nhìn ngang không bị trôi lên/xuất; tốc độ tỉ lệ
+                    // độ cúi/ngước (sin) - “từ từ” như yêu cầu, trần ~3 block/s.
+                    pitchVy = -Math.sin(Math.toRadians(pitch)) * 0.06;
+                }
+                ref.vy = ref.vy * 0.6 + pitchVy;
+                ref.vy = Math.max(-0.3, Math.min(0.5, ref.vy));
+                if (Math.abs(ref.vy) < 0.005) {
                     ref.vy = 0;
                 }
             }

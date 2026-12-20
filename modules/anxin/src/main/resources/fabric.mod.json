@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-anxin",
+  "version": "${version}",
+  "name": "RankQuest Ăn Xin",
+  "description": "/anxin - xin Point: thong bao den nguoi choi trong pham vi (chua co co che giao dich tu dong - cho admin quyet dinh).",
+  "authors": [
+    "Jok"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.rankquest.anxin.AnXinModule"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0"
+  }
+}

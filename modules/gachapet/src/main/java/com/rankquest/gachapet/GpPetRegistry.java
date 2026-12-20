@@ -18,6 +18,8 @@ public final class GpPetRegistry {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("RankQuest");
 
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
     /**
      * Định nghĩa 1 pet (dữ liệu thuần, dùng cho GUI/quay).
      *
@@ -51,6 +53,120 @@ public final class GpPetRegistry {
     private static final List<PetDef> PETS = new ArrayList<>();
     /** Số pet mặc định trong code (60) - pet tuỳ chỉnh nạp thêm từ file JSON. */
     private static int builtinCount = 0;
+
+    // ===== v3: nhóm + allowGacha + pet tự sinh (side-map, không phá record PetDef) =====
+    /** typeId -> nhóm (animal | monster | boss); null = suy theo rarity. */
+    private static final Map<String, String> GROUPS = new LinkedHashMap<>();
+    /** typeId -> cho phép xuất hiện trong gacha (mặc định true). */
+    private static final Map<String, Boolean> GACHA_OK = new LinkedHashMap<>();
+    /** typeId -> pet tự sinh từ registry (bị bỏ khi rebuild, không đè pet admin). */
+    private static final java.util.Set<String> AUTO_IDS = new java.util.HashSet<>();
+
+    /** Nhóm của pet: khai báo > tự sinh > suy theo rarity (COMMON=animal, UNCOMMON=monster,
+     *  RARE=boss) - đúng spec "phân loại phải có thể cấu hình, không chỉ dựa vào tên". */
+    public static String groupOf(PetDef def) {
+        if (def == null) {
+            return "animal";
+        }
+        String declared = GROUPS.get(def.typeId());
+        if (declared != null) {
+            return GpPetRoller.normalizeGroup(declared);
+        }
+        return switch (def.rarity()) {
+            case UNCOMMON -> "monster";
+            case RARE -> "boss";
+            default -> "animal";
+        };
+    }
+
+    /** Pet có được xuất hiện trong gacha không (mặc định true). */
+    public static boolean gachaAllowed(PetDef def) {
+        return def == null || GACHA_OK.getOrDefault(def.typeId(), Boolean.TRUE);
+    }
+
+    /** Đặt nhóm + allowGacha cho 1 pet (dùng bởi loader JSON và bộ tự sinh). */
+    public static synchronized void setFlags(String typeId, String group, Boolean allowGacha) {
+        if (typeId == null) {
+            return;
+        }
+        if (group != null) {
+            GROUPS.put(typeId, GpPetRoller.normalizeGroup(group));
+        }
+        if (allowGacha != null) {
+            GACHA_OK.put(typeId, allowGacha);
+        }
+    }
+
+    /** Danh sách pet của 1 bậc CHỈ gồm pet được phép gacha (pool quay). */
+    public static List<PetDef> byRarityGacha(GpPetRarity rarity) {
+        return byRarity(rarity).stream().filter(GpPetRegistry::gachaAllowed).toList();
+    }
+
+    /** Xoá các pet TỰ SINH (rebuild theo registry/config) - pet admin + mặc định giữ nguyên. */
+    public static synchronized void clearAuto() {
+        PETS.removeIf(def -> AUTO_IDS.contains(def.typeId()));
+        AUTO_IDS.forEach(id -> {
+            GROUPS.remove(id);
+            GACHA_OK.remove(id);
+        });
+        AUTO_IDS.clear();
+    }
+
+    /** Đăng ký 1 pet tự sinh; trả về false nếu trùng id hoặc mob đã có pet khác dùng. */
+    public static synchronized boolean registerAuto(PetDef def, String group, boolean allowGacha) {
+        if (def == null || def.typeId() == null) {
+            return false;
+        }
+        boolean exists = PETS.stream().anyMatch(p -> p.typeId().equals(def.typeId())
+                || p.mobEntityType().equalsIgnoreCase(def.mobEntityType()));
+        if (exists) {
+            return false; // pet mặc định/admin JSON cho mob này đã có - KHÔNG ghi đè
+        }
+        if (!PETS.add(def)) {
+            return false;
+        }
+        AUTO_IDS.add(def.typeId());
+        setFlags(def.typeId(), group, allowGacha);
+        return true;
+    }
+
+    /**
+     * Chọn 1 pet còn thiếu từ pool theo TRỌNG SỐ nhóm (boss hiếm hơn monster, monster
+     * hiếm hơn animal). Pet không cho phép gacha bị loại. owned = core typeIds "gp_xxx".
+     */
+    public static PetDef pickMissingPetWeighted(List<PetDef> poolOfRarity,
+                                                java.util.Set<String> ownedCoreTypeIds,
+                                                double animalWeight, double monsterWeight,
+                                                double bossWeight) {
+        List<PetDef> missing = poolOfRarity.stream()
+                .filter(def -> gachaAllowed(def))
+                .filter(def -> !ownedCoreTypeIds.contains(def.coreTypeId()))
+                .toList();
+        if (missing.isEmpty()) {
+            return null;
+        }
+        double total = 0;
+        double[] weights = new double[missing.size()];
+        for (int i = 0; i < missing.size(); i++) {
+            weights[i] = switch (groupOf(missing.get(i))) {
+                case "monster" -> Math.max(0, monsterWeight);
+                case "boss" -> Math.max(0, bossWeight);
+                default -> Math.max(0, animalWeight);
+            };
+            total += weights[i];
+        }
+        if (total <= 0) {
+            return missing.get(RANDOM.nextInt(missing.size()));
+        }
+        double roll = RANDOM.nextDouble() * total;
+        for (int i = 0; i < missing.size(); i++) {
+            roll -= weights[i];
+            if (roll < 0) {
+                return missing.get(i);
+            }
+        }
+        return missing.get(missing.size() - 1);
+    }
 
     static {
         // ---------- COMMON (20) ----------
@@ -232,6 +348,10 @@ public final class GpPetRegistry {
         if (PETS.size() > builtinCount) {
             PETS.subList(builtinCount, PETS.size()).clear();
         }
+        // Side-map chỉ giữ flag của pet mặc định còn lại
+        GROUPS.keySet().retainAll(PETS.stream().map(PetDef::typeId).toList());
+        GACHA_OK.keySet().retainAll(PETS.stream().map(PetDef::typeId).toList());
+        AUTO_IDS.clear();
     }
 
     /**

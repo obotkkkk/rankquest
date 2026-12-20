@@ -1,5 +1,94 @@
 # Changelog
 
+## 1.13.0 (v3)
+
+### Sửa lỗi theo phản hồi server thật
+- **Kẹt "Đang quay" gacha:** mọi exception trong luồng quay/animation trước đây làm cờ
+  `PLAYING` kẹt vĩnh viễn (quay tiếp luôn báo "bạn đang quay"). Giờ: cờ có HẠN tự mở khoá
+  (animationMaxTicks + 10s), luồng DB bọc try/catch (lỗi -> hoàn Key hoặc báo "đã lưu an
+  toàn"), lịch animation bọc try/catch (lỗi -> dọn entity + trao thưởng + callback đúng 1 lần).
+- **Rương/hiệu ứng animation kẹt hiển thị vĩnh viễn:** lệnh admin `/rq gachapet
+  clearchests` quét MỌI dimension xoá entity có tag `rankquest_gacha_anim`; Vanilla
+  tương đương: `/kill @e[nbt={Tags:["rankquest_gacha_anim"]}]`.
+- **Chết cùng lúc nhận quà => mất item:** phần thưởng resolve player FRESH theo UUID lúc
+  trao; player đang chết/respawn/offline -> GIỮ LẠI và trao lại khi respawn/join
+  (hook AFTER_RESPAWN + JOIN). Không mất, không nhân đôi.
+- **Cưỡi pet không nhảy lên nổi 1 block:** động lượng nhảy bị mất sau 1 tick (ref.vy
+  không ghi kết quả jump) + auto-step gán ref.vy=0 ngay. Giữ đúng vật lý vanilla:
+  Space nhảy ~1.8 block, auto-step ~1.25 block.
+- **Cưỡi pet bay theo tầm nhìn (mới):** ngước lên = bay lên từ từ, cúi đầu = hạ từ từ
+  (tỉ lệ pitch, vùng chết ±12°); Space vẫn = bay lên mạnh.
+- **Tháo pet vẫn bị coi đang trang bị (bug gốc):** cờ equipped được Core ghi vào
+  ATTRIBUTES nhưng module đọc METADATA -> luôn "đang trang bị". Giờ đọc cả hai, "0" ở
+  bất kỳ nơi nào = đã tháo.
+- **Prefix rank `[ dev ]` hỏng:** đã được `PrefixText` xử lý từ bản trước (giữ nguyên
+  khoảng trắng, cắt theo ký tự nhìn thấy, không dính username); kiểm tra lại toàn bộ
+  đường chat/tab/GUI - không còn đường cắt thô nào.
+
+### Pet v3 (nâng cấp lớn)
+- **Bỏ giới hạn cứng 20 pet/rarity:** `maxPerRarity: 0` = KHÔNG GIỚI HẠN (mặc định mới);
+  vẫn đặt được trần mềm nếu muốn. "Đầy pool" = sở hữu hết pool gacha của bậc.
+- **Pet tự sinh từ registry 1.21.11:** mọi entity hợp lệ (động vật, dân làng, quái,
+  boss) thành pet - loại entity kỹ thuật (item, projectile, xp orb, marker...).
+  Phân loại cấu hình được: `bossEntities`/`monsterEntities`/`animalEntities` + denylist.
+  Pet mặc định + pet admin JSON LUÔN THẮNG (không ghi đè, không xoá pet người chơi).
+- **Random chỉ số + buff ĐÚNG MỘT LẦN theo từng con pet (UUID):** random trong CÙNG
+  transaction tạo pet, lưu vào `Pet.attributes` (stat.* + buff.*) - equip/unequip/
+  relog/restart KHÔNG random lại. Nhóm A (động vật): chỉ số thấp, 0 buff; B (quái):
+  trung bình, 1-2 buff; C (boss): cao, 3-4 buff mạnh, trọng số gacha thấp.
+- **Chỉ số áp lên CHỦ NHÂN** qua AttributeModifier vanilla (MAX_HEALTH, ATTACK_DAMAGE,
+  ARMOR, MOVEMENT_SPEED, ATTACK_SPEED) - modifier transient + Identifier đạo hàm từ
+  petId (idempotent, không cộng dồn, không đụng modifier của hệ thống khác).
+- **Buff theo instance:** GpBuffManager dùng đúng buff đã lưu; gỡ đúng modifier của mình;
+  pet cũ chưa random giữ hành vi cũ (không random lại).
+- **Gacha pool theo trọng số nhóm:** animal > monster > boss (config `gachaWeight`);
+  `allowGacha` trong pet JSON quyết định pet có vào pool không; tỷ lệ Key 5/4/3% và tỷ lệ
+  mở Key thành công theo từng loại Key giữ nguyên từ v2.
+- **Pet JSON mở rộng:** `entityType` (bí danh `mob`), `group`, `allowGacha`,
+  `randomStats`/`randomBuffs` (giữ tương thích spec).
+
+### Thẻ đổi tên Pet + Shop VIP
+- **Thẻ đổi tên Pet:** mua ở Shop VIP -> chuột phải nhập tên (qua chat, hỗ trợ &màu,
+  hex &#FFAA00, unicode/icon, ≤32 ký tự nhìn thấy) -> chuột phải lần nữa đổi tên trên
+  thẻ (CHƯA tiêu thẻ) -> Shift + chuột phải vào Pet CỦA MÌNH đang triệu hồi: ghi DB
+  theo UUID pet TRƯỚC, thành công mới tiêu 1 thẻ, tên trên model cập nhật NGAY, giữ
+  sau relog/restart. DB thất bại -> không tiêu thẻ.
+- **Module mới `rankquest-vipshop`:** ô Shop VIP trong `/shopgui` (slot 5) + `/vipshop`.
+  Sản phẩm thêm bằng JSON `config/rankquest/vipshop.json` (specialItem hoặc item
+  vanilla, giá, maxPurchase, lore). Thanh toán Point qua EconomyCoreApi (transaction
+  idempotent async), chặn spam click, kiểm số dư bất đồng bộ.
+
+### Module mới
+- **`/bothi <player> <point>`:** chuyển Point qua EconomyCoreApi (TRANSFER + thuế như
+  /pay, ATOMIC); hỗ trợ hậu tố 5k/1.5m; broadcast toàn server khi >= `broadcastMinPoint`
+  (cooldown riêng); người nhận phải online; chặn tự gửi/bot/spam.
+- **`/antrom`:** móc Point người gần nhất (cùng dimension, ≤ maxDistance, không bot/
+  chính mình); mặc định CHỈ 10% thành công (thất bại là chủ đạo); THẤT BẠI broadcast
+  toàn server (kẻ trộm bị nới nhá, cooldown broadcast riêng); thành công: giao dịch
+  ATOMIC, không vượt số dư mục tiêu, không tạo Point từ hư không; cooldown + giới hạn
+  ngày; dimension cấm; thông báo riêng 2 bên.
+- **`/anxin`:** kêu xin Point trong bán kính config (cooldown + giới hạn ngày, âm
+  thanh). CHƯA có giao dịch tự động (đúng spec - chờ admin chốt cơ chế quyên góp);
+  thông báo hướng dẫn người cho dùng `/bothi`.
+
+### Help + Reset config
+- **`/rq help`:** help tổng - liệt kê module ĐANG BẬT (nhóm lệnh đã đăng ký), mô tả,
+  đường dẫn help riêng, phân trang. `/rq help <module>` dẫn tới help riêng.
+- **Help riêng bổ sung:** gachapet, vipshop (bothi/antrom/anxin có sẵn khi tạo;
+  taixiu/ah... giữ nguyên như cũ - không tạo trùng).
+- **`/rq reset <module> [confirm]` + `/rq resetall confirm`:** reset config module về
+  mặc định đóng gói trong JAR (KHÔNG lấy file đã sửa làm gốc); backup trước vào
+  `config/rankquest/**/backup/`; reload lỗi -> tự ROLLBACK. Chỉ đụng config - tuyệt
+  đối không đụng database/dữ liệu người chơi. Đã đăng ký: gachapet, vipshop, bothi,
+  antrom, anxin, truyna, veso, top, auctionhouse.
+
+### Kinh tế / an toàn
+- Mọi giao dịch mới đi qua EconomyCoreApi/TransactionService (idempotency key riêng);
+  kiểm số dư bất đồng bộ (không block server thread) ở antrom/vipshop.
+- `updatePetAttributes` (Core): ghi nhiều attribute trong MỘT lần ghi DB.
+
+# Changelog
+
 ## 1.12.9
 
 Sửa 3 lỗi Pet (theo phản hồi server thật) — LOẠI BỎ HOÀN TOÀN sự phụ thuộc mixin:

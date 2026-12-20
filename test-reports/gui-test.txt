@@ -1,0 +1,21 @@
+RankQuest TEST REPORT - GUI/COMMAND REGISTRATION
+Thoi diem: 2026-12-20 06:34:56 (build 1.13.0)
+Mo truong: Java 25 (target 21) / Fabric loom 1.19.7 / gradle --no-daemon
+==============================================================================
+
+[PASS] com.rankquest.CommandRegistryTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.ConfigAndPermissionTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.LegacyModuleSimulationTest: tests=2 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.ModuleAndEventTest: tests=10 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.NameKeyTest: tests=2 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.RankLineTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.TaxConfigUpgradeTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.shop.AuctionEngineTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.shop.AuctionRepositoryTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.shop.ShopRegistryTest: tests=9 failures=0 errors=0 skipped=0
+
+TONG: 44 test, 0 fail, 0 error
+
+GHI CHU TRUNG THUC (pham vi kiem thu):
+- GUI deu dung CoreMenu (SimpleContainer + SlotAction) - dang ky lenh qua CommandRegistry (co test). GUI /pet phan trang giu nguyen; nút An/Hien giu nguyen tu 1.12.9.
+- GUI duoc kiem thu o MUC DANG KY/logic; so do GUI thuc te can chay server dev va xem bang capture_screenshot - chua lam trong phien nay ( trung thuc: KHONG bao da kiem GUI thuc te).

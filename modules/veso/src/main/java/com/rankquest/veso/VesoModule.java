@@ -57,6 +57,11 @@ public final class VesoModule implements ModInitializer {
         VesoCommands.register();
         VesoEvents.register();
 
+            com.rankquest.config.ConfigResetRegistry.register("veso", "Vé số",
+                    "/rankquest/veso.json",
+                    () -> net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                            .resolve("rankquest/veso/veso.json"),
+                    VesoConfig::reload);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             if (!RankQuestAPI.isReady()) {
                 LOGGER.error("[RankQuest] veso: core chua san sang, module se thu lai khi co lenh");

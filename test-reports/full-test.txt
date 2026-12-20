@@ -1,0 +1,93 @@
+RankQuest TEST REPORT - TOAN BO (full test)
+Thoi diem: 2026-12-20 06:34:56 (build 1.13.0)
+Mo truong: Java 25 (target 21) / Fabric loom 1.19.7 / gradle --no-daemon
+==============================================================================
+
+[PASS] com.rankquest.ApiSurfaceTest: tests=2 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.ApiVersionTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.CommandRegistryTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.ConfigAndPermissionTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.DatabaseTest: tests=7 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.EconomyTest: tests=15 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.IncomeTaxTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.LegacyModuleSimulationTest: tests=2 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.MigrationCompatTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.ModuleAndEventTest: tests=10 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.NameKeyTest: tests=2 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.PetServiceTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.PetTaxModifierTest: tests=12 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.PointAmountFlexibleTest: tests=7 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.RankLineTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.ServerBankTest: tests=2 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.TaxConfigUpgradeTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.TaxServiceTest: tests=9 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.TransactionServiceTest: tests=12 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.TransferTaxTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.antrom.AnTromLogicTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.anxin.AnXinConfigTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.auctionhouse.AhBlacklistPureTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.auctionhouse.AhEngineTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.auctionhouse.AhRepositoryTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.bothi.BoThiLogicTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.DefaultShopDataTest: tests=11 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.EconomyShopConfigTest: tests=16 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.EconomyShopRegistrationTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.SellCommandsTest: tests=7 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.SellTest: tests=6 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.ShopLocksTest: tests=2 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.ShopPriceMigrationTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.ShopTaxIntegrationTest: tests=7 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.economyshop.ShulkerSellEngineTest: tests=7 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.gachapet.GachaEngineTest: tests=12 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.gachapet.GpBuffPlanTest: tests=6 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.gachapet.GpConfigAndSchemaTest: tests=9 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.gachapet.GpNameCardTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.gachapet.GpPetFileLoaderTest: tests=7 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.quest.QuestTest: tests=15 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.rank.PrefixTextTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.rank.RankTest: tests=13 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.shop.AuctionEngineTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.shop.AuctionRepositoryTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.shop.ShopRegistryTest: tests=9 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.BankCommandTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.BetServiceTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.CountdownDisplayIntegrationTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.CountdownRendererTest: tests=10 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.MoneyInvarianceTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.PredeterminedResultTest: tests=6 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.ProvablyFairTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.SeedHiddenTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.SimulationFourCombosTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.TaiXiuConfigStoreTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.TaiXiuEngineTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.TaiXiuRepositoryTest: tests=6 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.TaiXiuSimulationTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.WebhookConfigStoreTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.WebhookMoneyIsolationTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.WebhookOutboxWorkerTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.WebhookPayloadBuilderTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.taixiu.WebhookTransportTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.thachdau.DuelEngineTest: tests=34 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.thachdau.DuelMathTest: tests=6 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.thachdau.DuelMessagesTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.thachdau.DuelRecoveryTest: tests=7 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.thachdau.DuelRepositoryTest: tests=6 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.thachdau.DuelSimulationTest: tests=1 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.thachdau.DuelStateTransitionTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.thachdau.SoundValidationTest: tests=5 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.thachdau.ThachDauConfigStoreTest: tests=10 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.top.TopRankSyncTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.top.TopTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.truyna.TruynaTest: tests=6 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.veso.VesoItemTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.veso.VesoMathTest: tests=6 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.veso.VesoPoolTest: tests=4 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.veso.VesoTest: tests=8 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.vipshop.VipShopConfigTest: tests=4 failures=0 errors=0 skipped=0
+
+TONG: 498 test, 0 fail, 0 error
+
+GHI CHU TRUNG THUC (pham vi kiem thu):
+- Build: ./gradlew build --no-daemon -Dorg.gradle.workers.max=2 -> BUILD SUCCESSFUL (toan bo module + jar).
+- Phan vi trai: chay server that + GameTest + bot gia lap chua thuc hien trong phien nay (moi truong sandbox khong chay duoc Minecraft server tu dong). Checklist thu cong: TEST.md.
+- db.sync() tren server thread: audit xong - khong con caller trong tick loop; cac caller con lai la duong click/GUI/command (warning da duoc throttle 60s/caller tu truoc); cac duong moi deu dung bat dong bo (getBalanceAsync/executeAsync/db-truth). Khong tat logger.

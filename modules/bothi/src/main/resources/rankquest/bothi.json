@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "enabled": true,
+  "minPoint": 100,
+  "maxPoint": 0,
+  "cooldownSeconds": 10,
+  "broadcastMinPoint": 1000,
+  "broadcastEnabled": true,
+  "broadcastCooldownSeconds": 30,
+  "broadcastTemplate": "§6[BỐ THÍ] §e{giver} §ađã bố thí §6{point} Point §acho §e{receiver}!",
+  "requireOnline": true,
+  "messages": {
+    "prefix": "§6[BỐ THÍ] ",
+    "success": "§aĐã bố thí §e{point} Point §acho §f{receiver}§a.",
+    "received": "§a{giver} §ađã bố thí cho bạn §e{point} Point§a!",
+    "failed": "§cKhông bố thí được: §7{error}",
+    "self": "§cKhông thể bố thí cho chính mình.",
+    "offline": "§cNgười chơi §e{receiver} §ckhông online.",
+    "bot": "§cKhông thể bố thí cho bot.",
+    "badAmount": "§cSố Point không hợp lệ! Ví dụ: /bothi Steve 5000 (hoặc 5k)",
+    "tooSmall": "§cTối thiểu §e{min} Point§c mỗi lần bố thí.",
+    "tooBig": "§cTối đa §e{max} Point§c mỗi lần bố thí.",
+    "cooldown": "§cBố thí quá nhanh - chờ §e{seconds}s§c nữa."
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-vipshop",
+  "version": "${version}",
+  "name": "RankQuest Shop VIP",
+  "description": "Shop VIP ban vat pham dac biet bang Point (vd: The Doi Ten Pet). Them san pham bang JSON config/rankquest/vipshop.json.",
+  "authors": [
+    "Jok"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.rankquest.vipshop.VipShopModule"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0",
+    "rankquest-shop": ">=1.0.0"
+  }
+}

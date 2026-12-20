@@ -2,6 +2,7 @@ package com.rankquest.api.pet;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -39,6 +40,20 @@ public interface PetService {
      * @throws IllegalArgumentException neu type chua dang ky hoac rarity khong hop le
      */
     Pet createPet(UUID ownerUuid, String ownerName, String typeId, PetRarity rarity);
+
+    /**
+     * Tao pet moi voi attribute map san co (vd chi so/buff da random mot lan theo
+     * instance). Ghi dung trong CUNG transaction tao pet - khong co khoang race,
+     * khong bao gio random lan thu hai.
+     */
+    Pet createPet(UUID ownerUuid, String ownerName, String typeId, PetRarity rarity,
+                  Map<String, String> attributes);
+
+    /**
+     * Ghi them (merge) nhieu key vao attribute cua 1 pet trong MOT lan ghi DB.
+     * Value null trong map = xoa key. Chi chu so huu moi sua duoc.
+     */
+    boolean updatePetAttributes(UUID ownerUuid, String petId, Map<String, String> attributes);
 
     default Pet createPet(UUID ownerUuid, String ownerName, String typeId) {
         return createPet(ownerUuid, ownerName, typeId, null);

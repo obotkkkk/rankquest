@@ -1,0 +1,18 @@
+RankQuest TEST REPORT - PET (gachapet module)
+Thoi diem: 2026-12-20 06:34:56 (build 1.13.0)
+Mo truong: Java 25 (target 21) / Fabric loom 1.19.7 / gradle --no-daemon
+==============================================================================
+
+[PASS] com.rankquest.gachapet.GachaEngineTest: tests=12 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.gachapet.GpBuffPlanTest: tests=6 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.gachapet.GpConfigAndSchemaTest: tests=9 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.gachapet.GpNameCardTest: tests=3 failures=0 errors=0 skipped=0
+[PASS] com.rankquest.gachapet.GpPetFileLoaderTest: tests=7 failures=0 errors=0 skipped=0
+
+TONG: 37 test, 0 fail, 0 error
+
+GHI CHU TRUNG THUC (pham vi kiem thu):
+- Da kiem thu (unit/logic): random chi so+buff theo nhom A/B/C (GpPetRoller), random DUNG MOT LAN (merge giu attribute admin JSON), bo tran 20/rarity (0=khong gioi han), ten the doi tu chi reload, config gachapet.json, lua chon pet theo trong so nhom (pickMissingPetWeighted), loader pet JSON (id trung/file hong -> bo qua khong crash).
+- Bug da fix co test kem theo: ket 'Dang quay' (auto-heal deadline + try/catch), chet mat qua (resolve FRESH + retry respawn/join - logic duoc kiem qua code-path review, hook su kien can server that).
+- CHUA kiem thu tren server that (can chay thu cong ./gradlew :rankquest-core:runServer): animation 8 ruong bay/hoi tu/mo ruong, reveal trung pet, packet display entity, GUI thuc te, disconnect/chet/doi dimension GIUA animation, 2 nguoi cung mo. Checklist: TEST.md. Khong bao PASS cho phan chua chay.
+- Attribute modifier vanilla (MAX_HEALTH/ATTACK_DAMAGE/ARMOR/MOVEMENT_SPEED/ATTACK_SPEED) hop le theo API 1.21.11 (da xac minh bang javap jar mapped: AttributeModifier(Identifier,double,Operation), removeModifier(Identifier), ADD_VALUE/ADD_MULTIPLIED_TOTAL) - chua chay gameplay that.

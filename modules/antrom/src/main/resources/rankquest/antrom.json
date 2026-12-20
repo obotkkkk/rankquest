@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "enabled": true,
+  "maxDistance": 5.0,
+  "successChance": 10.0,
+  "minSteal": 100,
+  "maxSteal": 1000,
+  "cooldownSeconds": 300,
+  "dailyLimit": 10,
+  "notifyTarget": true,
+  "notifyThief": true,
+  "failBroadcastEnabled": true,
+  "failBroadcastCooldownSeconds": 10,
+  "failBroadcastTemplate": "§c[ĂN TRỘM] §f{thief} §7đã cố móc Point của §f{target} §7và BỊ PHÁT HIỆN!",
+  "excludeBots": true,
+  "bannedWorlds": [],
+  "messages": {
+    "prefix": "§c[ĂN TRỘM] ",
+    "success": "§a§lTRỘM THÀNH CÔNG! §aBạn móc được §e{point} Point §atừ §f{target}§a!",
+    "fail": "§cBị phát hiện! Bạn không móc được Point nào từ §f{target}§c.",
+    "targetAlert": "§c⚠ §f{thief} §7đã cố móc Point của bạn và bị phát hiện!",
+    "targetStolen": "§c⚠ §f{thief} §7đã móc của bạn §e{point} Point§7!",
+    "noTarget": "§7Không có ai trong tầm §e{distance} §7block để móc.",
+    "cooldown": "§cCòn §e{seconds}s §cqua mới được trộm tiếp.",
+    "dailyLimit": "§cBạn đã trộm đủ §e{limit} §clần hôm nay. Mai quay lại nhé!",
+    "bannedWorld": "§cKhông thể trộm ở dimension này.",
+    "notEnoughTarget": "§7§o{target} nghèo quá, chẳng móc được gì..."
+  }
+}

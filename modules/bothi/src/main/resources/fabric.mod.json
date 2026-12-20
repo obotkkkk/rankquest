@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-bothi",
+  "version": "${version}",
+  "name": "RankQuest Bố Thí",
+  "description": "/bothi <player> <point> - chuyen Point cho nguoi choi khac, thong bao toan server khi giao dich thanh cong.",
+  "authors": [
+    "Jok"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.rankquest.bothi.BoThiModule"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0"
+  }
+}

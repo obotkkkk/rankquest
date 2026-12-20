@@ -35,11 +35,16 @@ public final class GachaPet implements ModInitializer {
 
         // 2. Chuột phải Pet Key / Thẻ Point; chuột phải lên PET để cưỡi/xuống
         UseItemCallback.EVENT.register(GachaPet::onUseItem);
+        GpNameCard.register(); // v3: Thẻ đổi tên Pet - bắt tên nhập qua chat
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register(
                 (player, world, hand, entity, hitResult) -> {
                     if (world.isClientSide() || !(player instanceof ServerPlayer sp)
                             || !(entity instanceof net.minecraft.world.entity.Mob)) {
                         return net.minecraft.world.InteractionResult.PASS;
+                    }
+                    // v3: Thẻ đổi tên (Shift + chuột phải lên pet của mình) xử lý TRƯỚC cưỡi
+                    if (GpNameCard.handleEntityClick(sp, entity, hand)) {
+                        return net.minecraft.world.InteractionResult.SUCCESS;
                     }
                     return GpPetController.handleRideClick(sp, entity, hand)
                             ? net.minecraft.world.InteractionResult.SUCCESS
@@ -75,7 +80,8 @@ public final class GachaPet implements ModInitializer {
             GpPetController.despawn(handler.player.getUUID());
             // Dọn trạng thái spin giữa chừng - tránh chặn lượt quay sau khi relog
             GpChestAnimation.clearPlaying(handler.player.getUUID());
-            // TRAO THƯỞNG đang chờ (nếu disconnect giữa animation - không mất thưởng)
+            // TRAO THƯỞNG đang chờ (nếu disconnect giữa animation - không mất thưởng).
+            // v3: nếu chưa trao được (player đang chết) -> GIỮ LẠI, trao khi join/respawn sau.
             GpChestAnimation.firePendingDelivery(handler.player.getUUID());
             // Dọn sổ buff pet + cache sở hữu + cache hiển thị (relog sẽ nap lai bat dong bo)
             GpBuffManager.forget(handler.player.getUUID());
@@ -85,7 +91,15 @@ public final class GachaPet implements ModInitializer {
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) ->
                 GpPetEffect.sync(player));
         net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register(
-                (oldPlayer, newPlayer, alive) -> GpPetEffect.sync(newPlayer));
+                (oldPlayer, newPlayer, alive) -> {
+                    GpPetEffect.sync(newPlayer);
+                    // v3 FIX "chết cùng lúc nhận quà": entity MỚI sau respawn - trao lại
+                    // phần thưởng đang chờ (nếu trước đó trả false do player đang chết)
+                    GpChestAnimation.firePendingDelivery(newPlayer.getUUID());
+                });
+        // v3: join lại cũng thử trao phần thưởng đang chờ (disconnect khi đang chết)
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                GpChestAnimation.firePendingDelivery(handler.player.getUUID()));
 
         // 4. Server ready: nạp config, đăng ký pet types + TaxModifierProvider
         ServerLifecycleEvents.SERVER_STARTED.register(GachaPet::bootstrap);
@@ -113,9 +127,18 @@ public final class GachaPet implements ModInitializer {
             // Đăng ký migration bảng cài đặt Ẩn/Hiện Pet (theo UUID, append-only)
             GpVisibilitySettings.registerMigrations();
             GpState.set(GpConfig.load());
+            // v3: đăng ký reset config (/rq reset gachapet) - chỉ config, không đụng dữ liệu
+            com.rankquest.config.ConfigResetRegistry.register("gachapet", "Gacha Pet (giá rương, tỷ lệ, buff...)",
+                    "/rankquest/gachapet.json",
+                    () -> net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                            .resolve("rankquest/gachapet.json"),
+                    () -> GpState.set(GpConfig.reload()));
             // Pet tuỳ chỉnh từ file JSON của admin (config/rankquest/pets.json + pets/*.json)
             GpPetFileLoader.loadDefaultLayout(
                     net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("rankquest"));
+            // v3: pet tự sinh từ MỌI entity hợp lệ trong registry (động vật, dân làng,
+            // quái, boss) - không ghi đè pet mặc định/admin, không xoá pet người chơi
+            GpAutoPets.rebuild();
             GpPetRegistry.registerToCore();
             if (RankQuestAPI.isServiceReady() && RankQuestAPI.taxManager() != null) {
                 RankQuestAPI.taxManager().modifiers().registerProvider(new GpTaxModifierProvider());
@@ -154,6 +177,11 @@ public final class GachaPet implements ModInitializer {
             return InteractionResult.PASS;
         }
         ItemStack stack = player.getItemInHand(hand);
+        // v3: Thẻ đổi tên Pet - chuột phải để nhập tên (chưa tiêu thẻ)
+        if (GpItems.isPetNameCard(stack)) {
+            GpNameCard.handleUse(player, hand);
+            return InteractionResult.SUCCESS;
+        }
         if (GpItems.isPetKey(stack)) {
             GpPetRarity rarity = GpItems.keyRarity(stack);
             if (rarity == null) {
@@ -223,6 +251,34 @@ public final class GachaPet implements ModInitializer {
                     return 1;
                 }));
         CommandRegistry.addRqGroup("gachapet", group -> group
+                .then(Commands.literal("help").executes(ctx -> {
+                    Message.line(ctx.getSource(), "§6§l✦ GACHA PET ✦");
+                    Message.line(ctx.getSource(), "§e/gacha §7- mở rương quay (chuột phải Key = quay luôn, Shift = GUI)");
+                    Message.line(ctx.getSource(), "§e/pet §7- danh sách Pet: trang bị/ẩn/hiện/thống kê");
+                    Message.line(ctx.getSource(), "§e/rq gachapet givekey <COMMON|UNCOMMON|RARE> §7- admin đưa Key");
+                    Message.line(ctx.getSource(), "§e/rq gachapet clearchests §7- admin: xoá rương animation kẹt");
+                    Message.line(ctx.getSource(), "§e/rq gachapet reload §7- admin: nạp lại config + pet JSON");
+                    Message.line(ctx.getSource(), "§7Pet: §fmỗi con có chỉ số + buff random RIÊNG (random 1 lần khi nhận, lưu theo UUID)");
+                    Message.line(ctx.getSource(), "§7Nhóm: §aĐộng vật (0 buff) §7| §bQuái (1-2 buff) §7| §4Boss (3-4 buff, hiếm)");
+                    Message.line(ctx.getSource(), "§7Lỗi thường gặp: báo Đang quay khi animation chưa xong (tự mở khoá sau ~12s nếu kẹt)");
+                    return 1;
+                }))
+                .then(Commands.literal("clearchests")
+                        .executes(ctx -> {
+                            if (!admin(ctx.getSource())) {
+                                return Message.noPermission(ctx.getSource());
+                            }
+                            // v3: xoá rương/hiệu ứng animation bị kẹt hiển thị vĩnh viễn
+                            java.util.List<net.minecraft.server.level.ServerLevel> levels =
+                                    new java.util.ArrayList<>();
+                            ctx.getSource().getServer().getAllLevels().forEach(levels::add);
+                            int removed = GpChestAnimation.sweepLeftoversNow(
+                                    levels.toArray(new net.minecraft.server.level.ServerLevel[0]));
+                            Message.line(ctx.getSource(), "§aĐã xoá §f" + removed
+                                    + "§a rương/hiệu ứng animation bị kẹt (mọi dimension)."
+                                    + (removed == 0 ? " §7Không có gì để dọn." : ""));
+                            return 1;
+                        }))
                 .then(Commands.literal("reload")
                         .executes(ctx -> {
                             if (!admin(ctx.getSource())) {
@@ -234,8 +290,9 @@ public final class GachaPet implements ModInitializer {
                             var result = GpPetFileLoader.loadDefaultLayout(
                                     net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
                                             .resolve("rankquest"));
+                            GpAutoPets.rebuild();
                             GpPetRegistry.registerToCore();
-                            Message.line(ctx.getSource(), "§aĐã nạp lại gachapet.json + pet tuỳ chỉnh: §f"
+                            Message.line(ctx.getSource(), "§aĐã nạp lại gachapet.json + pet tuỳ chỉnh + pet tự sinh: §f"
                                     + result.loaded() + "§a nạp, §e" + result.skippedFiles()
                                     + "§e bỏ qua." + (result.skippedFiles() > 0
                                     ? " §7(Xem log để biết file nào lỗi.)" : ""));

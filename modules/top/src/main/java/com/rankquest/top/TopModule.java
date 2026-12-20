@@ -101,6 +101,11 @@ public final class TopModule implements ModInitializer {
                 .then(Commands.literal("check").executes(ctx -> adminCheck(ctx.getSource())))
                 .then(Commands.literal("reload").executes(ctx -> adminReload(ctx.getSource()))));
 
+            com.rankquest.config.ConfigResetRegistry.register("top", "Bảng xếp hạng",
+                    "/rankquest/top.json",
+                    () -> net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                            .resolve("rankquest/top/top.json"),
+                    TopConfig::reload);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             stats();
             refresh();

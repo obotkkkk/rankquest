@@ -105,6 +105,12 @@ public final class CorePetService implements PetService {
 
     @Override
     public Pet createPet(UUID ownerUuid, String ownerName, String typeId, PetRarity rarity) {
+        return createPet(ownerUuid, ownerName, typeId, rarity, Map.of());
+    }
+
+    @Override
+    public Pet createPet(UUID ownerUuid, String ownerName, String typeId, PetRarity rarity,
+                         Map<String, String> attributes) {
         if (ownerUuid == null) {
             throw new IllegalArgumentException("owner uuid khong hop le");
         }
@@ -126,7 +132,8 @@ public final class CorePetService implements PetService {
                 }
                 boolean active = store.activePet(db.connection(), ownerUuid.toString()).isEmpty();
                 Pet created = new Pet(petId, ownerUuid.toString(), name, typeId, 1, 0L, used,
-                        active, Map.of(), type.abilities(), Map.of(), now, now);
+                        active, attributes == null ? Map.of() : attributes,
+                        type.abilities(), Map.of(), now, now);
                 store.insert(db.connection(), created);
                 return created;
             });
@@ -249,6 +256,39 @@ public final class CorePetService implements PetService {
             return true;
         } catch (Exception e) {
             LOGGER.error("[RankQuest] khong cap nhat duoc pet {}: {}", petId, e.toString());
+            return false;
+        }
+    }
+
+    @Override
+    public boolean updatePetAttributes(UUID ownerUuid, String petId, Map<String, String> attributes) {
+        if (petId == null || attributes == null || attributes.isEmpty()) {
+            return false;
+        }
+        Optional<Pet> existing = getPet(ownerUuid, petId);
+        if (existing.isEmpty()) {
+            return false;
+        }
+        Pet pet = existing.get();
+        Map<String, String> merged = new LinkedHashMap<>(pet.attributes());
+        for (Map.Entry<String, String> e : attributes.entrySet()) {
+            if (e.getValue() == null) {
+                merged.remove(e.getKey());
+            } else {
+                merged.put(e.getKey(), e.getValue());
+            }
+        }
+        Pet updated = new Pet(pet.petId(), pet.ownerUuid(), pet.ownerName(), pet.typeId(), pet.level(),
+                pet.experience(), pet.rarity(), pet.active(), merged, pet.abilities(),
+                pet.metadata(), pet.createdAt(), System.currentTimeMillis());
+        try {
+            db.sync(() -> {
+                store.update(db.connection(), updated);
+                return null;
+            });
+            return true;
+        } catch (Exception e) {
+            LOGGER.error("[RankQuest] khong ghi duoc attribute pet {}: {}", petId, e.toString());
             return false;
         }
     }

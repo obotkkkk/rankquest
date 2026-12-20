@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "enabled": true,
+  "currency": "POINT",
+  "items": [
+    {
+      "id": "pet_name_change_card",
+      "enabled": true,
+      "specialItem": "pet_name_card",
+      "item": "minecraft:name_tag",
+      "displayName": "&6&lThẻ Đổi Tên Pet",
+      "lore": [
+        "&7Dùng để đổi tên Pet của bạn.",
+        "&eChuột phải: nhập tên. &7Chuột phải lần nữa: đổi tên khác.",
+        "&eShift + Chuột phải vào Pet đang triệu hồi để áp dụng.",
+        "&7Hỗ trợ mã màu &a&b&c&6, hex &#FFAA00, icon ♥ ★",
+        "&8Chỉ tiêu thẻ khi đổi tên thành công."
+      ],
+      "price": 1000,
+      "maxPurchase": 0
+    }
+  ]
+}

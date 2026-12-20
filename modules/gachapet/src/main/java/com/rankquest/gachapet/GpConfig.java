@@ -94,8 +94,130 @@ public final class GpConfig {
     public int fillerMinCount = 4;
     public int fillerMaxCount = 8;
 
-    /** Số pet tối đa mỗi bậc (20/20/20 theo spec). */
-    public int maxPerRarity = 20;
+    /** Số pet tối đa mỗi bậc - <b>0 = KHÔNG GIỚI HẠN</b> (mặc định từ v3: bỏ trần 20).
+     *  Vẫn giữ field cho ai muốn tự đặt trần. */
+    public int maxPerRarity = 0;
+
+    // ===== v3: Pet tự sinh từ registry sinh vật Minecraft =====
+    /** Bật pet tự sinh từ mọi entity hợp lệ (động vật, dân làng, quái, boss). */
+    public boolean autoPetsEnabled = true;
+    /** Trần an toàn số pet tự sinh (chặn registry khổng lồ làm nặng GUI). */
+    public int autoPetMaxCount = 400;
+    /** Entity bị loại khỏi pet tự sinh (id đầy đủ minecraft:xxx). */
+    public List<String> autoPetDenylist = new ArrayList<>(List.of(
+            "minecraft:ender_dragon", "minecraft:wither"));
+    /** Ép vào nhóm BOSS dù không thuộc danh sách mặc định. */
+    public List<String> bossEntities = new ArrayList<>(List.of(
+            "minecraft:warden", "minecraft:elder_guardian"));
+    /** Ép vào nhóm MONSTER (quái vật). */
+    public List<String> monsterEntities = new ArrayList<>();
+    /** Ép vào nhóm ANIMAL (động vật/dân làng). */
+    public List<String> animalEntities = new ArrayList<>();
+    /** Pool buff tiện ích (random cho pet monster/boss). */
+    public List<String> utilBuffPool = new ArrayList<>(List.of(
+            "speed", "haste", "jump_boost", "night_vision",
+            "water_breathing", "fire_resistance", "resistance", "regeneration"));
+    /** Pool buff chiến đấu (cộng thêm vào pool của monster/boss). */
+    public List<String> combatBuffPool = new ArrayList<>(List.of("strength"));
+
+    /** Cân bằng chỉ số + buff của 1 nhóm pet (A=animal, B=monster, C=boss). */
+    public static final class GroupBalance {
+        public double maxHealthMin = 0, maxHealthMax = 0;
+        public double attackDamageMin = 0, attackDamageMax = 0;
+        public double armorMin = 0, armorMax = 0;
+        public double moveSpeedPercentMin = 0, moveSpeedPercentMax = 0;
+        public double attackSpeedPercentMin = 0, attackSpeedPercentMax = 0;
+        public int buffCountMin = 0, buffCountMax = 0;
+        /** Độ mạnh buff tối đa (amplifier; 0 = mức I). */
+        public int maxAmplifier = 0;
+        /** Trọng số được chọn trong gacha (cao = dễ gặp hơn). */
+        public double gachaWeight = 10;
+
+        public void normalize() {
+            maxHealthMin = sane(maxHealthMin, 0, 40);
+            maxHealthMax = Math.max(maxHealthMin, sane(maxHealthMax, 0, 40));
+            attackDamageMin = sane(attackDamageMin, 0, 20);
+            attackDamageMax = Math.max(attackDamageMin, sane(attackDamageMax, 0, 20));
+            armorMin = sane(armorMin, 0, 30);
+            armorMax = Math.max(armorMin, sane(armorMax, 0, 30));
+            moveSpeedPercentMin = sane(moveSpeedPercentMin, 0, 100);
+            moveSpeedPercentMax = Math.max(moveSpeedPercentMin, sane(moveSpeedPercentMax, 0, 100));
+            attackSpeedPercentMin = sane(attackSpeedPercentMin, 0, 100);
+            attackSpeedPercentMax = Math.max(attackSpeedPercentMin, sane(attackSpeedPercentMax, 0, 100));
+            buffCountMin = Math.max(0, buffCountMin);
+            buffCountMax = Math.max(buffCountMin, buffCountMax);
+            maxAmplifier = Math.max(0, Math.min(4, maxAmplifier));
+            gachaWeight = sane(gachaWeight, 0, 1000);
+        }
+
+        private static double sane(double v, double lo, double hi) {
+            if (Double.isNaN(v) || Double.isInfinite(v)) {
+                return lo;
+            }
+            return Math.max(lo, Math.min(hi, v));
+        }
+    }
+
+    /** Nhóm A - động vật/dân làng: chỉ số thấp, 0 buff mặc định. */
+    public GroupBalance groupAnimal = new GroupBalance();
+    /** Nhóm B - quái vật: chỉ số trung bình, 1-2 buff. */
+    public GroupBalance groupMonster = defaultMonster();
+    /** Nhóm C - boss: chỉ số cao, 3-4 buff mạnh, trọng số gacha thấp. */
+    public GroupBalance groupBoss = defaultBoss();
+
+    private static GroupBalance defaultMonster() {
+        GroupBalance g = new GroupBalance();
+        g.maxHealthMin = 2; g.maxHealthMax = 6;
+        g.attackDamageMin = 1; g.attackDamageMax = 4;
+        g.armorMin = 0; g.armorMax = 4;
+        g.moveSpeedPercentMin = 0; g.moveSpeedPercentMax = 8;
+        g.attackSpeedPercentMin = 0; g.attackSpeedPercentMax = 10;
+        g.buffCountMin = 1; g.buffCountMax = 2;
+        g.maxAmplifier = 1;
+        g.gachaWeight = 5;
+        return g;
+    }
+
+    private static GroupBalance defaultBoss() {
+        GroupBalance g = new GroupBalance();
+        g.maxHealthMin = 6; g.maxHealthMax = 20;
+        g.attackDamageMin = 3; g.attackDamageMax = 10;
+        g.armorMin = 2; g.armorMax = 10;
+        g.moveSpeedPercentMin = 2; g.moveSpeedPercentMax = 15;
+        g.attackSpeedPercentMin = 5; g.attackSpeedPercentMax = 20;
+        g.buffCountMin = 3; g.buffCountMax = 4;
+        g.maxAmplifier = 2;
+        g.gachaWeight = 1;
+        return g;
+    }
+
+    /** Cân bằng của nhóm (animal | monster | boss); nhóm lạ -> animal. */
+    public GroupBalance group(String group) {
+        return switch (GpPetRoller.normalizeGroup(group)) {
+            case "monster" -> groupMonster;
+            case "boss" -> groupBoss;
+            default -> groupAnimal;
+        };
+    }
+
+    /** Pool buff của nhóm: animal = rỗng (trừ khi admin đặt buffCount > 0 thì dùng util),
+     *  monster = util + combat, boss = util + combat (amplifier cao hơn theo nhóm). */
+    public List<String> buffPoolFor(String group) {
+        String g = GpPetRoller.normalizeGroup(group);
+        if ("animal".equals(g)) {
+            // Nhóm A mặc định 0 buff; nếu admin cấu hình buffCountMin > 0 thì dùng pool util.
+            return new ArrayList<>(utilBuffPool);
+        }
+        List<String> out = new ArrayList<>(utilBuffPool);
+        if (combatBuffPool != null) {
+            for (String b : combatBuffPool) {
+                if (!out.contains(b)) {
+                    out.add(b);
+                }
+            }
+        }
+        return out;
+    }
 
     // ===== v2: Animation (bật/tắt + giới hạn tài nguyên) =====
     public boolean chestAnimationEnabled = true;
@@ -196,7 +318,24 @@ public final class GpConfig {
         oreMaxCount = Math.max(oreMinCount, oreMaxCount);
         fillerMinCount = Math.max(1, fillerMinCount);
         fillerMaxCount = Math.max(fillerMinCount, fillerMaxCount);
-        maxPerRarity = Math.max(1, Math.min(200, maxPerRarity));
+        // v3: 0 = không giới hạn; nếu đặt > 0 thì chỉ dùng làm trần mềm (không còn trần cứng 200)
+        maxPerRarity = Math.max(0, maxPerRarity);
+        autoPetMaxCount = Math.max(0, Math.min(2000, autoPetMaxCount));
+        if (autoPetDenylist == null) autoPetDenylist = new ArrayList<>();
+        if (bossEntities == null) bossEntities = new ArrayList<>(List.of("minecraft:warden", "minecraft:elder_guardian"));
+        if (monsterEntities == null) monsterEntities = new ArrayList<>();
+        if (animalEntities == null) animalEntities = new ArrayList<>();
+        if (utilBuffPool == null || utilBuffPool.isEmpty()) {
+            utilBuffPool = new ArrayList<>(List.of("speed", "haste", "jump_boost", "night_vision",
+                    "water_breathing", "fire_resistance", "resistance", "regeneration"));
+        }
+        if (combatBuffPool == null) combatBuffPool = new ArrayList<>(List.of("strength"));
+        if (groupAnimal == null) groupAnimal = new GroupBalance();
+        if (groupMonster == null) groupMonster = defaultMonster();
+        if (groupBoss == null) groupBoss = defaultBoss();
+        groupAnimal.normalize();
+        groupMonster.normalize();
+        groupBoss.normalize();
         if (oreItems == null) oreItems = new ArrayList<>();
         if (fillerItems == null) fillerItems = new ArrayList<>();
         animationChestCount = Math.max(1, Math.min(16, animationChestCount));

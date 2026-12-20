@@ -24,6 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class GpOwnership {
 
     private static final Map<String, Set<String>> OWNED_TYPES = new ConcurrentHashMap<>();
+    /** v3: coreTypeId -> Pet instance (để GUI/buff đọc chỉ số + tên tuỳ chỉnh theo instance). */
+    private static final Map<String, Map<String, Pet>> OWNED_BY_TYPE = new ConcurrentHashMap<>();
     /** Pet active mới nhất của mỗi player (Optional.empty = chưa có/không trang bị). */
     private static final Map<String, Optional<Pet>> ACTIVE_PET = new ConcurrentHashMap<>();
     private static final Map<String, Long> LAST_REFRESH = new ConcurrentHashMap<>();
@@ -55,10 +57,13 @@ public final class GpOwnership {
             java.util.List<Pet> list = pets.getPlayerPets(playerId);
             Optional<Pet> active = pets.getActivePet(playerId);
             Set<String> types = new HashSet<>();
+            Map<String, Pet> byType = new java.util.LinkedHashMap<>();
             for (Pet pet : list) {
                 types.add(pet.typeId());
+                byType.put(pet.typeId(), pet); // instance mới nhất theo loại
             }
             OWNED_TYPES.put(playerId.toString(), types);
+            OWNED_BY_TYPE.put(playerId.toString(), byType);
             ACTIVE_PET.put(playerId.toString(), active);
             var server = RankQuestAPI.server();
             if (onReady != null) {
@@ -92,6 +97,12 @@ public final class GpOwnership {
         return ACTIVE_PET.getOrDefault(String.valueOf(playerId), Optional.empty());
     }
 
+    /** v3: Pet INSTANCE của 1 loại pet đã sở hữu (không DB, từ cache refreshAsync). */
+    public static Pet ownedPetOfType(UUID playerId, String coreTypeId) {
+        Map<String, Pet> byType = OWNED_BY_TYPE.get(String.valueOf(playerId));
+        return byType == null ? null : byType.get(coreTypeId);
+    }
+
     public static boolean ownsType(UUID playerId, String coreTypeId) {
         return ownedTypeIds(playerId).contains(coreTypeId);
     }
@@ -118,10 +129,16 @@ public final class GpOwnership {
         return out;
     }
 
-    /** Full pool 20/20 -> ô kính xanh. */
+    /** Trần sở hữu theo bậc (v3: 0 = KHÔNG GIỚI HẠN - chỉ "đầy" khi đã đủ toàn bộ pool gacha). */
+    public static int rarityCapGacha(GpPetRarity rarity) {
+        int cap = GpState.config().maxPerRarity;
+        int pool = Math.max(1, GpPetRegistry.byRarityGacha(rarity).size());
+        return cap <= 0 ? pool : Math.min(cap, pool);
+    }
+
+    /** Full pool -> ô kính xanh (Key không bị tiêu khi đầy). */
     public static boolean isFullPool(UUID playerId, GpPetRarity rarity) {
-        return countByRarity(playerId, rarity) >= Math.min(GpState.config().maxPerRarity,
-                GpPetRegistry.byRarity(rarity).size());
+        return countByRarity(playerId, rarity) >= rarityCapGacha(rarity);
     }
 
     /** Pet đang active trong Core (kể cả khi cờ equipped = 0) - từ cache. */
@@ -129,11 +146,26 @@ public final class GpOwnership {
         return activePetCached(playerId).orElse(null);
     }
 
-    /** Cờ "đang trang bị" trong metadata của Core (Core không có API tháo riêng). */
+    /** Cờ "đang trang bị" - v3 FIX: updatePetData của Core ghi vào ATTRIBUTES (không phải
+     *  metadata) nên trước đây isEquipped đọc metadata luôn ra "đang trang bị" dù đã tháo
+     *  (nguyên nhân gốc "tháo pet rồi pet cứ respawn"). Giờ đọc cả hai, giá trị "0" ở
+     *  BẤT KỲ nơi nào đều = đã tháo. */
     public static final String EQUIP_FLAG = "equipped";
 
+    public static boolean isEquippedPet(Pet pet) {
+        if (pet == null) {
+            return false;
+        }
+        String meta = pet.metadata().get(EQUIP_FLAG);
+        if ("0".equals(meta)) {
+            return false;
+        }
+        String attr = pet.attributes().get(EQUIP_FLAG);
+        return attr == null || !"0".equals(attr);
+    }
+
     private static boolean isEquipped(Pet pet) {
-        return pet != null && !"0".equals(pet.metadata().get(EQUIP_FLAG));
+        return isEquippedPet(pet);
     }
 
     /** PetDef đang trang bị (active + cờ equipped, thuộc module này) - từ cache. */
@@ -164,7 +196,8 @@ public final class GpOwnership {
             }
         }
         if (petId == null) {
-            Pet created = pets.createPet(playerId, playerName, coreTypeId, def.coreRarity());
+            // Random chỉ số + buff MỘT LẦN ngay khi tạo (cùng transaction) - v3
+            Pet created = GpPetGrants.grantRolledPet(playerId, playerName, def);
             if (created == null) {
                 return false;
             }
@@ -212,6 +245,7 @@ public final class GpOwnership {
             return;
         }
         OWNED_TYPES.remove(playerId.toString());
+        OWNED_BY_TYPE.remove(playerId.toString());
         ACTIVE_PET.remove(playerId.toString());
         LAST_REFRESH.remove(playerId.toString());
     }
