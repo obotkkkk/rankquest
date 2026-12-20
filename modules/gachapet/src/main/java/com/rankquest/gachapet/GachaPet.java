@@ -269,6 +269,21 @@ public final class GachaPet implements ModInitializer {
                     Message.line(ctx.getSource(), "§7Lỗi thường gặp: báo Đang quay khi animation chưa xong (tự mở khoá sau ~12s nếu kẹt)");
                     return 1;
                 }))
+                .then(Commands.literal("clearpending")
+                        .executes(ctx -> {
+                            // TỰ-CỨU: người chơi tự xoá trạng thái "đang nhập tên thẻ" của mình
+                            // (lệnh chạy qua đường command - không cần chat nên vẫn dùng được
+                            // khi bị kẹt không chat được)
+                            if (!(ctx.getSource().getEntity() instanceof ServerPlayer p)) {
+                                Message.line(ctx.getSource(), "§cChỉ người chơi dùng được.");
+                                return 1;
+                            }
+                            boolean had = GpNameCard.clearPendingOf(p.getUUID());
+                            Message.line(ctx.getSource(), had
+                                    ? "§a✔ Đã xoá trạng thái nhập tên - chat bình thường lại."
+                                    : "§7Bạn không kẹt trạng thái nhập tên nào.");
+                            return 1;
+                        }))
                 .then(Commands.literal("clearchests")
                         .executes(ctx -> {
                             if (!admin(ctx.getSource())) {

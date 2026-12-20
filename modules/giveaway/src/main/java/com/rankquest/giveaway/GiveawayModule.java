@@ -48,7 +48,12 @@ public final class GiveawayModule implements ModInitializer {
         // Nhập số qua chat (Point / số người / thời gian)
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> {
             try {
-                return manager().handleChat(sender, message.signedContent());
+                boolean swallowed = manager().handleChat(sender, message.signedContent());
+                if (swallowed) {
+                    LOGGER.info("[Giveaway] nuot chat cua {} (dang nhap so giveaway - tu het 30s).",
+                            sender.getName().getString());
+                }
+                return swallowed;
             } catch (RuntimeException e) {
                 LOGGER.warn("[Giveaway] loi xu ly chat input: {}", e.toString());
                 return true;

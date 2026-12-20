@@ -98,6 +98,8 @@ public final class GpNameCard {
             return true; // không pending (hoặc đã hết hạn) -> chat bình thường
         }
         PENDING.remove(id);
+        LOGGER.info("[GachaPet] nuot chat cua {} (dang nhap ten the - pending co han 30s).",
+                sender.getName().getString());
         String raw = message.signedContent();
         ItemStack hand = sender.getMainHandItem();
         if (!GpItems.isPetNameCard(hand)) {
@@ -108,6 +110,8 @@ public final class GpNameCard {
             return false;
         }
         if (hand == null || !GpItems.isPetNameCard(hand)) {
+            LOGGER.info("[GachaPet] nuot chat cua {} (nhap ten the) - khong con cam the -> huỷ pending.",
+                    sender.getName().getString());
             sender.sendSystemMessage(Component.literal(
                     "§cBạn không còn cầm Thẻ đổi tên Pet - tên chưa lưu."));
             return false;
@@ -267,6 +271,14 @@ public final class GpNameCard {
     /** Test/chẩn đoán: số player đang chờ nhập tên. */
     public static int pendingCount() {
         return PENDING.size();
+    }
+
+    /** Tự-cứu: xoá pending của CHÍNH người chơi; trả về true nếu trước đó đang kẹt. */
+    public static boolean clearPendingOf(UUID playerId) {
+        if (playerId == null) {
+            return false;
+        }
+        return PENDING.remove(playerId) != null;
     }
 
     /** v3.1 TỰ CHỮA: xoá pending khi player thoát (không ai kẹt trạng thái nuốt chat). */
