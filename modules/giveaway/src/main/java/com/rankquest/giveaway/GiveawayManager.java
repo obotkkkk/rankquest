@@ -424,6 +424,15 @@ public final class GiveawayManager {
         }
     }
 
+    /** TỰ-CỨU /rq clearchat: xoá pending của chính admin; true nếu trước đó đang kẹt. */
+    public boolean clearPendingInputOf(UUID admin) {
+        if (admin == null) {
+            return false;
+        }
+        long[] entry = pendingInput.remove(admin);
+        return entry != null && System.currentTimeMillis() <= entry[1];
+    }
+
     /** Số người đã tham gia (GUI status). */
     public int participantCount() {
         Active a = active;

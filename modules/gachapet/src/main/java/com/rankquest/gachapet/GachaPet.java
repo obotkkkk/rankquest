@@ -256,6 +256,9 @@ public final class GachaPet implements ModInitializer {
                     }
                     return 1;
                 }));
+        // TU-CỨU /rq clearchat: xoá pending nhập tên thẻ của chính người chơi
+        com.rankquest.command.ChatPendingRegistry.register("gachapet",
+                uuid -> GpNameCard.clearPendingOf(uuid));
         CommandRegistry.addRqGroup("gachapet", group -> group
                 .then(Commands.literal("help").executes(ctx -> {
                     Message.line(ctx.getSource(), "§6§l✦ GACHA PET ✦");

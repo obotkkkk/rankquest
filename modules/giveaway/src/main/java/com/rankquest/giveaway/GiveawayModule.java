@@ -44,6 +44,9 @@ public final class GiveawayModule implements ModInitializer {
     @Override
     public void onInitialize() {
         GiveawayCommands.register();
+        // TU-CỨU /rq clearchat: xoá pending nhập số giveaway của chính admin
+        com.rankquest.command.ChatPendingRegistry.register("giveaway",
+                uuid -> manager().clearPendingInputOf(uuid));
 
         // Nhập số qua chat (Point / số người / thời gian)
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> {

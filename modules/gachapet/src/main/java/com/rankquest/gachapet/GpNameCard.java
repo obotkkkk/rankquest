@@ -277,7 +277,7 @@ public final class GpNameCard {
         return PENDING.size();
     }
 
-    /** Tự-cứu: xoá pending của CHÍNH người chơi; trả về true nếu trước đó đang kẹt. */
+    /** Tự-cứu: xoá pending của CHÍNH người chơi (/rq clearchat); true nếu trước đó đang kẹt. */
     public static boolean clearPendingOf(UUID playerId) {
         if (playerId == null) {
             return false;

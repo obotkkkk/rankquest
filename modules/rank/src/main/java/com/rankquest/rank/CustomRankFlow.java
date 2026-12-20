@@ -64,8 +64,12 @@ public final class CustomRankFlow {
         {
             Pending pending = PENDING.get(key(sender));
             if (pending == null) {
+                RankQuestRank.LOGGER.info("[CHATDBG rank-flow] {} -> khong pending, passthrough",
+                        sender.getName().getString());
                 return true;
             }
+            RankQuestRank.LOGGER.info("[CHATDBG rank-flow] {} -> PENDING nhap ten rank (ticket {}), NUOT chat",
+                    sender.getName().getString(), pending.ticketId());
             if (System.currentTimeMillis() > pending.expireAt()) {
                 PENDING.remove(key(sender));
                 say(sender, "§cĐã hết thời gian nhập tên rank. Chuột phải lại vào vé để làm tiếp.");
@@ -109,6 +113,14 @@ public final class CustomRankFlow {
         if (player != null) {
             PENDING.remove(key(player));
         }
+    }
+
+    /** TU-CỨU /rq clearchat: xoá pending của 1 người; true nếu trước đó đang kẹt. */
+    public static boolean clearPendingOf(java.util.UUID playerId) {
+        if (playerId == null) {
+            return false;
+        }
+        return PENDING.remove(playerId.toString()) != null;
     }
 
     /** Don cac muc da het han (goi dinh ky, tranh giu RAM). */

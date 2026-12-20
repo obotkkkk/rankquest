@@ -90,6 +90,9 @@ public final class RankQuestRank implements ModInitializer {
 
         AbilityTicker.register();
         CustomRankFlow.register();
+        // TU-CỨU /rq clearchat: xoá pending nhập tên rank của chính người chơi
+        com.rankquest.command.ChatPendingRegistry.register("rank",
+                uuid -> CustomRankFlow.clearPendingOf(uuid));
         ChatPrefix.register();
         Nametag.register();
 

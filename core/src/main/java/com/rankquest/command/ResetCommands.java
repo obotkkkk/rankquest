@@ -28,6 +28,28 @@ public final class ResetCommands {
     }
 
     public static void register() {
+        // /rq clearchat - TU-CỨU: xoá mọi trạng thái "đang nhập" nuốt chat của chính mình
+        // (thẻ đổi tên pet / vé tạo rank / giveaway). Command chạy qua đường riêng nên
+        // LUÔN dùng được kể cả khi người chơi đang bị nuốt chat.
+        CommandRegistry.addRqGroup("clearchat", group -> group
+                .executes(ctx -> {
+                    if (!(ctx.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) {
+                        Message.line(ctx.getSource(), "§cChỉ người chơi dùng được.");
+                        return 1;
+                    }
+                    java.util.List<String> had = ChatPendingRegistry.clearAll(p.getUUID());
+                    if (had.isEmpty()) {
+                        Message.line(ctx.getSource(), "§7Bạn không kẹt trạng thái nhập nào ("
+                                + ChatPendingRegistry.registeredModules().size() + " module theo dõi)."
+                                + " §7Nếu vẫn không chat được: thoát vào lại server.");
+                    } else {
+                        Message.line(ctx.getSource(), "§a✔ Đã xoá trạng thái nhập của: §f"
+                                + String.join(", §f", had)
+                                + "§a — chat bình thường lại ngay.");
+                    }
+                    return 1;
+                }));
+
         CommandRegistry.addRqGroup("reset", group -> group
                 .executes(ctx -> list(ctx.getSource()))
                 .then(Commands.literal("list").executes(ctx -> list(ctx.getSource())))
