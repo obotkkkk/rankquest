@@ -137,7 +137,7 @@ class GachaEngineTest {
         assertTrue(GachaEngine.petSuccessPercent(c, GpPetRarity.UNCOMMON)
                 > GachaEngine.petSuccessPercent(c, GpPetRarity.RARE),
                 "Key Trung Bình phải dễ nhận pet hơn Key Thượng Cổ");
-        // Thống kê: 25% cho Key Thường (dung sai 4%)
+        // Thống kê: 40% cho Key Thường (v1.13.2 tăng tỉ lệ ra pet, dung sai 4%)
         int won = 0;
         int n = 20_000;
         for (int i = 0; i < n; i++) {
@@ -145,8 +145,8 @@ class GachaEngineTest {
                 won++;
             }
         }
-        assertTrue(won > n * 0.21 && won < n * 0.29,
-                "tỷ lệ nhận pet Key Thường phải ~25%: " + (100.0 * won / n) + "%");
+        assertTrue(won > n * 0.36 && won < n * 0.44,
+                "tỷ lệ nhận pet Key Thường phải ~40%: " + (100.0 * won / n) + "%");
     }
 
     @Test void oldKeyWeightsNoLongerDriveKeyChance() {

@@ -49,10 +49,11 @@ public final class VipShopModule implements ModInitializer {
                 })
                 .then(Commands.literal("help").executes(ctx -> {
                     Message.line(ctx.getSource(), "§d§l✦ SHOP VIP ✦");
-                    Message.line(ctx.getSource(), "§e/vipshop §7- mở Shop VIP (cũng có trong §f/shopgui§7, ô 5)");
+                    Message.line(ctx.getSource(), "§e/vipshop §7- mở Shop VIP bán vật phẩm đặc biệt");
                     Message.line(ctx.getSource(), "§7Thanh toán: §ePoint §7qua EconomyCoreApi - không có currency mới");
                     Message.line(ctx.getSource(), "§7Sản phẩm: thêm/sửa bằng JSON §fconfig/rankquest/vipshop.json§7 rồi §f/rq vipshop reload");
                     Message.line(ctx.getSource(), "§7Sản phẩm mẫu: §6Thẻ Đổi Tên Pet §7- mua về, chuột phải nhập tên, §eShift + chuột phải vào Pet§7 để áp dụng");
+                    Message.line(ctx.getSource(), "§8Lưu ý: Shop VIP bán vé đổi rank (/shopvip) là shop khác - không bán thẻ pet.");
                     Message.line(ctx.getSource(), "§7Lỗi thường gặp: không đủ Point, sản phẩm disabled trong JSON, đạt maxPurchase");
                     return 1;
                 })));
@@ -74,7 +75,9 @@ public final class VipShopModule implements ModInitializer {
     private static void bootstrap() {
         try {
             VipShopConfig cfg = VipShopConfig.load();
-            registerCardInVipRankShop(cfg);
+            // v1.13.2 (feedback): Thẻ Đổi Tên Pet KHÔNG bán trong Shop VIP bán vé rank nữa
+            // (shop đó chỉ bán vé đổi rank) - bán riêng ở /vipshop.
+            com.rankquest.shop.VipRankShop.unregisterSpecialProduct("pet_name_change_card");
             // Reset config (/rq reset vipshop) - chỉ config, không đụng dữ liệu
             com.rankquest.config.ConfigResetRegistry.register("vipshop", "Shop VIP (sản phẩm, giá)",
                     "/rankquest/vipshop.json", VipShopConfig::configPath, VipShopConfig::reload);
@@ -93,34 +96,8 @@ public final class VipShopModule implements ModInitializer {
         }
     }
 
-    /**
-     * v1.13.1: đăng ký Thẻ Đổi Tên Pet vào GUI Shop VIP (VipRankShop - bán vé tạo rank).
-     * GUI Shop VIP do module shop cung cấp chỗ; giá/tên/lore lấy từ vipshop.json;
-     * giao dịch + trao hàng dùng đúng luồng mua của VipShopGui (idempotent, chống spam).
-     */
-    private static void registerCardInVipRankShop(VipShopConfig cfg) {
-        try {
-            VipShopConfig.VipItem card = cfg.itemById("pet_name_change_card");
-            if (card == null) {
-                LOGGER.info("[VipShop] vipshop.json không có 'pet_name_change_card' - bỏ qua bán trong Shop VIP.");
-                return;
-            }
-            com.rankquest.shop.VipRankShop.registerSpecialProduct(
-                    new com.rankquest.shop.VipRankShop.SpecialProduct(
-                            card.id,
-                            () -> VipShopItems.displayIcon(card),
-                            card.price,
-                            card.lore.isEmpty()
-                                    ? List.of("§7Dùng để đổi tên Pet của bạn.")
-                                    : card.lore.stream()
-                                            .map(VipShopItems::color)
-                                            .collect(java.util.stream.Collectors.toList()),
-                            sp -> VipShopGui.buyById(sp, card.id)));
-            LOGGER.info("[VipShop] Thẻ Đổi Tên Pet đã vào Shop VIP (giá {}).", card.price);
-        } catch (Throwable t) {
-            LOGGER.error("[VipShop] lỗi đăng ký sản phẩm vào Shop VIP: {}", t.toString(), t);
-        }
-    }
+    // (đã bỏ - feedback 1.13.2: Shop VIP bán vé rank không bán Thẻ Đổi Tên Pet;
+    //  VipRankShop.SpecialProduct API giữ lại cho module khác dùng khi cần.)
 
     /** Cầu nối sang rankquest-shop (cùng classloader, gọi trực tiếp). */
     private static final class RankQuestShopBridge {

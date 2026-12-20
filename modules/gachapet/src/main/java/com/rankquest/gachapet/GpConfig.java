@@ -69,9 +69,9 @@ public final class GpConfig {
 
     // ===== v2: Tỷ lệ nhận Pet MỚI khi mở Key Pet (% - riêng từng loại Key) =====
     // Trượt -> nhận item linh tinh hoặc rỗng (thông báo rõ).
-    public double commonPetSuccessPercent = 25.0;
-    public double uncommonPetSuccessPercent = 15.0;
-    public double rarePetSuccessPercent = 10.0;
+    public double commonPetSuccessPercent = 40.0;
+    public double uncommonPetSuccessPercent = 25.0;
+    public double rarePetSuccessPercent = 15.0;
 
     // ===== Thẻ Point =====
     public long chest1PointCardBase = 300;

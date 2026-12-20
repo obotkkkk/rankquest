@@ -88,6 +88,25 @@ public final class PetConfig {
                 PetConfig parsed = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8),
                         PetConfig.class);
                 if (parsed != null) {
+                    // v1.13.2: TỰ NÂNG CẤP server cũ - max_pets_per_player == 10 là MẶC ĐỊNH
+                    // CŨ (không phải admin chủ động đặt) -> nâng lên 0 = không giới hạn,
+                    // phù hợp Pet v3 bỏ trần 20/rarity. Backup file cũ trước khi ghi; giá trị
+                    // admin TỰ ĐẶT (khác 10) được giữ nguyên tuyệt đối.
+                    if (parsed.max_pets_per_player == 10) {
+                        try {
+                            Path backup = dir.resolve("pets-old-" + System.currentTimeMillis() + ".json");
+                            Files.copy(file, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            parsed.max_pets_per_player = 0;
+                            parsed.version = Math.max(2, parsed.version);
+                            Files.writeString(file, GSON.toJson(parsed), StandardCharsets.UTF_8);
+                            LOGGER.info("[RankQuest] NANG CAP pets.json: max_pets_per_player 10 (mac dinh "
+                                    + "cu) -> 0 (khong gioi han). Backup: {}", backup.getFileName());
+                        } catch (Exception e) {
+                            LOGGER.warn("[RankQuest] khong ghi duoc pets.json sau upgrade (van ap dung "
+                                    + "trong phien nay): {}", e.toString());
+                            parsed.max_pets_per_player = 0;
+                        }
+                    }
                     parsed.normalize();
                     return parsed;
                 }
