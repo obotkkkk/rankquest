@@ -38,15 +38,19 @@ public final class GachaPet implements ModInitializer {
         GpNameCard.register(); // v3: Thẻ đổi tên Pet - bắt tên nhập qua chat
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register(
                 (player, world, hand, entity, hitResult) -> {
-                    if (world.isClientSide() || !(player instanceof ServerPlayer sp)
-                            || !(entity instanceof net.minecraft.world.entity.Mob)) {
+                    if (world.isClientSide() || !(player instanceof ServerPlayer sp)) {
+                        return net.minecraft.world.InteractionResult.PASS;
+                    }
+                    // v3.1: resolve hitbox nhiều phần (rồng ender) -> thân rồng trước khi xử lý
+                    net.minecraft.world.entity.Mob mob = GpPetController.resolveMob(entity);
+                    if (mob == null) {
                         return net.minecraft.world.InteractionResult.PASS;
                     }
                     // v3: Thẻ đổi tên (Shift + chuột phải lên pet của mình) xử lý TRƯỚC cưỡi
-                    if (GpNameCard.handleEntityClick(sp, entity, hand)) {
+                    if (GpNameCard.handleEntityClick(sp, mob, hand)) {
                         return net.minecraft.world.InteractionResult.SUCCESS;
                     }
-                    return GpPetController.handleRideClick(sp, entity, hand)
+                    return GpPetController.handleRideClick(sp, mob, hand)
                             ? net.minecraft.world.InteractionResult.SUCCESS
                             : net.minecraft.world.InteractionResult.PASS;
                 });

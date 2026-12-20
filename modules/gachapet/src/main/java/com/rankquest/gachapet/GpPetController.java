@@ -52,6 +52,21 @@ public final class GpPetController {
         return entity != null && ownerId != null
                 && ownerId.equals(ENTITY_OWNER.get(entity.getUUID()));
     }
+
+    /**
+     * v3.1 FIX "rồng ender không cưỡi được": hitbox rồng chia thành nhiều PHẦN
+     * (đầu/cổ/thân/đuôi là EnderDragonPart - KHÔNG phải Mob, không mang tag pet) nên
+     * click trúng phần bị filter chặn. Hàm này resolve: part -> thân rồng (parentMob).
+     */
+    public static Mob resolveMob(Entity hit) {
+        if (hit instanceof Mob mob) {
+            return mob;
+        }
+        if (hit instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragonPart part) {
+            return part.parentMob;
+        }
+        return null;
+    }
     /** Tag ghi chủ sở hữu trên entity (giữ qua restart vì mob được lưu xuống world). */
     public static final String TAG_PET_OWNER = "rankquest_gachapet_owner:";
     /** entity UUID -> owner UUID - dùng cho per-viewer visibility (mixin tracking). */
