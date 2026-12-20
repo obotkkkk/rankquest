@@ -59,9 +59,8 @@ public final class VipShopModule implements ModInitializer {
     private static void bootstrap() {
         try {
             VipShopConfig cfg = VipShopConfig.load();
-            // v1.13.2 (feedback): Thẻ Đổi Tên Pet KHÔNG bán trong Shop VIP bán vé rank nữa
-            // (shop đó chỉ bán vé đổi rank) - bán riêng ở /vipshop.
-            com.rankquest.shop.VipRankShop.unregisterSpecialProduct("pet_name_change_card");
+            // v1.13.7 (chốt cuối): Thẻ Đổi Tên Pet bán trong /shopvip (Shop VIP bán vé rank)
+            registerCardInVipRankShop(cfg);
             // Reset config (/rq reset vipshop) - chỉ config, không đụng dữ liệu
             com.rankquest.config.ConfigResetRegistry.register("vipshop", "Shop VIP (sản phẩm, giá)",
                     "/rankquest/vipshop.json", VipShopConfig::configPath, VipShopConfig::reload);
@@ -93,6 +92,31 @@ public final class VipShopModule implements ModInitializer {
             } catch (RuntimeException e) {
                 return null;
             }
+        }
+    }
+
+    /** v1.13.7: đăng ký Thẻ Đổi Tên Pet vào GUI /shopvip (VipRankShop bán vé rank). */
+    private static void registerCardInVipRankShop(VipShopConfig cfg) {
+        try {
+            VipShopConfig.VipItem card = cfg.itemById("pet_name_change_card");
+            if (card == null) {
+                LOGGER.info("[VipShop] vipshop.json không có 'pet_name_change_card' - bỏ qua bán trong /shopvip.");
+                return;
+            }
+            com.rankquest.shop.VipRankShop.registerSpecialProduct(
+                    new com.rankquest.shop.VipRankShop.SpecialProduct(
+                            card.id,
+                            () -> VipShopItems.displayIcon(card),
+                            card.price,
+                            card.lore.isEmpty()
+                                    ? java.util.List.of("§7Dùng để đổi tên Pet của bạn.")
+                                    : card.lore.stream()
+                                            .map(VipShopItems::color)
+                                            .collect(java.util.stream.Collectors.toList()),
+                            sp -> VipShopGui.buyById(sp, card.id)));
+            LOGGER.info("[VipShop] Thẻ Đổi Tên Pet đã vào /shopvip (giá {}).", card.price);
+        } catch (Throwable t) {
+            LOGGER.error("[VipShop] lỗi đăng ký sản phẩm vào /shopvip: {}", t.toString(), t);
         }
     }
 

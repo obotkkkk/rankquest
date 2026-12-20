@@ -30,13 +30,19 @@ public final class ChatPrefix {
                                  net.minecraft.server.level.ServerPlayer sender) {
         {
             if (CustomRankFlow.hasPending(sender)) {
+                RankQuestRank.LOGGER.info("[CHATDBG rank] {} -> pending nhap ten rank, passthrough",
+                        sender.getName().getString());
                 return true; // dang nhap ten rank cho ve -> de CustomRankFlow xu ly
             }
             RankManager manager = RankQuestRank.manager();
             String prefix = manager.displayPrefix(sender.getName().getString());
             if (prefix == null || prefix.isEmpty()) {
+                RankQuestRank.LOGGER.info("[CHATDBG rank] {} -> khong co prefix, passthrough",
+                        sender.getName().getString());
                 return true;
             }
+            RankQuestRank.LOGGER.info("[CHATDBG rank] {} -> co prefix, cancel + rebroadcast",
+                    sender.getName().getString());
             MinecraftServer server = com.rankquest.api.RankQuestAPI.server();
             if (server == null) {
                 return true;

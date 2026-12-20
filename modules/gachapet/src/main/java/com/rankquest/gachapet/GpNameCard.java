@@ -95,8 +95,12 @@ public final class GpNameCard {
                                     ServerPlayer sender) {
         UUID id = sender.getUUID();
         if (!isPending(id)) {
+            LOGGER.info("[CHATDBG gachapet] {} -> khong pending, passthrough",
+                    sender.getName().getString());
             return true; // không pending (hoặc đã hết hạn) -> chat bình thường
         }
+        LOGGER.info("[CHATDBG gachapet] {} -> PENDING nhap ten the, NUOT chat",
+                sender.getName().getString());
         PENDING.remove(id);
         LOGGER.info("[GachaPet] nuot chat cua {} (dang nhap ten the - pending co han 30s).",
                 sender.getName().getString());

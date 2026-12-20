@@ -98,6 +98,7 @@ public final class RankQuestMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        registerChatArrivalDebug();
         synchronized (BOOT_LOCK) {
             if (RankQuestAPI.isReady()) {
                 // mot module khac da kich hoat khoi tao truoc - khong dang ky lai
@@ -215,6 +216,27 @@ public final class RankQuestMod implements ModInitializer {
         watchdog.setDaemon(true);
         watchdog.start();
         LOGGER.info("[RankQuest] watchdog da bat (phat hien thread chinh treo > 60s).");
+    }
+
+    /**
+     * v1.13.7 CHAT-DEBUG: listener ĐẦU TIÊN ghi nhận MỌI tin chat đến server. Nếu người
+     * chơi gõ chat mà dòng này KHÔNG xuất hiện trong log => tin nhắn chưa tới server
+     * (client/network/Floodgate), không phải mod nuốt. XÓA SAU KHI CHẨN ĐOÁN xong.
+     */
+    private void registerChatArrivalDebug() {
+        try {
+            net.fabricmc.fabric.api.message.v1.ServerMessageEvents.ALLOW_CHAT_MESSAGE
+                    .register((message, sender, params) -> {
+                        String content = message.signedContent();
+                        LOGGER.info("[CHATDBG arrival] nhan chat tu {} : {}",
+                                sender.getName().getString(),
+                                content == null ? "(null)" : content.substring(0,
+                                        Math.min(40, content.length())));
+                        return true; // luôn cho đi tiếp - chỉ quan sát
+                    });
+        } catch (Throwable t) {
+            LOGGER.warn("[RankQuest] khong dang ky duoc chat-debug: {}", t.toString());
+        }
     }
 
     /** Tao va dang ky cac service tap trung sau khi DB san sang. */
