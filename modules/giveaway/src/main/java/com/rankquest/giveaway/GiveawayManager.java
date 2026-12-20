@@ -417,6 +417,13 @@ public final class GiveawayManager {
         return sb.toString();
     }
 
+    /** v3.1 TỰ CHỮA: xoá pending nhập số khi admin thoát (không nuốt chat khi relog). */
+    public void clearPendingInput(UUID admin) {
+        if (admin != null) {
+            pendingInput.remove(admin);
+        }
+    }
+
     /** Số người đã tham gia (GUI status). */
     public int participantCount() {
         Active a = active;

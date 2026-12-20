@@ -81,6 +81,8 @@ public final class GachaPet implements ModInitializer {
             });
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            // v3.1 tự chữa: xoá pending nhập tên thẻ (nếu đang có) — không nuốt chat khi relog
+            GpNameCard.clearPending(handler.player.getUUID());
             GpPetController.despawn(handler.player.getUUID());
             // Dọn trạng thái spin giữa chừng - tránh chặn lượt quay sau khi relog
             GpChestAnimation.clearPlaying(handler.player.getUUID());

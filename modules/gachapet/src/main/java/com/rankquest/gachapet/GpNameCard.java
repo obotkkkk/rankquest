@@ -268,4 +268,11 @@ public final class GpNameCard {
     public static int pendingCount() {
         return PENDING.size();
     }
+
+    /** v3.1 TỰ CHỮA: xoá pending khi player thoát (không ai kẹt trạng thái nuốt chat). */
+    public static void clearPending(UUID playerId) {
+        if (playerId != null) {
+            PENDING.remove(playerId);
+        }
+    }
 }

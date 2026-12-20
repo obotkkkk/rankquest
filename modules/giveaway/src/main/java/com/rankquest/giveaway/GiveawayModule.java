@@ -62,9 +62,11 @@ public final class GiveawayModule implements ModInitializer {
             }
         });
 
-        // Trao thưởng chờ cho người vào lại
+        // Trao thưởng chờ cho người vào lại + xoá pending nhập số khi thoát (tự chữa chat)
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 manager().deliverPendingOnJoin(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                manager().clearPendingInput(handler.player.getUUID()));
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             GiveawayConfig cfg = GiveawayConfig.load();
