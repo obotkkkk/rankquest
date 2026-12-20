@@ -35,7 +35,7 @@ public final class RqHelpCommands {
         m.put("taixiu", "Tài Xỉu - /taixiu");
         m.put("thachdau", "Thách đấu - /thachdau");
         m.put("veso", "Vé số - /veso");
-        m.put("vipshop", "Shop VIP (vật phẩm đặc biệt) - /vipshop");
+        m.put("giveaway", "Giveaway (admin dựng thưởng, người chơi /giveaway join)");
         m.put("bothi", "Bố thí Point - /bothi <player> <point>");
         m.put("antrom", "Ăn trộm Point người gần nhất - /antrom");
         m.put("anxin", "Ăn xin Point - /anxin");

@@ -39,24 +39,8 @@ public final class VipShopModule implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> bootstrap());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> LOGGER.info("[VipShop] dừng."));
 
-        CommandRegistry.addPlayer(Commands.literal("vipshop")
-                .executes(ctx -> {
-                    if (ctx.getSource().getEntity() instanceof ServerPlayer player) {
-                        VipShopGui.open(player);
-                        return 1;
-                    }
-                    return 0;
-                })
-                .then(Commands.literal("help").executes(ctx -> {
-                    Message.line(ctx.getSource(), "§d§l✦ SHOP VIP ✦");
-                    Message.line(ctx.getSource(), "§e/vipshop §7- mở Shop VIP bán vật phẩm đặc biệt");
-                    Message.line(ctx.getSource(), "§7Thanh toán: §ePoint §7qua EconomyCoreApi - không có currency mới");
-                    Message.line(ctx.getSource(), "§7Sản phẩm: thêm/sửa bằng JSON §fconfig/rankquest/vipshop.json§7 rồi §f/rq vipshop reload");
-                    Message.line(ctx.getSource(), "§7Sản phẩm mẫu: §6Thẻ Đổi Tên Pet §7- mua về, chuột phải nhập tên, §eShift + chuột phải vào Pet§7 để áp dụng");
-                    Message.line(ctx.getSource(), "§8Lưu ý: Shop VIP bán vé đổi rank (/shopvip) là shop khác - không bán thẻ pet.");
-                    Message.line(ctx.getSource(), "§7Lỗi thường gặp: không đủ Point, sản phẩm disabled trong JSON, đạt maxPurchase");
-                    return 1;
-                })));
+        // v1.13.3: ĐÃ XÓA lệnh /vipshop - Thẻ Đổi Tên Pet bán trong /shopvip.
+        // (GUI + luồng mua của VipShopGui vẫn dùng cho sản phẩm đăng ký qua VipRankShop.)
 
         CommandRegistry.addRqGroup("vipshop", group -> group
                 .then(Commands.literal("reload").executes(ctx -> {

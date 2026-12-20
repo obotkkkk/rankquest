@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "enabled": true,
+  "defaultDurationSec": 60,
+  "pointSource": "admin",
+  "maxItemStacks": 54,
+  "messages": {
+    "prefix": "§6[GIVEAWAY] ",
+    "started": "§6🎉 GIVEAWAY! §e{creator} §7đang phát §f{prize}§7. Thời gian: §e{time}s§7.",
+    "joinHint": "§e➤ BẤM ĐỂ THAM GIA",
+    "joined": "§a✔ Bạn đã tham gia giveaway! ({count} người tham gia)",
+    "alreadyJoined": "§eBạn đã tham gia rồi.",
+    "notActive": "§7Hiện không có giveaway nào đang chạy.",
+    "endedNoWinner": "§7Giveaway kết thúc - không có ai tham gia, hoàn trả thưởng cho admin.",
+    "winnerBanner": "§6🎉 KẾT QUẢ GIVEAWAY §7({prize}): §f{winners}",
+    "youWon": "§a🎉 CHÚC MỪNG! Bạn TRÚNG giveaway của §f{creator}§a!",
+    "status": "§6Giveaway: §f{prize} §7| Còn §e{time}s §7| Đã tham gia: §f{count}"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-giveaway",
+  "version": "${version}",
+  "name": "RankQuest Giveaway",
+  "description": "Giveaway danh rieng cho admin: /rq giveaway mo GUI nen do + Point, nguoi choi /giveaway join trong thoi gian config, het gio random nguoi nhan (0 = tat ca).",
+  "authors": [
+    "Jok"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.rankquest.giveaway.GiveawayModule"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0"
+  }
+}
