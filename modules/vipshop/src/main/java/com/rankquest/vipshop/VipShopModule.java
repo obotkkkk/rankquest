@@ -66,9 +66,11 @@ public final class VipShopModule implements ModInitializer {
             com.rankquest.config.ConfigResetRegistry.register("vipshop", "Shop VIP (sản phẩm, giá)",
                     "/rankquest/vipshop.json", VipShopConfig::configPath, VipShopConfig::reload);
             try {
+                // v1.13.6: bỏ requires("rankquest-shop") — fabric.mod.json đã đảm bảo dep;
+                // requires ở đây chạy TRƯỚC khi shop tự đăng ký descriptor -> lỗi "thiếu
+                // dependency" mỗi lần khởi động (log ERROR đáng lẽ không có).
                 RankQuestAPI.modules().register(ModuleDescriptor.builder("rankquest-vipshop", "1.0.0")
                         .requires("rankquest-core")
-                        .requires("rankquest-shop")
                         .build());
             } catch (RuntimeException ignored) {
                 // đã đăng ký (reload)
