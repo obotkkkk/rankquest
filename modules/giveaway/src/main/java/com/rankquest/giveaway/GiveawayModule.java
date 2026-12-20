@@ -49,6 +49,9 @@ public final class GiveawayModule implements ModInitializer {
                 uuid -> manager().clearPendingInputOf(uuid));
 
         // Nhập số qua chat (Point / số người / thời gian)
+        // v1.13.7 FIX NGHIÊM TRỌNG (nguyên nhân KHÔNG CHAT ĐƯỢC toàn server từ 1.13.3):
+        // handleChat trả false = "KHÔNG xử lý" nhưng wrapper cũ trả thẳng false làm quyền
+        // ALLOW => HỦY chat của TẤT CẢ người chơi. Đúng nghĩa: chỉ CANCEL khi ĐANG nuốt.
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> {
             try {
                 boolean swallowed = manager().handleChat(sender, message.signedContent());
@@ -56,7 +59,7 @@ public final class GiveawayModule implements ModInitializer {
                     LOGGER.info("[Giveaway] nuot chat cua {} (dang nhap so giveaway - tu het 30s).",
                             sender.getName().getString());
                 }
-                return swallowed;
+                return !swallowed; // false=cancel CHỈ khi đã nuốt; ngược lại CHO ĐI TIẾP
             } catch (RuntimeException e) {
                 LOGGER.warn("[Giveaway] loi xu ly chat input: {}", e.toString());
                 return true;
