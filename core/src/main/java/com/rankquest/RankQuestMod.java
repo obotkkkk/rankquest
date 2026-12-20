@@ -1,5 +1,8 @@
 package com.rankquest;
 
+import net.minecraft.server.MinecraftServer;
+import java.util.Map;
+
 import com.rankquest.api.RankQuestAPI;
 import com.rankquest.bank.ServerBankManager;
 import com.rankquest.api.event.EventBus;
@@ -122,6 +125,7 @@ public final class RankQuestMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             RankQuestAPI.setServer(server);
             modules.fireServerReady();
+            startWatchdog(server);
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
@@ -162,6 +166,55 @@ public final class RankQuestMod implements ModInitializer {
 
         LOGGER.info("[RankQuest] core khoi dong xong (api v{}, schema v{}, {} service)",
                 RankQuestAPI.API_VERSION, storage.schemaVersion(), 9);
+    }
+
+    /**
+     * v1.13.7 WATCHDOG: phát hiện thread chính TREO (không tick > 60s khi server còn
+     * chạy) và ghi stack trace vào log — chẩn đoán triệu chứng "đã vào game nhưng không
+     * chat/không xử lý gì, log im lặng". Chạy từ thread daemon riêng nên VẦN GHI LOG
+     * KỂ CẢ KHI SERVER THREAD ĐÃ TREO.
+     */
+    private void startWatchdog(MinecraftServer server) {
+        final java.util.concurrent.atomic.AtomicLong lastTickMs =
+                new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK
+                .register(s -> lastTickMs.set(System.currentTimeMillis()));
+        Thread watchdog = new Thread(() -> {
+            long lastReported = 0;
+            while (!server.isStopped()) {
+                try {
+                    Thread.sleep(30_000L);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                long stalled = System.currentTimeMillis() - lastTickMs.get();
+                if (stalled > 60_000L && System.currentTimeMillis() - lastReported >= 60_000L) {
+                    lastReported = System.currentTimeMillis();
+                    LOGGER.error("[RankQuest] WATCHDOG: SERVER THREAD KHÔNG TICK {}s — stack trace:",
+                            stalled / 1000);
+                    for (Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
+                        Thread t = e.getKey();
+                        String name = t.getName();
+                        boolean interesting = name.equals("Server thread")
+                                || name.contains("rankquest")
+                                || name.contains("Netty Server IO")
+                                || name.contains("Worker-Main");
+                        if (!interesting || e.getValue().length == 0) {
+                            continue;
+                        }
+                        StringBuilder sb = new StringBuilder("  [" + name + "] state=" + t.getState());
+                        int frames = Math.min(20, e.getValue().length);
+                        for (int i = 0; i < frames; i++) {
+                            sb.append("\n      at ").append(e.getValue()[i]);
+                        }
+                        LOGGER.error(sb.toString());
+                    }
+                }
+            }
+        }, "rankquest-watchdog");
+        watchdog.setDaemon(true);
+        watchdog.start();
+        LOGGER.info("[RankQuest] watchdog da bat (phat hien thread chinh treo > 60s).");
     }
 
     /** Tao va dang ky cac service tap trung sau khi DB san sang. */
