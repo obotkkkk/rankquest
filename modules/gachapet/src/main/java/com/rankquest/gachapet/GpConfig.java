@@ -118,7 +118,7 @@ public final class GpConfig {
             "speed", "haste", "jump_boost", "night_vision",
             "water_breathing", "fire_resistance", "resistance", "regeneration"));
     /** Pool buff chiến đấu (cộng thêm vào pool của monster/boss). */
-    public List<String> combatBuffPool = new ArrayList<>(List.of("strength"));
+    public List<String> combatBuffPool = new ArrayList<>();
 
     /** Cân bằng chỉ số + buff của 1 nhóm pet (A=animal, B=monster, C=boss). */
     public static final class GroupBalance {
@@ -166,12 +166,14 @@ public final class GpConfig {
     public GroupBalance groupBoss = defaultBoss();
 
     private static GroupBalance defaultMonster() {
+        // v3.1 (feedback): giam manh chieu so chien dau - pet khong nen thanh "buff PVP";
+        // buff chi la Tien ich (haste/dao nhanh, night vision, water breathing...)
         GroupBalance g = new GroupBalance();
-        g.maxHealthMin = 2; g.maxHealthMax = 6;
-        g.attackDamageMin = 1; g.attackDamageMax = 4;
-        g.armorMin = 0; g.armorMax = 4;
-        g.moveSpeedPercentMin = 0; g.moveSpeedPercentMax = 8;
-        g.attackSpeedPercentMin = 0; g.attackSpeedPercentMax = 10;
+        g.maxHealthMin = 0; g.maxHealthMax = 2;
+        g.attackDamageMin = 0; g.attackDamageMax = 2;
+        g.armorMin = 0; g.armorMax = 2;
+        g.moveSpeedPercentMin = 0; g.moveSpeedPercentMax = 5;
+        g.attackSpeedPercentMin = 0; g.attackSpeedPercentMax = 5;
         g.buffCountMin = 1; g.buffCountMax = 2;
         g.maxAmplifier = 1;
         g.gachaWeight = 5;
@@ -179,14 +181,16 @@ public final class GpConfig {
     }
 
     private static GroupBalance defaultBoss() {
+        // v3.1 (feedback): boss van cao nhat nhung du't dat - khong bien thanh buff PVP;
+        // buff thuần tiện ích (đào nhanh, nhìn đêm, lặn, chống lửa...)
         GroupBalance g = new GroupBalance();
-        g.maxHealthMin = 6; g.maxHealthMax = 20;
-        g.attackDamageMin = 3; g.attackDamageMax = 10;
-        g.armorMin = 2; g.armorMax = 10;
-        g.moveSpeedPercentMin = 2; g.moveSpeedPercentMax = 15;
-        g.attackSpeedPercentMin = 5; g.attackSpeedPercentMax = 20;
+        g.maxHealthMin = 2; g.maxHealthMax = 6;
+        g.attackDamageMin = 1; g.attackDamageMax = 3;
+        g.armorMin = 0; g.armorMax = 4;
+        g.moveSpeedPercentMin = 0; g.moveSpeedPercentMax = 8;
+        g.attackSpeedPercentMin = 0; g.attackSpeedPercentMax = 8;
         g.buffCountMin = 3; g.buffCountMax = 4;
-        g.maxAmplifier = 2;
+        g.maxAmplifier = 1;
         g.gachaWeight = 1;
         return g;
     }
@@ -333,7 +337,7 @@ public final class GpConfig {
             utilBuffPool = new ArrayList<>(List.of("speed", "haste", "jump_boost", "night_vision",
                     "water_breathing", "fire_resistance", "resistance", "regeneration"));
         }
-        if (combatBuffPool == null) combatBuffPool = new ArrayList<>(List.of("strength"));
+        if (combatBuffPool == null) combatBuffPool = new ArrayList<>();
         if (groupAnimal == null) groupAnimal = new GroupBalance();
         if (groupMonster == null) groupMonster = defaultMonster();
         if (groupBoss == null) groupBoss = defaultBoss();

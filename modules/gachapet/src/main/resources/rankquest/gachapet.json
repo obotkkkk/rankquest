@@ -45,7 +45,7 @@
   ],
   "fillerMinCount": 4,
   "fillerMaxCount": 8,
-  "maxPerRarity": 20,
+  "maxPerRarity": 0,
   "chestAnimationEnabled": true,
   "petRevealAnimationEnabled": true,
   "animationParticlesEnabled": true,

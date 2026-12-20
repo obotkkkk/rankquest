@@ -71,7 +71,10 @@ public final class GiveawayManager {
 
     private final Map<UUID, Draft> drafts = new ConcurrentHashMap<>();
     private final Map<UUID, SimpleContainer> deposits = new ConcurrentHashMap<>();
-    private final Map<UUID, InputMode> pendingInput = new ConcurrentHashMap<>();
+    /** Chế độ nhập qua chat -> thời điểm HẾT HẠN (v3.1: pending treo làm admin không chat
+     *  được — giờ tự hết sau 30s, giá trị storing gộp deadline vào long). */
+    private final Map<UUID, long[]> pendingInput = new ConcurrentHashMap<>();
+    private static final long INPUT_TIMEOUT_MS = 30_000L;
     /** Thưởng item chờ trao cho người offline: uuid -> items. */
     private final Map<UUID, List<ItemStack>> pendingItems = new ConcurrentHashMap<>();
     private volatile Active active;
@@ -144,7 +147,8 @@ public final class GiveawayManager {
     // ================= Nhập số qua chat =================
 
     public void requestInput(ServerPlayer admin, InputMode mode) {
-        pendingInput.put(admin.getUUID(), mode);
+        pendingInput.put(admin.getUUID(), new long[]{mode.ordinal(),
+                System.currentTimeMillis() + INPUT_TIMEOUT_MS});
         String hint = switch (mode) {
             case POINT -> "§6✎ Gõ TỔNG Point thưởng vào chat (ví dụ 5000 hoặc 5k). Gõ §chuy§6 để huỷ.";
             case WINNERS -> "§6✎ Gõ SỐ NGƯỜI NHẬN vào chat (§e0 §6= tất cả người tham gia đều nhận). Gõ §chuy§6 để huỷ.";
@@ -154,15 +158,24 @@ public final class GiveawayManager {
     }
 
     public boolean hasPendingInput(UUID admin) {
-        return pendingInput.containsKey(admin);
+        long[] entry = pendingInput.get(admin);
+        if (entry == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() > entry[1]) {
+            pendingInput.remove(admin, entry);
+            return false; // hết hạn — chat trở lại bình thường
+        }
+        return true;
     }
 
     /** Xử lý chat khi admin đang nhập số. Trả về true nếu đã nuốt tin nhắn. */
     public boolean handleChat(ServerPlayer admin, String raw) {
-        InputMode mode = pendingInput.remove(admin.getUUID());
-        if (mode == null) {
-            return false;
+        long[] entry = pendingInput.remove(admin.getUUID());
+        if (entry == null || System.currentTimeMillis() > entry[1]) {
+            return false; // không pending hoặc đã hết hạn -> chat bình thường
         }
+        InputMode mode = InputMode.values()[(int) entry[0]];
         Draft d = draft(admin.getUUID());
         String text = raw.trim();
         if (text.equalsIgnoreCase("huy") || text.equalsIgnoreCase("hủy")) {

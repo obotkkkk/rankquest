@@ -36,8 +36,11 @@ public final class GpNameCard {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("RankQuest");
 
-    /** Player đang chờ nhập tên trên chat. */
-    private static final Map<UUID, Boolean> PENDING = new ConcurrentHashMap<>();
+    /** Player đang chờ nhập tên trên chat -> thời điểm HẾT HẠN (ms).
+     *  v3.1 FIX "tự nhiên không chat được": pending cũ KHÔNG hết hạn — admin/ player mở
+     *  nhập rồi quên là MỌI tin nhắn bị nuốt vĩnh viễn. Giờ tự hết sau 30s. */
+    private static final Map<UUID, Long> PENDING = new ConcurrentHashMap<>();
+    private static final long PENDING_TIMEOUT_MS = 30_000L;
     /** Player đang xử lý đổi tên (chống double-click tiêu 2 thẻ). */
     private static final Map<UUID, Boolean> BUSY = new ConcurrentHashMap<>();
 
@@ -64,23 +67,35 @@ public final class GpNameCard {
         if (!GpItems.isPetNameCard(stack)) {
             return;
         }
-        if (PENDING.containsKey(player.getUUID())) {
+        if (isPending(player.getUUID())) {
             player.sendSystemMessage(Component.literal(
-                    "§eBạn đang nhập tên rồi - gõ tên vào chat (hoặc §chuy§e để huỷ)."));
+                    "§eBạn đang nhập tên rồi - gõ tên vào chat (hoặc §chuy§e để huỷ). Tự hết sau 30s."));
             return;
         }
-        PENDING.put(player.getUUID(), Boolean.TRUE);
+        PENDING.put(player.getUUID(), System.currentTimeMillis() + PENDING_TIMEOUT_MS);
         player.sendSystemMessage(Component.literal(
                 "§6✎ Gõ tên muốn đặt cho Pet vào chat (tối đa 32 ký tự, hỗ trợ &a &b &c &6, &#FFAA00)."));
         player.sendSystemMessage(Component.literal("§7Gõ §chuy§7 để huỷ. Tên chỉ lưu trên THẺ -"
                 + " Shift + chuột phải vào Pet để áp dụng (mới tiêu thẻ)."));
     }
 
+    private static boolean isPending(UUID id) {
+        Long deadline = PENDING.get(id);
+        if (deadline == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() > deadline) {
+            PENDING.remove(id, deadline);
+            return false; // hết hạn - chat trở lại bình thường
+        }
+        return true;
+    }
+
     private static boolean allowChat(net.minecraft.network.chat.PlayerChatMessage message,
                                     ServerPlayer sender) {
         UUID id = sender.getUUID();
-        if (!PENDING.containsKey(id)) {
-            return true; // không pending -> chat bình thường
+        if (!isPending(id)) {
+            return true; // không pending (hoặc đã hết hạn) -> chat bình thường
         }
         PENDING.remove(id);
         String raw = message.signedContent();

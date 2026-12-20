@@ -49,16 +49,26 @@ public final class GpAttributeManager {
         }
         try {
             Map<String, String> attrs = pet.attributes();
+            // v3.1 FIX "pet cũ mở bị quá mạnh": CLAMP theo trần nhóm HIỆN TẠI trong config
+            // (group lấy từ attribute của pet) — pet cũ roll vượt trần tự bị nerf về mức
+            // cân bằng mới, không cần đụng DB, không random lại.
+            GpConfig.GroupBalance g = GpState.config().group(
+                    attrs.getOrDefault(GpPetRoller.KEY_GROUP, "animal"));
             upsert(player, pet.petId(), Attributes.MAX_HEALTH,
-                    attrs.get(GpPetRoller.STAT_MAX_HEALTH), AttributeModifier.Operation.ADD_VALUE, 1.0);
+                    attrs.get(GpPetRoller.STAT_MAX_HEALTH), AttributeModifier.Operation.ADD_VALUE,
+                    1.0, g.maxHealthMax);
             upsert(player, pet.petId(), Attributes.ATTACK_DAMAGE,
-                    attrs.get(GpPetRoller.STAT_ATTACK_DAMAGE), AttributeModifier.Operation.ADD_VALUE, 1.0);
+                    attrs.get(GpPetRoller.STAT_ATTACK_DAMAGE), AttributeModifier.Operation.ADD_VALUE,
+                    1.0, g.attackDamageMax);
             upsert(player, pet.petId(), Attributes.ARMOR,
-                    attrs.get(GpPetRoller.STAT_ARMOR), AttributeModifier.Operation.ADD_VALUE, 1.0);
+                    attrs.get(GpPetRoller.STAT_ARMOR), AttributeModifier.Operation.ADD_VALUE,
+                    1.0, g.armorMax);
             upsert(player, pet.petId(), Attributes.MOVEMENT_SPEED,
-                    attrs.get(GpPetRoller.STAT_MOVE_SPEED), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 100.0);
+                    attrs.get(GpPetRoller.STAT_MOVE_SPEED), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
+                    100.0, g.moveSpeedPercentMax);
             upsert(player, pet.petId(), Attributes.ATTACK_SPEED,
-                    attrs.get(GpPetRoller.STAT_ATTACK_SPEED), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 100.0);
+                    attrs.get(GpPetRoller.STAT_ATTACK_SPEED), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
+                    100.0, g.attackSpeedPercentMax);
         } catch (RuntimeException e) {
             LOGGER.warn("[GachaPet] áp attribute pet lỗi: {}", e.toString());
         }
@@ -78,8 +88,9 @@ public final class GpAttributeManager {
 
     private static void upsert(ServerPlayer player, String petId,
                                net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
-                               String rawValue, AttributeModifier.Operation op, double divisor) {
-        double value = parseValue(rawValue, divisor);
+                               String rawValue, AttributeModifier.Operation op, double divisor,
+                               double cap) {
+        double value = parseValue(rawValue, divisor, cap);
         Identifier id = modifierId(petId, statKeyOf(attribute));
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) {
@@ -121,8 +132,9 @@ public final class GpAttributeManager {
         instance.removeModifier(modifierId(petId, statKey));
     }
 
-    /** Parse giá trị: percent key lưu "8" (=8%) -> 0.08 khi divisor=100; additive giữ nguyên. */
-    private static double parseValue(String raw, double divisor) {
+    /** Parse giá trị: percent key lưu "8" (=8%) -> 0.08 khi divisor=100; additive giữ nguyên.
+     *  v3.1: giá trị CUỐI bị clamp theo TRẦN NHÓM config (cap) — pet cũ thừa trần tự nerf. */
+    private static double parseValue(String raw, double divisor, double cap) {
         if (raw == null || raw.isBlank()) {
             return 0;
         }
@@ -132,8 +144,12 @@ public final class GpAttributeManager {
                 return 0;
             }
             v = Math.max(0, v);
-            // Trần an toàn: additive tối đa 40 điểm, percent tối đa 100%
-            return divisor > 1.0 ? Math.min(v / divisor, 1.0) : Math.min(v, 40.0);
+            // Trần theo nhóm (cap giữ đơn vị gốc: additive = điểm, percent = %)
+            double capValue = divisor > 1.0 ? Math.max(0, cap) / divisor : Math.max(0, cap);
+            v = Math.min(v, capValue);
+            // Trần an toàn tuyệt đối (phòng config sai)
+            double hardCap = divisor > 1.0 ? 1.0 : 40.0;
+            return Math.min(v, hardCap);
         } catch (NumberFormatException e) {
             return 0;
         }

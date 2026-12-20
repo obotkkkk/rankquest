@@ -59,7 +59,10 @@ public final class GpBuffManager {
         com.rankquest.api.pet.Pet pet = GpOwnership.activePet(player.getUUID());
         if (pet != null && pet.typeId().equals(def.coreTypeId())
                 && GpPetRoller.isRolled(pet.attributes())) {
-            applyInstance(player, pet, def);
+            // v3.1: amplifier CU bị clamp theo trần nhóm hiện tại (pet cũ quá mạnh tự nerf)
+            GpConfig.GroupBalance g = cfg.group(pet.attributes().getOrDefault(
+                    GpPetRoller.KEY_GROUP, "animal"));
+            applyInstance(player, pet, def, g.maxAmplifier);
             return;
         }
         // ===== Legacy: pet cũ chưa random (giữ nguyên hành vi - không random lại) =====
@@ -103,7 +106,7 @@ public final class GpBuffManager {
      * modifier dùng Identifier đạo hàm từ petId nên add lại là thay thế.
      */
     private static void applyInstance(ServerPlayer player, com.rankquest.api.pet.Pet pet,
-                                      GpPetRegistry.PetDef def) {
+                                      GpPetRegistry.PetDef def, int amplifierCap) {
         // Chỉ số (stat.*) -> attribute modifier trên CHỦ NHÂN
         GpAttributeManager.apply(player, pet);
         APPLIED_PET.put(player.getUUID(), pet.petId());
@@ -117,10 +120,13 @@ public final class GpBuffManager {
             String effectId = e.getKey().substring("buff.".length());
             Holder<MobEffect> effect = effectOf(effectId);
             if (effect == null) {
-                LOGGER.warn("[GachaPet] buff '{}' không hỗ trợ - bỏ qua (pet {})", effectId, pet.petId());
+                if (WARNED_UNKNOWN_EFFECTS.add(effectId)) {
+                    LOGGER.warn("[GachaPet] buff '{}' không hỗ trợ - bỏ qua (pet {}) [chỉ báo 1 lần]",
+                            effectId, pet.petId());
+                }
                 continue;
             }
-            int amp = parseAmplifier(e.getValue());
+            int amp = Math.min(parseAmplifier(e.getValue()), Math.max(0, amplifierCap));
             player.addEffect(new MobEffectInstance(effect, FOREVER, amp, true, false));
             granted.put(effectId, new Applied(amp, System.currentTimeMillis()));
         }
@@ -187,7 +193,10 @@ public final class GpBuffManager {
         return server == null ? null : server.getPlayerList().getPlayer(playerId);
     }
 
-    /** Map effectId (lowercase) sang MobEffect vanilla. */
+    /** Map effectId (lowercase) sang MobEffect vanilla.
+     *  v3.1 FIX spam log "buff 'water_breathing' không hỗ trợ": pool util v3 có
+     *  water_breathing/jump_boost/fire_resistance nhưng map cũ thiếu -> WARN mỗi lần
+     *  re-assert. Giờ map ĐỦ; warn chỉ in 1 lần cho mỗi effect lạ (không spam). */
     static Holder<MobEffect> effectOf(String id) {
         if (id == null) {
             return null;
@@ -199,9 +208,16 @@ public final class GpBuffManager {
             case "haste" -> MobEffects.HASTE;
             case "regeneration" -> MobEffects.REGENERATION;
             case "night_vision" -> MobEffects.NIGHT_VISION;
+            case "jump_boost", "jump" -> MobEffects.JUMP_BOOST;
+            case "water_breathing" -> MobEffects.WATER_BREATHING;
+            case "fire_resistance" -> MobEffects.FIRE_RESISTANCE;
             default -> null;
         };
     }
+
+    /** Effect lạ đã warn (chỉ warn 1 lần - không spam log mỗi lần re-assert). */
+    private static final java.util.Set<String> WARNED_UNKNOWN_EFFECTS =
+            ConcurrentHashMap.newKeySet();
 
     /** Dọn sổ khi player thoát (buff sẽ tự mất cùng entity). */
     public static void forget(UUID playerId) {
