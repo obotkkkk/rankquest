@@ -3,5 +3,5 @@
   "max_level": 100,
   "xp_base": 100,
   "xp_growth": 1.15,
-  "max_pets_per_player": 10
+  "max_pets_per_player": 0
 }

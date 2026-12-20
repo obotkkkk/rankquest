@@ -17,6 +17,8 @@ import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
+
 /**
  * rankquest-vipshop: Shop VIP trong Hub /shopgui (slot 5) - bán vật phẩm đặc biệt
  * bằng Point (EconomyCoreApi). Sản phẩm thêm bằng JSON: config/rankquest/vipshop.json.
@@ -28,8 +30,9 @@ public final class VipShopModule implements ModInitializer {
 
     public static final Logger LOGGER = LoggerFactory.getLogger("RankQuest");
     public static final String SHOP_ID = "vip-item-shop";
-    /** Slot 4 (ô thứ 5 của Hub) - 0/1 rank+VIP rank, 2/3 economyshop. */
-    public static final int SHOP_SLOT = 4;
+    /** v1.13.1: KHÔNG còn chiếm ô Hub — Thẻ Đổi Tên Pet bán trong Shop VIP (bán vé rank),
+     *  ô cuối Hub dành cho module /ah. Vẫn mở được bằng /vipshop. */
+    public static final int CARD_DEFAULT_PRICE = 1000;
 
     @Override
     public void onInitialize() {
@@ -71,7 +74,7 @@ public final class VipShopModule implements ModInitializer {
     private static void bootstrap() {
         try {
             VipShopConfig cfg = VipShopConfig.load();
-            registerShopEntry();
+            registerCardInVipRankShop(cfg);
             // Reset config (/rq reset vipshop) - chỉ config, không đụng dữ liệu
             com.rankquest.config.ConfigResetRegistry.register("vipshop", "Shop VIP (sản phẩm, giá)",
                     "/rankquest/vipshop.json", VipShopConfig::configPath, VipShopConfig::reload);
@@ -90,33 +93,32 @@ public final class VipShopModule implements ModInitializer {
         }
     }
 
-    /** Đăng ký ô Shop VIP vào Hub /shopgui (idempotent, slot bị chiếm thì log lỗi). */
-    private static void registerShopEntry() {
+    /**
+     * v1.13.1: đăng ký Thẻ Đổi Tên Pet vào GUI Shop VIP (VipRankShop - bán vé tạo rank).
+     * GUI Shop VIP do module shop cung cấp chỗ; giá/tên/lore lấy từ vipshop.json;
+     * giao dịch + trao hàng dùng đúng luồng mua của VipShopGui (idempotent, chống spam).
+     */
+    private static void registerCardInVipRankShop(VipShopConfig cfg) {
         try {
-            ShopRegistry registry = RankQuestShopBridge.registry();
-            if (registry == null) {
-                LOGGER.warn("[VipShop] ShopRegistry chưa sẵn sàng - thử đăng ký lần sau.");
+            VipShopConfig.VipItem card = cfg.itemById("pet_name_change_card");
+            if (card == null) {
+                LOGGER.info("[VipShop] vipshop.json không có 'pet_name_change_card' - bỏ qua bán trong Shop VIP.");
                 return;
             }
-            if (registry.hasShop(SHOP_ID)) {
-                return;
-            }
-            var occupant = registry.getShopAtSlot(SHOP_SLOT);
-            if (occupant.isPresent()) {
-                LOGGER.error("[VipShop] không đăng ký được (slot {}): đã bị shop '{}' chiếm.",
-                        SHOP_SLOT, occupant.get().id());
-                return;
-            }
-            registry.registerShop(new ShopEntry(
-                    SHOP_ID,
-                    "§d§lShop VIP ✦",
-                    new ItemStack(Items.ENDER_CHEST),
-                    SHOP_SLOT,
-                    "§7Vật phẩm đặc biệt\n§7Trả bằng Point",
-                    VipShopGui::open));
-            LOGGER.info("[VipShop] đã đăng ký ô Shop VIP vào /shopgui (slot {}).", SHOP_SLOT);
+            com.rankquest.shop.VipRankShop.registerSpecialProduct(
+                    new com.rankquest.shop.VipRankShop.SpecialProduct(
+                            card.id,
+                            () -> VipShopItems.displayIcon(card),
+                            card.price,
+                            card.lore.isEmpty()
+                                    ? List.of("§7Dùng để đổi tên Pet của bạn.")
+                                    : card.lore.stream()
+                                            .map(VipShopItems::color)
+                                            .collect(java.util.stream.Collectors.toList()),
+                            sp -> VipShopGui.buyById(sp, card.id)));
+            LOGGER.info("[VipShop] Thẻ Đổi Tên Pet đã vào Shop VIP (giá {}).", card.price);
         } catch (Throwable t) {
-            LOGGER.error("[VipShop] lỗi đăng ký shop: {}", t.toString(), t);
+            LOGGER.error("[VipShop] lỗi đăng ký sản phẩm vào Shop VIP: {}", t.toString(), t);
         }
     }
 

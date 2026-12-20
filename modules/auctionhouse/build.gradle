@@ -4,6 +4,7 @@ base {
 
 dependencies {
     implementation project(':rankquest-core')
+    implementation project(':rankquest-shop')
 }
 
 // Loom dua classes named (mojmap) vao compileClasspath nhung testRuntimeClasspath

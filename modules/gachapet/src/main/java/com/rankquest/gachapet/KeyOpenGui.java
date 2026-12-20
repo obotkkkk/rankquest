@@ -205,11 +205,15 @@ public final class KeyOpenGui {
                     return;
                 }
                 if (fWon != null && fCreatedPetId == null) {
-                    // Tạo pet thất bại (đầy giới hạn Core...) -> hoàn trả Key, không mất gì
+                    // Tạo pet thất bại (đầy giới hạn Core...) -> hoàn trả Key, không mất gì.
+                    // v3: nói rõ NGUYÊN NHÂN + cách sửa (max_pets_per_player trong pets.json).
                     refundKey(p, rarity);
                     GpChestAnimation.clearPlaying(uuid);
                     p.sendSystemMessage(Component.literal(
-                            "§cKhông thể nhận pet mới (giới hạn đạt tối đa) - đã hoàn lại Key."));
+                            "§cKhông thể nhận pet mới - bạn đã đạt giới hạn số pet của Core."));
+                    p.sendSystemMessage(Component.literal(
+                            "§7Key đã được hoàn lại. Admin sửa §fconfig/rankquest/pets.json§7:"
+                                    + " §e\"max_pets_per_player\": 0§7 (không giới hạn) rồi restart."));
                     return;
                 }
                 ItemStack icon = fWon != null ? petIconItem(fWon)

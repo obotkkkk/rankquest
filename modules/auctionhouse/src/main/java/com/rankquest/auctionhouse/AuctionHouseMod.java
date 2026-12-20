@@ -43,6 +43,35 @@ public final class AuctionHouseMod implements ModInitializer {
     public static AhBlacklist blacklist() { return blacklist; }
     public static net.minecraft.core.RegistryAccess registryAccess() { return registryAccess; }
 
+    /**
+     * v1.13.1: ô CUỐI của Hub /shopgui (slot 4) dành cho Đấu giá — mở GUI /ah.
+     * Idempotent; slot bị chiếm thì log lỗi, không tự chuyển slot khác.
+     */
+    private static void registerHubEntry() {
+        try {
+            var registry = com.rankquest.shop.RankQuestShop.getRegistry();
+            if (registry.hasShop("auction-house")) {
+                return;
+            }
+            var occupant = registry.getShopAtSlot(4);
+            if (occupant.isPresent()) {
+                LOGGER.error("[AuctionHouse] không đăng ký được ô Hub (slot 4): đã bị shop '{}' chiếm.",
+                        occupant.get().id());
+                return;
+            }
+            registry.registerShop(new com.rankquest.shop.ShopEntry(
+                    "auction-house",
+                    "§6§lĐấu Giá",
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_BLOCK),
+                    4,
+                    "§7Mua/bán qua phiên đấu giá\n§7Lệnh: /ah",
+                    com.rankquest.auctionhouse.AhGui::open));
+            LOGGER.info("[AuctionHouse] đã đăng ký ô Đấu Giá vào /shopgui (slot 4).");
+        } catch (Throwable t) {
+            LOGGER.error("[AuctionHouse] lỗi đăng ký ô Hub: {}", t.toString(), t);
+        }
+    }
+
     @Override
     public void onInitialize() {
             com.rankquest.config.ConfigResetRegistry.register("auctionhouse", "Đấu giá (phí, cấu hình)",
@@ -53,6 +82,7 @@ public final class AuctionHouseMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
                 bootstrap(server);
+                registerHubEntry();
             } catch (Throwable t) {
                 LOGGER.error("[AuctionHouse] khoi dong loi: {}", t.toString(), t);
             }

@@ -24,7 +24,14 @@ public final class AnTromCommands {
     }
 
     public static void register() {
+        // /antrom + 2 alias vui: /anchom, /2ngon (cùng hành vi - không tạo hệ thống riêng)
         CommandRegistry.addPlayer(Commands.literal("antrom")
+                .executes(ctx -> steal(ctx.getSource()))
+                .then(Commands.literal("help").executes(ctx -> help(ctx.getSource()))));
+        CommandRegistry.addPlayer(Commands.literal("anchom")
+                .executes(ctx -> steal(ctx.getSource()))
+                .then(Commands.literal("help").executes(ctx -> help(ctx.getSource()))));
+        CommandRegistry.addPlayer(Commands.literal("2ngon")
                 .executes(ctx -> steal(ctx.getSource()))
                 .then(Commands.literal("help").executes(ctx -> help(ctx.getSource()))));
 

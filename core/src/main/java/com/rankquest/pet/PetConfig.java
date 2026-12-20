@@ -25,8 +25,10 @@ public final class PetConfig {
     public long xp_base = 100L;
     /** He so tang XP moi cap. */
     public double xp_growth = 1.15;
-    /** So pet toi da moi nguoi choi (0 = khong gioi han). */
-    public int max_pets_per_player = 10;
+    /** So pet toi da moi nguoi choi (0 = khong gioi han).
+     *  v1.13.0: mac dinh 0 = KHONG GIOI HAN - phu hop Pet v3 (bo tran 20/rarity).
+     *  Server cu co san pets.json voi gia tri 10 thi can sua file thanh 0 (hoặc so lon). */
+    public int max_pets_per_player = 0;
 
     public int maxLevel() {
         return Math.max(1, max_level);
@@ -58,7 +60,8 @@ public final class PetConfig {
         max_level = Math.max(1, Math.min(1000, max_level));
         xp_base = Math.max(1L, xp_base);
         xp_growth = Math.max(1.0, Math.min(4.0, xp_growth));
-        max_pets_per_player = Math.max(0, Math.min(100, max_pets_per_player));
+        // v1.13.0: cho phep tran lon (hang tram pet) - 0 van = khong gioi han
+        max_pets_per_player = Math.max(0, Math.min(1000, max_pets_per_player));
     }
 
     public static PetConfig load() {

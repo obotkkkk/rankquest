@@ -429,16 +429,19 @@ public final class GpPetController {
             }
             return;
         }
-        // Chủ đứng yên + pet đã gần điểm sau lưng -> ĐỨNG NGHỈ (dễ click cưỡi,
-        // không chạy vòng theo camera)
-        if (!ownerMoved && distSq < 2.2 * 2.2) {
+        // v3.1 (yêu cầu): pet chỉ DI CHUYỂN khi chủ cách xa >= followDistance (mặc định 2
+        // block) - dưới ngưỡng thì ĐỨNG YÊN, hết hiện tượng tự nhích/dịch chuyển qua sau lưng
+        // (kể cả khi chủ đang đi; chạm ngưỡng thì mới bám theo)
+        double ownerDistSq = petPos.distanceToSqr(ownerPos);
+        double followDist = Math.max(0.5, GpState.config().followDistance);
+        if (ownerDistSq < followDist * followDist) {
             moveNaturally(pet, ref, 0, 0, 0, 0); // chỉ trọng lực, đứng yên
             pet.setYRot(lerpAngle(pet.getYRot(), owner.getYRot(), 0.25f));
             return;
         }
         double speed = 0.0;
-        if (distSq > 1.2 * 1.2) {
-            // Tốc độ theo khoảng cách ngang: 0.1 -> 0.45 block/tick (~9 block/s)
+        if (distSq > 0.2 * 0.2) {
+            // Tốc độ theo khoảng cách ngang tới điểm sau lưng: 0.1 -> 0.45 block/tick (~9 block/s)
             double dist = Math.sqrt(distSq);
             speed = Math.min(0.45, Math.max(0.1, dist * 0.18));
         }

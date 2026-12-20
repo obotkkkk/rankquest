@@ -43,18 +43,18 @@ public final class GpConfig {
     // (các trường Key cũ chestNKeyPet giữ lại trong JSON cho tương thích nhưng không còn dùng)
     public int chest1KeyPet = 8;
     public int chest1PointCard = 10;
-    public int chest1Ore = 60;
-    public int chest1Empty = 22;
+    public int chest1Ore = 25;
+    public int chest1Empty = 65;
 
     public int chest2KeyPet = 14;
     public int chest2PointCard = 8;
-    public int chest2Ore = 64;
-    public int chest2Empty = 14;
+    public int chest2Ore = 35;
+    public int chest2Empty = 57;
 
     public int chest3KeyPet = 20;
     public int chest3PointCard = 6;
-    public int chest3Ore = 66;
-    public int chest3Empty = 8;
+    public int chest3Ore = 45;
+    public int chest3Empty = 49;
 
     // ===== (cũ) Trọng số bậc Key - không còn dùng, giữ để tương thích file cũ =====
     public int keyCommonWeight = 60;
@@ -259,6 +259,10 @@ public final class GpConfig {
     /** Độ cao bay so với chân chủ (block). */
     public double flyingHeight = 1.2;
 
+    /** v3.1: pet chỉ DI CHUYỂN theo chủ khi cách xa >= khoảng cách này (block);
+     *  dưới ngưỡng thì ĐỨNG YÊN - hết hiện tượng tự nhích/dịch chuyển qua sau lưng. */
+    public double followDistance = 2.0;
+
     // ===== v2: Lấp lánh pet đang trang bị =====
     public boolean petSparkleEnabled = true;
     /** Số particle mỗi đợt lấp lánh theo cấp (0 = tắt ở cấp đó). */
@@ -366,6 +370,8 @@ public final class GpConfig {
         }
         flyingHeight = (Double.isNaN(flyingHeight) || Double.isInfinite(flyingHeight)
                 || flyingHeight < 0) ? 1.2 : Math.min(6.0, flyingHeight);
+        followDistance = (Double.isNaN(followDistance) || Double.isInfinite(followDistance)
+                || followDistance < 0.5) ? 2.0 : Math.min(16.0, followDistance);
         if (equipmentByRarity == null) equipmentByRarity = new LinkedHashMap<>();
         if (petEquipment == null) petEquipment = new LinkedHashMap<>();
         if (equipmentByRarity.isEmpty()) {

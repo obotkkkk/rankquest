@@ -28,6 +28,39 @@ public final class VipRankShop implements ShopCategory {
     private static final int PER_PAGE = 28;
     private static final int[] SLOTS = contentSlots();
 
+    /**
+     * Sản phẩm ĐẶC BIỆT ngoài vé rank (module khác đăng ký — vd Thẻ Đổi Tên Pet từ
+     * rankquest-vipshop). Shop cung cấp chỗ trong GUI, module sản phẩm tự lo giá + trao hàng.
+     */
+    public record SpecialProduct(String id, java.util.function.Supplier<ItemStack> icon,
+                                 long price, List<String> lore,
+                                 java.util.function.Consumer<ServerPlayer> onBuy) {
+    }
+
+    private static final java.util.List<SpecialProduct> SPECIALS =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Đăng ký sản phẩm đặc biệt (idempotent — trùng id thì bỏ qua). */
+    public static void registerSpecialProduct(SpecialProduct product) {
+        if (product == null || product.id() == null) {
+            return;
+        }
+        for (SpecialProduct existing : SPECIALS) {
+            if (existing.id().equals(product.id())) {
+                return;
+            }
+        }
+        SPECIALS.add(product);
+    }
+
+    public static void unregisterSpecialProduct(String id) {
+        SPECIALS.removeIf(p -> p.id().equals(id));
+    }
+
+    public static int specialCount() {
+        return SPECIALS.size();
+    }
+
     @Override
     public String id() {
         return "vip-rank";
@@ -111,7 +144,9 @@ public final class VipRankShop implements ShopCategory {
         }
         RankShopApi api = api();
         List<TicketDef> tickets = api.tickets();
-        int pages = Math.max(1, (tickets.size() + PER_PAGE - 1) / PER_PAGE);
+        // v1.13: tổng mục = vé + sản phẩm đặc biệt (vd Thẻ Đổi Tên Pet) — phân trang chung
+        int totalEntries = tickets.size() + SPECIALS.size();
+        int pages = Math.max(1, (totalEntries + PER_PAGE - 1) / PER_PAGE);
         int p = Math.min(Math.max(1, page), pages);
         SimpleContainer inv = new SimpleContainer(54);
         Map<Integer, Consumer<ServerPlayer>> actions = new HashMap<>();
@@ -120,9 +155,11 @@ public final class VipRankShop implements ShopCategory {
         int balance = RankQuestAPI.economy().balanceSync(name);
 
         int from = (p - 1) * PER_PAGE;
-        for (int i = 0; i < PER_PAGE && from + i < tickets.size(); i++) {
-            TicketDef def = tickets.get(from + i);
-            int slot = SLOTS[i];
+        int rendered = 0;
+        // 1) Vé rank
+        for (int i = 0; rendered < PER_PAGE && from + rendered < tickets.size(); rendered++, i++) {
+            TicketDef def = tickets.get(from + rendered);
+            int slot = SLOTS[rendered];
             ItemStack stack = TicketItems.of(def);
             List<Component> lore = new ArrayList<>();
             lore.add(Component.literal("§7Giá: §e" + def.price() + " Point"));
@@ -139,6 +176,27 @@ public final class VipRankShop implements ShopCategory {
             stack.set(DataComponents.LORE, new ItemLore(lore));
             inv.setItem(slot, stack);
             actions.put(slot, sp -> openConfirm(sp, api, def, p));
+        }
+        // 2) Sản phẩm đặc biệt (Thẻ Đổi Tên Pet...)
+        for (int i = 0; rendered < PER_PAGE && from + rendered - tickets.size() < SPECIALS.size(); rendered++, i++) {
+            int specialIndex = from + rendered - tickets.size();
+            if (specialIndex < 0) {
+                continue; // trang này còn vé, sản phẩm ở trang sau
+            }
+            SpecialProduct product = SPECIALS.get(specialIndex);
+            int slot = SLOTS[rendered];
+            ItemStack stack = product.icon().get();
+            List<Component> lore = new ArrayList<>();
+            for (String line : product.lore()) {
+                lore.add(Component.literal(line));
+            }
+            lore.add(Component.literal("§7Giá: §e" + product.price() + " Point"));
+            lore.add(Component.literal(""));
+            lore.add(Component.literal(balance >= product.price()
+                    ? "§aClick để mua" : "§cThiếu §e" + (product.price() - balance) + " Point"));
+            stack.set(DataComponents.LORE, new ItemLore(lore));
+            inv.setItem(slot, stack);
+            actions.put(slot, product.onBuy());
         }
 
         inv.setItem(45, item(Items.ARROW, "§e« Trang trước", "§7Trang " + Math.max(1, p - 1) + "/" + pages));

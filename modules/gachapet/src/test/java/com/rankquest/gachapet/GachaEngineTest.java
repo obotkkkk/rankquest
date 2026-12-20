@@ -100,7 +100,8 @@ class GachaEngineTest {
 
     @Test void nonKeyPartKeepsRelativeRatiosWithin88Percent() {
         GpConfig c = cfg();
-        // Rương 1: tương quan cũ ThẻPoint:Quặng:Rỗng = 10:60:22 (tổng 92)
+        // Rương 1: tương quan MỚI (v1.13 - giảm quặng, tăng rỗng/rác):
+        // ThẻPoint:Quặng:Rỗng = 10:25:65 (tổng 100)
         int pc = 0;
         int ore = 0;
         int empty = 0;
@@ -119,13 +120,13 @@ class GachaEngineTest {
         // Phần không-Key chiếm ~88% tổng
         assertTrue(nonKey > n * 0.87 && nonKey < n * 0.89,
                 "phần không-Key phải ~88%: " + (100.0 * nonKey / n) + "%");
-        // Tương quan giữ nguyên: pc:ore:empty = 10:60:22
+        // Tương quan mới: pc:ore:empty = 10:25:65
         double pcPct = 100.0 * pc / nonKey;
         double orePct = 100.0 * ore / nonKey;
         double emptyPct = 100.0 * empty / nonKey;
-        assertTrue(Math.abs(pcPct - 100.0 * 10 / 92) < 1.0, "Thẻ Point: " + pcPct);
-        assertTrue(Math.abs(orePct - 100.0 * 60 / 92) < 1.0, "Quặng: " + orePct);
-        assertTrue(Math.abs(emptyPct - 100.0 * 22 / 92) < 1.0, "Rỗng: " + emptyPct);
+        assertTrue(Math.abs(pcPct - 10.0) < 1.0, "Thẻ Point: " + pcPct);
+        assertTrue(Math.abs(orePct - 25.0) < 1.0, "Quặng: " + orePct);
+        assertTrue(Math.abs(emptyPct - 65.0) < 1.0, "Rỗng: " + emptyPct);
     }
 
     @Test void petSuccessRatesSeparatePerKeyRarity() {

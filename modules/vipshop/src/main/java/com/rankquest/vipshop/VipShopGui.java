@@ -146,6 +146,11 @@ public final class VipShopGui {
 
     // ================= Mua hàng =================
 
+    /** Mua theo id sản phẩm trong vipshop.json — dùng chung cho GUI + Shop VIP (VipRankShop). */
+    public static void buyById(ServerPlayer player, String itemId) {
+        buy(player, itemId);
+    }
+
     private static void buy(ServerPlayer player, String itemId) {
         VipShopConfig cfg = VipShopConfig.get();
         VipShopConfig.VipItem item = cfg.itemById(itemId);
