@@ -3,6 +3,7 @@ package com.rankquest.gachapet;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.rankquest.api.RankQuestAPI;
 import com.rankquest.api.module.ModuleDescriptor;
+import com.rankquest.api.pet.Pet;
 import com.rankquest.command.CommandRegistry;
 import com.rankquest.util.Message;
 import net.fabricmc.api.ModInitializer;
@@ -18,6 +19,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+
+import java.util.List;
+import java.util.Set;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -305,6 +309,16 @@ public final class GachaPet implements ModInitializer {
                                     + (removed == 0 && unlocked == 0 ? " §7Không có gì để dọn." : ""));
                             return 1;
                         }))
+                .then(Commands.literal("clampall")
+                        .executes(ctx -> {
+                            if (!admin(ctx.getSource())) {
+                                return Message.noPermission(ctx.getSource());
+                            }
+                            // v1.13.7 (hướng A đã chốt): kẹp dữ liệu pet CŨ trong DB về trần
+                            // nhóm hiện tại + xoá buff ngoài pool (vd strength). Backup DB file
+                            // trước; cập nhật trong 1 transaction - lỗi thì rollback nguyên vẹn.
+                            return clampAll(ctx.getSource());
+                        }))
                 .then(Commands.literal("reload")
                         .executes(ctx -> {
                             if (!admin(ctx.getSource())) {
@@ -351,6 +365,98 @@ public final class GachaPet implements ModInitializer {
             player.drop(key, false);
         }
         player.sendSystemMessage(Component.literal("§e🔑 Nhận §f" + GachaEngine.keyLabel(rarity)));
+    }
+
+    /**
+     * v1.13.7 (hướng A): kẹp TOÀN BỘ pet đã random trong DB về trần nhóm hiện tại + xoá
+     * buff ngoài pool (strength cũ...). Backup file DB trước; mọi cập nhật trong MỘT
+     * transaction — lỗi thì rollback, không mất dữ liệu, không random lại (chỉ HẠ số
+     * vượt trần, không tăng gì).
+     */
+    private static int clampAll(CommandSourceStack source) {
+        var db = RankQuestAPI.database();
+        if (db == null || !db.isReady()) {
+            Message.line(source, "§cDB chưa sẵn sàng.");
+            return 1;
+        }
+        GpConfig cfg = GpState.config();
+        Set<String> allowed = new java.util.HashSet<>(cfg.utilBuffPool);
+        if (cfg.combatBuffPool != null) {
+            allowed.addAll(cfg.combatBuffPool);
+        }
+        try {
+            // Backup file DB (kèm wal nếu có) — an toàn tương đối, chỉ là lưới dự phòng
+            java.nio.file.Path dbFile = net.fabricmc.loader.api.FabricLoader.getInstance()
+                    .getConfigDir().resolve("rankquest/rankquest.db");
+            if (java.nio.file.Files.exists(dbFile)) {
+                java.nio.file.Path backupDir = dbFile.getParent().resolve("backup");
+                java.nio.file.Files.createDirectories(backupDir);
+                long ts = System.currentTimeMillis();
+                java.nio.file.Files.copy(dbFile, backupDir.resolve("rankquest.db.bak-clamp-" + ts),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                java.nio.file.Path wal = dbFile.resolveSibling("rankquest.db-wal");
+                if (java.nio.file.Files.exists(wal)) {
+                    java.nio.file.Files.copy(wal, backupDir.resolve("rankquest.db-wal.bak-clamp-" + ts),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        } catch (Exception e) {
+            Message.line(source, "§cKhông backup được DB — HỦY clamp (không rủi ro khi không có backup): " + e);
+            return 1;
+        }
+        final Set<String> fAllowed = allowed;
+        db.async("gachapet.clampall", () -> {
+            int[] changed = {0, 0}; // [số pet sửa, số buff xoá]
+            StringBuilder report = new StringBuilder();
+            try {
+                db.inTransaction(() -> {
+                    for (Pet pet : RankQuestAPI.pets().getAllPets()) {
+                        if (!GpPetRoller.isRolled(pet.attributes())) {
+                            continue;
+                        }
+                        String group = pet.attributes().getOrDefault(GpPetRoller.KEY_GROUP, "animal");
+                        GpPetClamp.Result r = GpPetClamp.clamp(pet.attributes(),
+                                cfg.group(group), fAllowed);
+                        if (!r.changed()) {
+                            continue;
+                        }
+                        Pet updated = new Pet(pet.petId(), pet.ownerUuid(), pet.ownerName(),
+                                pet.typeId(), pet.level(), pet.experience(), pet.rarity(), pet.active(),
+                                r.clamped(), pet.abilities(), pet.metadata(), pet.createdAt(),
+                                System.currentTimeMillis());
+                        // ghi trực tiếp trên thread DB qua store (cùng transaction)
+                        var storeField = RankQuestAPI.pets();
+                        storeField.updatePetAttributes(pet.ownerUuid() == null ? null
+                                : java.util.UUID.fromString(pet.ownerUuid()), pet.petId(), r.clamped());
+                        changed[0]++;
+                        changed[1] += r.removedBuffs();
+                        report.append(String.format("§7- %s: %s (%s)§n", pet.ownerName(),
+                                pet.typeId(), group));
+                    }
+                    return null;
+                });
+            } catch (Exception e) {
+                LOGGER.error("[GachaPet] clampall lỗi - transaction đã rollback: {}", e.toString(), e);
+                var server = RankQuestAPI.server();
+                if (server != null) {
+                    server.execute(() -> Message.line(source,
+                            "§c✖ clampall LỖI - đã rollback, DB nguyên vẹn: " + e));
+                }
+                return;
+            }
+            var server = RankQuestAPI.server();
+            if (server != null) {
+                server.execute(() -> {
+                    Message.line(source, "§a✔ clampall hoàn tất: §f" + changed[0]
+                            + "§a pet được kẹp về trần nhóm, xoá §f" + changed[1] + "§a buff ngoài pool.");
+                    Message.line(source, "§7Chi tiết trong log. Người chơi đang online sẽ được áp lại "
+                            + "buff/chỉ số ở chu kỳ re-assert tiếp theo.");
+                    LOGGER.info("[GachaPet] clampall: {} pet, xoá {} buff. Chi tiết:\n{}",
+                            changed[0], changed[1], report);
+                });
+            }
+        });
+        return 1;
     }
 
     private static boolean admin(CommandSourceStack source) {

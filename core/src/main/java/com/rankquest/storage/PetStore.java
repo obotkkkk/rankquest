@@ -73,6 +73,20 @@ public final class PetStore {
         }
     }
 
+    /** v1.13.7 (clampall): đọc TOÀN BỘ pet (quản trị hiếm khi dùng — không load theo tick). */
+    public List<Pet> selectAll(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT " + COLS + " FROM core_pets ORDER BY created_at ASC")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Pet> out = new ArrayList<>();
+                while (rs.next()) {
+                    out.add(read(rs));
+                }
+                return out;
+            }
+        }
+    }
+
     public List<Pet> byOwner(Connection conn, String ownerUuid) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
                 "SELECT " + COLS + " FROM core_pets WHERE owner_uuid = ? ORDER BY created_at ASC")) {

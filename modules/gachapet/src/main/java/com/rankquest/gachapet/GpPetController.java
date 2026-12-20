@@ -309,6 +309,15 @@ public final class GpPetController {
         // định kỳ 60s - chỉ quét level đang có người chơi (rẻ).
         if (server.getTickCount() % 1200 == 0) {
             sweepStrays(server);
+            // v3.1: quét dọn entity ANIMATION sót (rương/hiệu ứng bị gián đoạn) mỗi 60s
+            // - trước đây chỉ dọn khi restart nên world tích block_display kẹt
+            java.util.List<net.minecraft.server.level.ServerLevel> lvls = new java.util.ArrayList<>();
+            server.getAllLevels().forEach(lvls::add);
+            int sweptAnim = GpChestAnimation.sweepLeftoversNow(
+                    lvls.toArray(new net.minecraft.server.level.ServerLevel[0]));
+            if (sweptAnim > 0) {
+                LOGGER.info("[GachaPet] don {} entity animation sot trong world.", sweptAnim);
+            }
         }
         // Người chơi online có pet trang bị nhưng chưa được theo dõi (relog/join) -> sinh lại
         // (KHÔNG sinh khi chủ đang bật Ẩn Pet - chỉ ẩn hình ảnh)

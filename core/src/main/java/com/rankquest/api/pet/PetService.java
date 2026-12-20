@@ -63,6 +63,9 @@ public interface PetService {
 
     List<Pet> getPlayerPets(UUID ownerUuid);
 
+    /** v1.13.7: TOÀN BỘ pet trong DB — chỉ cho tác vụ quản trị hiếm (vd clampall). */
+    List<Pet> getAllPets();
+
     /** Pet dang active (toi da 1 moi nguoi choi). */
     Optional<Pet> getActivePet(UUID ownerUuid);
 

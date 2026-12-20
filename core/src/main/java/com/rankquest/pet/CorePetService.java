@@ -159,7 +159,17 @@ public final class CorePetService implements PetService {
         }
     }
 
+    /** v1.13.7 (clampall): đọc toàn bộ pet — CHỈ cho tác vụ quản trị hiếm. */
     @Override
+    public List<Pet> getAllPets() {
+        try {
+            return db.sync(() -> store.selectAll(db.connection()));
+        } catch (Exception e) {
+            LOGGER.error("[RankQuest] khong doc duoc danh sach pet: {}", e.toString());
+            return List.of();
+        }
+    }
+
     public List<Pet> getPlayerPets(UUID ownerUuid) {
         if (ownerUuid == null) {
             return List.of();
