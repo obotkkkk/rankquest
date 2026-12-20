@@ -107,7 +107,8 @@ public final class KeyOpenGui {
     public static void rollDirect(ServerPlayer player, GpPetRarity rarity) {
         UUID uuid = player.getUUID();
         if (GpChestAnimation.isPlaying(uuid)) {
-            player.sendSystemMessage(Component.literal("§cĐang quay, chờ xong nhé!"));
+            player.sendSystemMessage(Component.literal("§cĐang quay, chờ xong nhé! (tự mở sau §e"
+                    + (GpChestAnimation.lockRemainingMs(uuid) / 1000 + 1) + "s§c nếu kẹt)"));
             return;
         }
         GpConfig cfg = GpState.config();

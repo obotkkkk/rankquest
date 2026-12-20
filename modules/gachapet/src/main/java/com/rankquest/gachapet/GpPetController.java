@@ -561,17 +561,19 @@ public final class GpPetController {
             if (input.jump()) {
                 ref.vy = Math.min(0.6, ref.vy + 0.12);
             } else {
+                // v3.1 FIX "vẫn không bay xuống được": bám sát tầm nhìn TRỰC TIẾP
+                // (không còn quán tính ref.vy*0.6 làm chậm/kẹt). Cúi đầu = HẠ NGAY,
+                // ngước lên = BAY LÊN NGAY, nhìn ngang (±8°) = lơ lửng êm.
                 float pitch = rider.getXRot(); // -90 = nhìn thẳng lên, +90 = nhìn thẳng xuống
-                double pitchVy = 0;
-                if (Math.abs(pitch) > 12) {
-                    // vùng chết ±12° để nhìn ngang không bị trôi lên/xuất; tốc độ tỉ lệ
-                    // độ cúi/ngước (sin) - “từ từ” như yêu cầu, trần ~3 block/s.
-                    pitchVy = -Math.sin(Math.toRadians(pitch)) * 0.06;
-                }
-                ref.vy = ref.vy * 0.6 + pitchVy;
-                ref.vy = Math.max(-0.3, Math.min(0.5, ref.vy));
-                if (Math.abs(ref.vy) < 0.005) {
-                    ref.vy = 0;
+                if (Math.abs(pitch) > 8) {
+                    double target = -Math.sin(Math.toRadians(pitch)) * 0.14;
+                    target = Math.max(-0.45, Math.min(0.4, target));
+                    ref.vy = target; // đặt thẳng - không tích lũy, không kẹt
+                } else {
+                    ref.vy = ref.vy * 0.5; // giảm dần - lơ lửng êm
+                    if (Math.abs(ref.vy) < 0.01) {
+                        ref.vy = 0;
+                    }
                 }
             }
             Vec3 motion = new Vec3(dx / Math.max(1.0, len) * speed * Math.min(1.0, len),

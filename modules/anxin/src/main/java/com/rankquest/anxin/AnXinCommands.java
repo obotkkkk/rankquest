@@ -34,6 +34,26 @@ public final class AnXinCommands {
 
     private final ConcurrentHashMap<UUID, Long> cooldowns = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Map<String, Integer>> dailyUse = new ConcurrentHashMap<>();
+    /** v2 (chốt 1C): người đang "ăn xin" -> thời điểm hết hiệu lực (người khác cho nhanh). */
+    private static final ConcurrentHashMap<UUID, Long> ACTIVE_BEG = new ConcurrentHashMap<>();
+
+    /** Người này có phiên ăn xin còn hiệu lực không (dùng cho cú click cho nhanh). */
+    public static boolean hasActiveBeg(UUID playerId) {
+        Long expire = ACTIVE_BEG.get(playerId);
+        if (expire == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() > expire) {
+            ACTIVE_BEG.remove(playerId, expire);
+            return false;
+        }
+        return true;
+ }
+
+ /** Mở GUI cho nhanh (gọi từ UseEntityCallback khi người cho cúi + click người xin). */
+ public static void openGiveGui(ServerPlayer giver, ServerPlayer beggar) {
+ AnXinGiveGui.open(giver, beggar);
+ }
 
     public AnXinCommands() {
     }
@@ -93,6 +113,9 @@ public final class AnXinCommands {
         }
         cooldowns.put(player.getUUID(), now);
         bumpDaily(player.getUUID());
+        // v2 (chốt 1C): đánh dấu phiên ăn xin còn hiệu lực begActiveSeconds
+        ACTIVE_BEG.put(player.getUUID(),
+                System.currentTimeMillis() + AnXinConfig.get().begActiveSeconds * 1000L);
 
         String name = player.getName().getString();
         String line = cfg.messages.beg.replace("{player}", name);

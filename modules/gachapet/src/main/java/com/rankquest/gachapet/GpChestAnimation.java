@@ -162,6 +162,23 @@ public final class GpChestAnimation {
         return true;
     }
 
+    /** v3: số ms còn lại của khoá (0 = không kẹt) - hiển thị trong thông báo để debug server thật. */
+    public static long lockRemainingMs(UUID playerId) {
+        if (!isPlaying(playerId)) {
+            return 0;
+        }
+        Long deadline = PLAYING.get(playerId);
+        return deadline == null ? 0 : Math.max(1, deadline - System.currentTimeMillis());
+    }
+
+    /** v3: admin buộc mở khoá TẤT CẢ (lệnh /rq gachapet clearchests). Phần thưởng đang chờ
+     *  KHÔNG bị xoá - vẫn được trao khi respawn/join/animation kết thúc. */
+    public static int clearAllLocks() {
+        int n = PLAYING.size();
+        PLAYING.clear();
+        return n;
+    }
+
     /** Dọn trạng thái toàn bộ (server stopping) - VẪN trao các thưởng đang chờ (không mất). */
     public static void clearAll() {
         PLAYING.clear();

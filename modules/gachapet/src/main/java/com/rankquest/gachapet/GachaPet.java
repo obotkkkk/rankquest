@@ -274,9 +274,11 @@ public final class GachaPet implements ModInitializer {
                             ctx.getSource().getServer().getAllLevels().forEach(levels::add);
                             int removed = GpChestAnimation.sweepLeftoversNow(
                                     levels.toArray(new net.minecraft.server.level.ServerLevel[0]));
+                            int unlocked = GpChestAnimation.clearAllLocks();
                             Message.line(ctx.getSource(), "§aĐã xoá §f" + removed
-                                    + "§a rương/hiệu ứng animation bị kẹt (mọi dimension)."
-                                    + (removed == 0 ? " §7Không có gì để dọn." : ""));
+                                    + "§a rương/hiệu ứng kẹt (mọi dimension), mở khoá §f"
+                                    + unlocked + "§a lượt quay đang kẹt."
+                                    + (removed == 0 && unlocked == 0 ? " §7Không có gì để dọn." : ""));
                             return 1;
                         }))
                 .then(Commands.literal("reload")

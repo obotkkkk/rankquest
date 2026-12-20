@@ -1,0 +1,1326 @@
+{
+  "source": "modules/economyshop/src/main/resources/rankquest/economyshop/shop.json",
+  "minecraftVersion": "1.21.11",
+  "sellFormula": "round_half_up(buy * 0.967), cap buy - 1",
+  "notes": [
+    "Direct items: buy directly purchasable shop ingredients, craft once, sell output.",
+    "Profit is per one craft batch (sellValue - ingredientCost).",
+    "Smelting/cooking fuel cost is NOT included.",
+    "Intermediate items: items that become profitable only when crafting intermediate ingredients (sticks, dyes, planks, blocks...) first.",
+    "All amounts are Point (BigDecimal values serialized as JSON numbers)."
+  ],
+  "summary": {
+    "shopSellableItems": 407,
+    "directProfitableItems": 80,
+    "intermediateOnlyProfitableItems": 83,
+    "allProfitableItemsWithIntermediates": 163
+  },
+  "directProfitableItems": [
+    {
+      "item": "minecraft:saddle",
+      "outputCount": 1,
+      "ingredientCost": 320,
+      "sellValue": 704,
+      "profit": 384,
+      "recipe": "data/minecraft/recipe/saddle.json"
+    },
+    {
+      "item": "minecraft:diamond_chestplate",
+      "outputCount": 1,
+      "ingredientCost": 10752,
+      "sellValue": 11121,
+      "profit": 369,
+      "recipe": "data/minecraft/recipe/diamond_chestplate.json"
+    },
+    {
+      "item": "minecraft:diamond_leggings",
+      "outputCount": 1,
+      "ingredientCost": 9408,
+      "sellValue": 9670,
+      "profit": 262,
+      "recipe": "data/minecraft/recipe/diamond_leggings.json"
+    },
+    {
+      "item": "minecraft:diamond_helmet",
+      "outputCount": 1,
+      "ingredientCost": 6720,
+      "sellValue": 6962,
+      "profit": 242,
+      "recipe": "data/minecraft/recipe/diamond_helmet.json"
+    },
+    {
+      "item": "minecraft:diamond_boots",
+      "outputCount": 1,
+      "ingredientCost": 5376,
+      "sellValue": 5609,
+      "profit": 233,
+      "recipe": "data/minecraft/recipe/diamond_boots.json"
+    },
+    {
+      "item": "minecraft:wheat",
+      "outputCount": 9,
+      "ingredientCost": 75,
+      "sellValue": 234,
+      "profit": 159,
+      "recipe": "data/minecraft/recipe/wheat.json"
+    },
+    {
+      "item": "minecraft:black_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/black_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:blue_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/blue_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:brown_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/brown_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:cyan_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/cyan_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:gray_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/gray_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:green_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/green_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:light_blue_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/light_blue_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:light_gray_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/light_gray_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:lime_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/lime_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:magenta_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/magenta_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:orange_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/orange_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:pink_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/pink_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:purple_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/purple_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:red_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/red_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:yellow_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 204,
+      "sellValue": 336,
+      "profit": 132,
+      "recipe": "data/minecraft/recipe/yellow_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:redstone",
+      "outputCount": 9,
+      "ingredientCost": 520,
+      "sellValue": 639,
+      "profit": 119,
+      "recipe": "data/minecraft/recipe/redstone.json"
+    },
+    {
+      "item": "minecraft:iron_chestplate",
+      "outputCount": 1,
+      "ingredientCost": 1072,
+      "sellValue": 1160,
+      "profit": 88,
+      "recipe": "data/minecraft/recipe/iron_chestplate.json"
+    },
+    {
+      "item": "minecraft:iron_leggings",
+      "outputCount": 1,
+      "ingredientCost": 938,
+      "sellValue": 1015,
+      "profit": 77,
+      "recipe": "data/minecraft/recipe/iron_leggings.json"
+    },
+    {
+      "item": "minecraft:scaffolding",
+      "outputCount": 6,
+      "ingredientCost": 127,
+      "sellValue": 204,
+      "profit": 77,
+      "recipe": "data/minecraft/recipe/scaffolding.json"
+    },
+    {
+      "item": "minecraft:cookie",
+      "outputCount": 8,
+      "ingredientCost": 76,
+      "sellValue": 152,
+      "profit": 76,
+      "recipe": "data/minecraft/recipe/cookie.json"
+    },
+    {
+      "item": "minecraft:lead",
+      "outputCount": 2,
+      "ingredientCost": 155,
+      "sellValue": 216,
+      "profit": 61,
+      "recipe": "data/minecraft/recipe/lead.json"
+    },
+    {
+      "item": "minecraft:white_stained_glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 132,
+      "sellValue": 192,
+      "profit": 60,
+      "recipe": "data/minecraft/recipe/white_stained_glass_pane.json"
+    },
+    {
+      "item": "minecraft:iron_helmet",
+      "outputCount": 1,
+      "ingredientCost": 670,
+      "sellValue": 725,
+      "profit": 55,
+      "recipe": "data/minecraft/recipe/iron_helmet.json"
+    },
+    {
+      "item": "minecraft:iron_boots",
+      "outputCount": 1,
+      "ingredientCost": 536,
+      "sellValue": 580,
+      "profit": 44,
+      "recipe": "data/minecraft/recipe/iron_boots.json"
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "outputCount": 1,
+      "ingredientCost": 168,
+      "sellValue": 206,
+      "profit": 38,
+      "recipe": "data/minecraft/recipe/gold_ingot_from_smelting_raw_gold.json"
+    },
+    {
+      "item": "minecraft:blaze_powder",
+      "outputCount": 2,
+      "ingredientCost": 291,
+      "sellValue": 324,
+      "profit": 33,
+      "recipe": "data/minecraft/recipe/blaze_powder.json"
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "outputCount": 1,
+      "ingredientCost": 101,
+      "sellValue": 130,
+      "profit": 29,
+      "recipe": "data/minecraft/recipe/iron_ingot_from_smelting_raw_iron.json"
+    },
+    {
+      "item": "minecraft:shield",
+      "outputCount": 1,
+      "ingredientCost": 188,
+      "sellValue": 213,
+      "profit": 25,
+      "recipe": "data/minecraft/recipe/shield.json"
+    },
+    {
+      "item": "minecraft:stone_bricks",
+      "outputCount": 4,
+      "ingredientCost": 52,
+      "sellValue": 76,
+      "profit": 24,
+      "recipe": "data/minecraft/recipe/stone_bricks.json"
+    },
+    {
+      "item": "minecraft:shears",
+      "outputCount": 1,
+      "ingredientCost": 268,
+      "sellValue": 290,
+      "profit": 22,
+      "recipe": "data/minecraft/recipe/shears.json"
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "outputCount": 1,
+      "ingredientCost": 50,
+      "sellValue": 71,
+      "profit": 21,
+      "recipe": "data/minecraft/recipe/copper_ingot_from_smelting_raw_copper.json"
+    },
+    {
+      "item": "minecraft:cooked_beef",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 60,
+      "profit": 20,
+      "recipe": "data/minecraft/recipe/cooked_beef_from_smoking.json"
+    },
+    {
+      "item": "minecraft:cooked_porkchop",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 60,
+      "profit": 20,
+      "recipe": "data/minecraft/recipe/cooked_porkchop_from_smoking.json"
+    },
+    {
+      "item": "minecraft:glass_pane",
+      "outputCount": 16,
+      "ingredientCost": 108,
+      "sellValue": 128,
+      "profit": 20,
+      "recipe": "data/minecraft/recipe/glass_pane.json"
+    },
+    {
+      "item": "minecraft:oak_door",
+      "outputCount": 3,
+      "ingredientCost": 54,
+      "sellValue": 72,
+      "profit": 18,
+      "recipe": "data/minecraft/recipe/oak_door.json"
+    },
+    {
+      "item": "minecraft:black_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/black_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:blue_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/blue_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:brown_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/brown_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:charcoal",
+      "outputCount": 1,
+      "ingredientCost": 22,
+      "sellValue": 38,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/charcoal.json"
+    },
+    {
+      "item": "minecraft:chest_minecart",
+      "outputCount": 1,
+      "ingredientCost": 206,
+      "sellValue": 222,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/chest_minecart.json"
+    },
+    {
+      "item": "minecraft:cooked_mutton",
+      "outputCount": 1,
+      "ingredientCost": 32,
+      "sellValue": 48,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/cooked_mutton_from_smoking.json"
+    },
+    {
+      "item": "minecraft:cooked_rabbit",
+      "outputCount": 1,
+      "ingredientCost": 32,
+      "sellValue": 48,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/cooked_rabbit_from_smoking.json"
+    },
+    {
+      "item": "minecraft:cyan_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/cyan_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:gray_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/gray_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:green_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/green_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:light_blue_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/light_blue_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:light_gray_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/light_gray_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:lime_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/lime_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:magenta_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/magenta_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:orange_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/orange_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:pink_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/pink_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:purple_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/purple_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:red_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/red_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:white_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/white_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:yellow_glazed_terracotta",
+      "outputCount": 1,
+      "ingredientCost": 40,
+      "sellValue": 56,
+      "profit": 16,
+      "recipe": "data/minecraft/recipe/yellow_glazed_terracotta.json"
+    },
+    {
+      "item": "minecraft:cooked_chicken",
+      "outputCount": 1,
+      "ingredientCost": 28,
+      "sellValue": 42,
+      "profit": 14,
+      "recipe": "data/minecraft/recipe/cooked_chicken_from_smoking.json"
+    },
+    {
+      "item": "minecraft:furnace_minecart",
+      "outputCount": 1,
+      "ingredientCost": 200,
+      "sellValue": 213,
+      "profit": 13,
+      "recipe": "data/minecraft/recipe/furnace_minecart.json"
+    },
+    {
+      "item": "minecraft:white_carpet",
+      "outputCount": 3,
+      "ingredientCost": 44,
+      "sellValue": 57,
+      "profit": 13,
+      "recipe": "data/minecraft/recipe/white_carpet.json"
+    },
+    {
+      "item": "minecraft:polished_blackstone",
+      "outputCount": 4,
+      "ingredientCost": 88,
+      "sellValue": 100,
+      "profit": 12,
+      "recipe": "data/minecraft/recipe/polished_blackstone.json"
+    },
+    {
+      "item": "minecraft:birch_planks",
+      "outputCount": 4,
+      "ingredientCost": 22,
+      "sellValue": 32,
+      "profit": 10,
+      "recipe": "data/minecraft/recipe/birch_planks.json"
+    },
+    {
+      "item": "minecraft:oak_planks",
+      "outputCount": 4,
+      "ingredientCost": 22,
+      "sellValue": 32,
+      "profit": 10,
+      "recipe": "data/minecraft/recipe/oak_planks.json"
+    },
+    {
+      "item": "minecraft:pumpkin_seeds",
+      "outputCount": 4,
+      "ingredientCost": 34,
+      "sellValue": 44,
+      "profit": 10,
+      "recipe": "data/minecraft/recipe/pumpkin_seeds.json"
+    },
+    {
+      "item": "minecraft:spruce_planks",
+      "outputCount": 4,
+      "ingredientCost": 22,
+      "sellValue": 32,
+      "profit": 10,
+      "recipe": "data/minecraft/recipe/spruce_planks.json"
+    },
+    {
+      "item": "minecraft:baked_potato",
+      "outputCount": 1,
+      "ingredientCost": 25,
+      "sellValue": 33,
+      "profit": 8,
+      "recipe": "data/minecraft/recipe/baked_potato_from_smoking.json"
+    },
+    {
+      "item": "minecraft:glass",
+      "outputCount": 1,
+      "ingredientCost": 9,
+      "sellValue": 17,
+      "profit": 8,
+      "recipe": "data/minecraft/recipe/glass.json"
+    },
+    {
+      "item": "minecraft:cooked_cod",
+      "outputCount": 1,
+      "ingredientCost": 31,
+      "sellValue": 38,
+      "profit": 7,
+      "recipe": "data/minecraft/recipe/cooked_cod_from_smoking.json"
+    },
+    {
+      "item": "minecraft:terracotta",
+      "outputCount": 1,
+      "ingredientCost": 20,
+      "sellValue": 26,
+      "profit": 6,
+      "recipe": "data/minecraft/recipe/terracotta.json"
+    },
+    {
+      "item": "minecraft:bowl",
+      "outputCount": 4,
+      "ingredientCost": 27,
+      "sellValue": 32,
+      "profit": 5,
+      "recipe": "data/minecraft/recipe/bowl.json"
+    },
+    {
+      "item": "minecraft:cooked_salmon",
+      "outputCount": 1,
+      "ingredientCost": 45,
+      "sellValue": 48,
+      "profit": 3,
+      "recipe": "data/minecraft/recipe/cooked_salmon_from_smoking.json"
+    },
+    {
+      "item": "minecraft:dried_kelp",
+      "outputCount": 1,
+      "ingredientCost": 13,
+      "sellValue": 16,
+      "profit": 3,
+      "recipe": "data/minecraft/recipe/dried_kelp_from_campfire_cooking.json"
+    },
+    {
+      "item": "minecraft:stone",
+      "outputCount": 1,
+      "ingredientCost": 9,
+      "sellValue": 12,
+      "profit": 3,
+      "recipe": "data/minecraft/recipe/stone.json"
+    },
+    {
+      "item": "minecraft:coarse_dirt",
+      "outputCount": 4,
+      "ingredientCost": 30,
+      "sellValue": 32,
+      "profit": 2,
+      "recipe": "data/minecraft/recipe/coarse_dirt.json"
+    },
+    {
+      "item": "minecraft:deepslate",
+      "outputCount": 1,
+      "ingredientCost": 13,
+      "sellValue": 15,
+      "profit": 2,
+      "recipe": "data/minecraft/recipe/deepslate.json"
+    },
+    {
+      "item": "minecraft:glow_item_frame",
+      "outputCount": 1,
+      "ingredientCost": 128,
+      "sellValue": 130,
+      "profit": 2,
+      "recipe": "data/minecraft/recipe/glow_item_frame.json"
+    }
+  ],
+  "intermediateOnlyProfitableItems": [
+    {
+      "item": "minecraft:diamond_pickaxe",
+      "outputCount": 1,
+      "ingredientCost": 4037.5,
+      "costPerUnit": 4037.5,
+      "profit": 217.5,
+      "recipe": "diamond_pickaxe.json"
+    },
+    {
+      "item": "minecraft:pink_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 81.61111111111111,
+      "costPerUnit": 10.2014,
+      "profit": 182.38888888888889,
+      "recipe": "pink_stained_glass.json"
+    },
+    {
+      "item": "minecraft:orange_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 84,
+      "costPerUnit": 10.5,
+      "profit": 180,
+      "recipe": "orange_stained_glass.json"
+    },
+    {
+      "item": "minecraft:red_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 84,
+      "costPerUnit": 10.5,
+      "profit": 180,
+      "recipe": "red_stained_glass.json"
+    },
+    {
+      "item": "minecraft:yellow_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 84,
+      "costPerUnit": 10.5,
+      "profit": 180,
+      "recipe": "yellow_stained_glass.json"
+    },
+    {
+      "item": "minecraft:magenta_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 84.30555555555556,
+      "costPerUnit": 10.5382,
+      "profit": 179.69444444444446,
+      "recipe": "magenta_stained_glass.json"
+    },
+    {
+      "item": "minecraft:light_blue_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 84.61111111111111,
+      "costPerUnit": 10.5764,
+      "profit": 179.38888888888889,
+      "recipe": "light_blue_stained_glass.json"
+    },
+    {
+      "item": "minecraft:light_gray_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 86,
+      "costPerUnit": 10.75,
+      "profit": 178,
+      "recipe": "light_gray_stained_glass.json"
+    },
+    {
+      "item": "minecraft:purple_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 87,
+      "costPerUnit": 10.875,
+      "profit": 177,
+      "recipe": "purple_stained_glass.json"
+    },
+    {
+      "item": "minecraft:lime_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 89.11111111111111,
+      "costPerUnit": 11.1389,
+      "profit": 174.88888888888889,
+      "recipe": "lime_stained_glass.json"
+    },
+    {
+      "item": "minecraft:blue_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 90,
+      "costPerUnit": 11.25,
+      "profit": 174,
+      "recipe": "blue_stained_glass.json"
+    },
+    {
+      "item": "minecraft:brown_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 94,
+      "costPerUnit": 11.75,
+      "profit": 170,
+      "recipe": "brown_stained_glass.json"
+    },
+    {
+      "item": "minecraft:cyan_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 94.5,
+      "costPerUnit": 11.8125,
+      "profit": 169.5,
+      "recipe": "cyan_stained_glass.json"
+    },
+    {
+      "item": "minecraft:gray_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 95.11111111111111,
+      "costPerUnit": 11.8889,
+      "profit": 168.88888888888889,
+      "recipe": "gray_stained_glass.json"
+    },
+    {
+      "item": "minecraft:green_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 99,
+      "costPerUnit": 12.375,
+      "profit": 165,
+      "recipe": "green_stained_glass.json"
+    },
+    {
+      "item": "minecraft:crossbow",
+      "outputCount": 1,
+      "ingredientCost": 210.25,
+      "costPerUnit": 210.25,
+      "profit": 156.75,
+      "recipe": "crossbow.json"
+    },
+    {
+      "item": "minecraft:chiseled_bookshelf",
+      "outputCount": 1,
+      "ingredientCost": 41.25,
+      "costPerUnit": 41.25,
+      "profit": 153.75,
+      "recipe": "chiseled_bookshelf.json"
+    },
+    {
+      "item": "minecraft:black_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 111,
+      "costPerUnit": 13.875,
+      "profit": 153,
+      "recipe": "black_stained_glass.json"
+    },
+    {
+      "item": "minecraft:pink_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 81.61111111111111,
+      "costPerUnit": 10.2014,
+      "profit": 150.38888888888889,
+      "recipe": "pink_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:orange_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 84,
+      "costPerUnit": 10.5,
+      "profit": 148,
+      "recipe": "orange_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:red_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 84,
+      "costPerUnit": 10.5,
+      "profit": 148,
+      "recipe": "red_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:yellow_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 84,
+      "costPerUnit": 10.5,
+      "profit": 148,
+      "recipe": "yellow_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:magenta_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 84.30555555555556,
+      "costPerUnit": 10.5382,
+      "profit": 147.69444444444446,
+      "recipe": "magenta_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:light_blue_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 84.61111111111111,
+      "costPerUnit": 10.5764,
+      "profit": 147.38888888888889,
+      "recipe": "light_blue_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:light_gray_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 86,
+      "costPerUnit": 10.75,
+      "profit": 146,
+      "recipe": "light_gray_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:purple_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 87,
+      "costPerUnit": 10.875,
+      "profit": 145,
+      "recipe": "purple_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:white_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 167.22222222222223,
+      "costPerUnit": 20.9028,
+      "profit": 144.77777777777777,
+      "recipe": "white_terracotta.json"
+    },
+    {
+      "item": "minecraft:lime_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 89.11111111111111,
+      "costPerUnit": 11.1389,
+      "profit": 142.88888888888889,
+      "recipe": "lime_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:pink_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 169.61111111111111,
+      "costPerUnit": 21.2014,
+      "profit": 142.38888888888889,
+      "recipe": "pink_terracotta.json"
+    },
+    {
+      "item": "minecraft:blue_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 90,
+      "costPerUnit": 11.25,
+      "profit": 142,
+      "recipe": "blue_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:orange_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 172,
+      "costPerUnit": 21.5,
+      "profit": 140,
+      "recipe": "orange_terracotta.json"
+    },
+    {
+      "item": "minecraft:red_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 172,
+      "costPerUnit": 21.5,
+      "profit": 140,
+      "recipe": "red_terracotta.json"
+    },
+    {
+      "item": "minecraft:yellow_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 172,
+      "costPerUnit": 21.5,
+      "profit": 140,
+      "recipe": "yellow_terracotta.json"
+    },
+    {
+      "item": "minecraft:magenta_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 172.30555555555554,
+      "costPerUnit": 21.5382,
+      "profit": 139.69444444444446,
+      "recipe": "magenta_terracotta.json"
+    },
+    {
+      "item": "minecraft:light_blue_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 172.61111111111111,
+      "costPerUnit": 21.5764,
+      "profit": 139.38888888888889,
+      "recipe": "light_blue_terracotta.json"
+    },
+    {
+      "item": "minecraft:brown_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 94,
+      "costPerUnit": 11.75,
+      "profit": 138,
+      "recipe": "brown_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:light_gray_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 174,
+      "costPerUnit": 21.75,
+      "profit": 138,
+      "recipe": "light_gray_terracotta.json"
+    },
+    {
+      "item": "minecraft:cyan_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 94.5,
+      "costPerUnit": 11.8125,
+      "profit": 137.5,
+      "recipe": "cyan_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:purple_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 175,
+      "costPerUnit": 21.875,
+      "profit": 137,
+      "recipe": "purple_terracotta.json"
+    },
+    {
+      "item": "minecraft:gray_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 95.11111111111111,
+      "costPerUnit": 11.8889,
+      "profit": 136.88888888888889,
+      "recipe": "gray_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:lime_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 177.11111111111111,
+      "costPerUnit": 22.1389,
+      "profit": 134.88888888888889,
+      "recipe": "lime_terracotta.json"
+    },
+    {
+      "item": "minecraft:blue_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 178,
+      "costPerUnit": 22.25,
+      "profit": 134,
+      "recipe": "blue_terracotta.json"
+    },
+    {
+      "item": "minecraft:green_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 99,
+      "costPerUnit": 12.375,
+      "profit": 133,
+      "recipe": "green_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:brown_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 182,
+      "costPerUnit": 22.75,
+      "profit": 130,
+      "recipe": "brown_terracotta.json"
+    },
+    {
+      "item": "minecraft:cyan_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 182.5,
+      "costPerUnit": 22.8125,
+      "profit": 129.5,
+      "recipe": "cyan_terracotta.json"
+    },
+    {
+      "item": "minecraft:gray_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 183.11111111111111,
+      "costPerUnit": 22.8889,
+      "profit": 128.88888888888889,
+      "recipe": "gray_terracotta.json"
+    },
+    {
+      "item": "minecraft:purpur_block",
+      "outputCount": 4,
+      "ingredientCost": 180,
+      "costPerUnit": 45,
+      "profit": 128,
+      "recipe": "purpur_block.json"
+    },
+    {
+      "item": "minecraft:iron_axe",
+      "outputCount": 1,
+      "ingredientCost": 308.5,
+      "costPerUnit": 308.5,
+      "profit": 126.5,
+      "recipe": "iron_axe.json"
+    },
+    {
+      "item": "minecraft:iron_pickaxe",
+      "outputCount": 1,
+      "ingredientCost": 308.5,
+      "costPerUnit": 308.5,
+      "profit": 126.5,
+      "recipe": "iron_pickaxe.json"
+    },
+    {
+      "item": "minecraft:green_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 187,
+      "costPerUnit": 23.375,
+      "profit": 125,
+      "recipe": "green_terracotta.json"
+    },
+    {
+      "item": "minecraft:black_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 111,
+      "costPerUnit": 13.875,
+      "profit": 121,
+      "recipe": "black_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:black_terracotta",
+      "outputCount": 8,
+      "ingredientCost": 199,
+      "costPerUnit": 24.875,
+      "profit": 113,
+      "recipe": "black_terracotta.json"
+    },
+    {
+      "item": "minecraft:iron_hoe",
+      "outputCount": 1,
+      "ingredientCost": 207.5,
+      "costPerUnit": 207.5,
+      "profit": 101.5,
+      "recipe": "iron_hoe.json"
+    },
+    {
+      "item": "minecraft:grindstone",
+      "outputCount": 1,
+      "ingredientCost": 21,
+      "costPerUnit": 21,
+      "profit": 95,
+      "recipe": "grindstone.json"
+    },
+    {
+      "item": "minecraft:white_stained_glass",
+      "outputCount": 8,
+      "ingredientCost": 79.22222222222223,
+      "costPerUnit": 9.9028,
+      "profit": 88.77777777777777,
+      "recipe": "white_stained_glass.json"
+    },
+    {
+      "item": "minecraft:iron_shovel",
+      "outputCount": 1,
+      "ingredientCost": 106.5,
+      "costPerUnit": 106.5,
+      "profit": 67.5,
+      "recipe": "iron_shovel.json"
+    },
+    {
+      "item": "minecraft:fishing_rod",
+      "outputCount": 1,
+      "ingredientCost": 70.25,
+      "costPerUnit": 70.25,
+      "profit": 59.75,
+      "recipe": "fishing_rod.json"
+    },
+    {
+      "item": "minecraft:white_concrete_powder",
+      "outputCount": 8,
+      "ingredientCost": 79.22222222222223,
+      "costPerUnit": 9.9028,
+      "profit": 48.77777777777778,
+      "recipe": "white_concrete_powder.json"
+    },
+    {
+      "item": "minecraft:composter",
+      "outputCount": 1,
+      "ingredientCost": 19.25,
+      "costPerUnit": 19.25,
+      "profit": 43.75,
+      "recipe": "composter.json"
+    },
+    {
+      "item": "minecraft:stone_pickaxe",
+      "outputCount": 1,
+      "ingredientCost": 32.5,
+      "costPerUnit": 32.5,
+      "profit": 38.5,
+      "recipe": "stone_pickaxe.json"
+    },
+    {
+      "item": "minecraft:barrel",
+      "outputCount": 1,
+      "ingredientCost": 38.5,
+      "costPerUnit": 38.5,
+      "profit": 24.5,
+      "recipe": "barrel.json"
+    },
+    {
+      "item": "minecraft:ladder",
+      "outputCount": 3,
+      "ingredientCost": 19.25,
+      "costPerUnit": 6.4167,
+      "profit": 22.75,
+      "recipe": "ladder.json"
+    },
+    {
+      "item": "minecraft:golden_carrot",
+      "outputCount": 1,
+      "ingredientCost": 174.33333333333334,
+      "costPerUnit": 174.3333,
+      "profit": 20.666666666666668,
+      "recipe": "golden_carrot.json"
+    },
+    {
+      "item": "minecraft:oak_trapdoor",
+      "outputCount": 2,
+      "ingredientCost": 33,
+      "costPerUnit": 16.5,
+      "profit": 15,
+      "recipe": "oak_trapdoor.json"
+    },
+    {
+      "item": "minecraft:bread",
+      "outputCount": 1,
+      "ingredientCost": 25,
+      "costPerUnit": 25,
+      "profit": 13,
+      "recipe": "bread.json"
+    },
+    {
+      "item": "minecraft:cartography_table",
+      "outputCount": 1,
+      "ingredientCost": 84,
+      "costPerUnit": 84,
+      "profit": 13,
+      "recipe": "cartography_table.json"
+    },
+    {
+      "item": "minecraft:chest",
+      "outputCount": 1,
+      "ingredientCost": 44,
+      "costPerUnit": 44,
+      "profit": 10,
+      "recipe": "chest.json"
+    },
+    {
+      "item": "minecraft:lever",
+      "outputCount": 1,
+      "ingredientCost": 11.75,
+      "costPerUnit": 11.75,
+      "profit": 9.25,
+      "recipe": "lever.json"
+    },
+    {
+      "item": "minecraft:torch",
+      "outputCount": 4,
+      "ingredientCost": 24.75,
+      "costPerUnit": 6.1875,
+      "profit": 7.25,
+      "recipe": "torch.json"
+    },
+    {
+      "item": "minecraft:bow",
+      "outputCount": 1,
+      "ingredientCost": 101.25,
+      "costPerUnit": 101.25,
+      "profit": 6.75,
+      "recipe": "bow.json"
+    },
+    {
+      "item": "minecraft:pink_wool",
+      "outputCount": 1,
+      "ingredientCost": 31.61111111111111,
+      "costPerUnit": 31.6111,
+      "profit": 5.388888888888889,
+      "recipe": "dye_pink_wool.json"
+    },
+    {
+      "item": "minecraft:crafting_table",
+      "outputCount": 1,
+      "ingredientCost": 22,
+      "costPerUnit": 22,
+      "profit": 5,
+      "recipe": "crafting_table.json"
+    },
+    {
+      "item": "minecraft:wooden_pickaxe",
+      "outputCount": 1,
+      "ingredientCost": 22,
+      "costPerUnit": 22,
+      "profit": 5,
+      "recipe": "wooden_pickaxe.json"
+    },
+    {
+      "item": "minecraft:loom",
+      "outputCount": 1,
+      "ingredientCost": 73,
+      "costPerUnit": 73,
+      "profit": 4,
+      "recipe": "loom.json"
+    },
+    {
+      "item": "minecraft:painting",
+      "outputCount": 1,
+      "ingredientCost": 44,
+      "costPerUnit": 44,
+      "profit": 4,
+      "recipe": "painting.json"
+    },
+    {
+      "item": "minecraft:mushroom_stew",
+      "outputCount": 1,
+      "ingredientCost": 44.125,
+      "costPerUnit": 44.125,
+      "profit": 3.875,
+      "recipe": "mushroom_stew.json"
+    },
+    {
+      "item": "minecraft:orange_wool",
+      "outputCount": 1,
+      "ingredientCost": 34,
+      "costPerUnit": 34,
+      "profit": 3,
+      "recipe": "dye_orange_wool.json"
+    },
+    {
+      "item": "minecraft:red_wool",
+      "outputCount": 1,
+      "ingredientCost": 34,
+      "costPerUnit": 34,
+      "profit": 3,
+      "recipe": "dye_red_wool.json"
+    },
+    {
+      "item": "minecraft:yellow_wool",
+      "outputCount": 1,
+      "ingredientCost": 34,
+      "costPerUnit": 34,
+      "profit": 3,
+      "recipe": "dye_yellow_wool.json"
+    },
+    {
+      "item": "minecraft:magenta_wool",
+      "outputCount": 1,
+      "ingredientCost": 34.30555555555556,
+      "costPerUnit": 34.3056,
+      "profit": 2.6944444444444446,
+      "recipe": "dye_magenta_wool.json"
+    },
+    {
+      "item": "minecraft:light_blue_wool",
+      "outputCount": 1,
+      "ingredientCost": 34.611111111111114,
+      "costPerUnit": 34.6111,
+      "profit": 2.388888888888889,
+      "recipe": "dye_light_blue_wool.json"
+    },
+    {
+      "item": "minecraft:rabbit_stew",
+      "outputCount": 1,
+      "ingredientCost": 106.125,
+      "costPerUnit": 106.125,
+      "profit": 1.875,
+      "recipe": "rabbit_stew_from_red_mushroom.json"
+    },
+    {
+      "item": "minecraft:light_gray_wool",
+      "outputCount": 1,
+      "ingredientCost": 36,
+      "costPerUnit": 36,
+      "profit": 1,
+      "recipe": "dye_light_gray_wool.json"
+    }
+  ]
+}

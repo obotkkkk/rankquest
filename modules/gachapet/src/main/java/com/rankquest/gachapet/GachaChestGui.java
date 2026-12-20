@@ -135,9 +135,13 @@ public final class GachaChestGui {
 
     public static void buyAndOpen(ServerPlayer player, String chestNum, int times) {
         if (GpChestAnimation.isPlaying(player.getUUID())) {
-            player.sendSystemMessage(Component.literal("§cĐang mở rương, chờ xong nhé!"));
+            player.sendSystemMessage(Component.literal("§cĐang mở rương, chờ xong nhé! (tự mở sau §e"
+                    + (GpChestAnimation.lockRemainingMs(player.getUUID()) / 1000 + 1) + "s§c nếu kẹt)"));
             return;
         }
+        // v3: đánh dấu NGAY từ lúc bấm (chống double-click mua 2 lần trong lúc chờ
+        // transaction) - mọi đường thoát dưới đây đều phải clearPlaying.
+        GpChestAnimation.markPlaying(player.getUUID());
         int count = Math.max(1, Math.min(10, times));
         GpConfig cfg = GpState.config();
         long price = GachaEngine.chestPrice(cfg, chestNum);
@@ -159,6 +163,7 @@ public final class GachaChestGui {
                 .build();
         RankQuestAPI.transactions().executeAsync(request, (TransactionResult result) -> {
             if (!result.ok()) {
+                GpChestAnimation.clearPlaying(player.getUUID()); // mở khoá - không kẹt lượt sau
                 player.sendSystemMessage(Component.literal("§c" + result.error()));
                 return;
             }
