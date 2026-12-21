@@ -59,7 +59,12 @@ public final class GpBuffManager {
         com.rankquest.api.pet.Pet pet = GpOwnership.activePet(player.getUUID());
         if (pet != null && pet.typeId().equals(def.coreTypeId())
                 && GpPetRoller.isRolled(pet.attributes())) {
-            // v3.1: amplifier CU bị clamp theo trần nhóm hiện tại (pet cũ quá mạnh tự nerf)
+            // v3.1 FIX "đổi pet vẫn nhận hiệu ứng pet cũ": GỠ SẠCH buff potion + attribute
+            // modifier của pet TRƯỚC (remove chỉ gỡ đúng effect mình đã cấp + modifier có
+            // Identifier của pet đó) rồi mới áp pet mới. Trước đây granted.clear() chỉ xoá
+            // SỔ theo dõi mà không gỡ effect thật -> buff cũ dính vĩnh viễn, không gỡ được.
+            remove(player.getUUID());
+            // amplifier CŨ bị clamp theo trần nhóm hiện tại (pet cũ quá mạnh tự nerf)
             GpConfig.GroupBalance g = cfg.group(pet.attributes().getOrDefault(
                     GpPetRoller.KEY_GROUP, "animal"));
             applyInstance(player, pet, def, g.maxAmplifier);
