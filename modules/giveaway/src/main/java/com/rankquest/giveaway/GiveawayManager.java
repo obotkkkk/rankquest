@@ -329,27 +329,47 @@ public final class GiveawayManager {
             String name = winner != null ? winner.getName().getString() : "offline:" + winnerId;
             names.add(name);
             // 1) Point qua EconomyCoreApi (nguồn từ ví admin / treasury - không in tiền)
+            // FIX CRASH 11:23 2026-12-22: winner CHÍNH LÀ người tạo (from == to) -> builder
+            // ném IllegalArgumentException trong server tick -> crash server. Bỏ qua chuyển
+            // cho chính mình + bọc try/catch để 1 winner lỗi không giết cả tick loop.
             if (perWinner > 0) {
                 var from = "treasury".equalsIgnoreCase(cfg.pointSource)
                         ? AccountRef.serverTreasury()
                         : AccountRef.playerWallet(a.creatorName);
-                TransactionRequest request = TransactionRequest.builder()
-                        .from(from)
-                        .to(AccountRef.playerWallet(nameKeyOf(winnerId, name)))
-                        .amount(java.math.BigDecimal.valueOf(perWinner))
-                        .type(TransactionType.REWARD)
-                        .taxCategory("none")
-                        .reason("giveaway.prize")
-                        .idempotencyKey("giveaway:" + a.deadlineMs + ":" + winnerId)
-                        .actor(a.creatorName)
-                        .meta("module", "giveaway")
-                        .build();
-                RankQuestAPI.transactions().executeAsync(request, result -> {
-                    if (!result.ok() && winner != null) {
-                        winner.sendSystemMessage(Component.literal("§cLỗi nhận Point: "
-                                + (result.error() == null ? "?" : result.error())));
+                var to = AccountRef.playerWallet(nameKeyOf(winnerId, name));
+                if (from.equals(to)) {
+                    if (winner != null) {
+                        winner.sendSystemMessage(Component.literal(
+                                "§7Bạn là người tạo giveaway - phần Point của chính mình được bỏ qua (không tự chuyển)."));
                     }
-                });
+                } else {
+                    try {
+                        TransactionRequest request = TransactionRequest.builder()
+                                .from(from)
+                                .to(to)
+                                .amount(java.math.BigDecimal.valueOf(perWinner))
+                                .type(TransactionType.REWARD)
+                                .taxCategory("none")
+                                .reason("giveaway.prize")
+                                .idempotencyKey("giveaway:" + a.deadlineMs + ":" + winnerId)
+                                .actor(a.creatorName)
+                                .meta("module", "giveaway")
+                                .build();
+                        RankQuestAPI.transactions().executeAsync(request, result -> {
+                            if (!result.ok() && winner != null) {
+                                winner.sendSystemMessage(Component.literal("§cLỗi nhận Point: "
+                                        + (result.error() == null ? "?" : result.error())));
+                            }
+                        });
+                    } catch (RuntimeException e) {
+                        GiveawayModule.LOGGER.error("[Giveaway] chot qua diem loi cho {}: {}",
+                                name, e.toString(), e);
+                        if (winner != null) {
+                            winner.sendSystemMessage(Component.literal(
+                                    "§cLỗi nhận Point - báo admin xem log."));
+                        }
+                    }
+                }
             }
             // 2) Item: chia đều theo đơn vị, KHÔNG nhân bản
             List<ItemStack> shares = new ArrayList<>();

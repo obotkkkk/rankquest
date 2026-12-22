@@ -287,9 +287,17 @@ public final class CodeManager {
                         }
                     }
                     if (perPoint > 0) {
+                        // FIX: người tạo tự claim mã của chính mình (from == to) -> bỏ qua chuyển,
+                        // tránh IllegalArgumentException làm crash server thread.
+                        var to = AccountRef.playerWallet(pname);
+                        if (from.equals(to)) {
+                            player.sendSystemMessage(Component.literal(
+                                    "§7Bạn là người tạo mã - phần Point tự nhận được bỏ qua."));
+                            return;
+                        }
                         TransactionRequest request = TransactionRequest.builder()
                                 .from(from)
-                                .to(AccountRef.playerWallet(pname))
+                                .to(to)
                                 .amount(BigDecimal.valueOf(perPoint))
                                 .type(TransactionType.REWARD)
                                 .taxCategory("none")
