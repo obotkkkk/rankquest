@@ -91,6 +91,19 @@ public final class CodeModule implements ModInitializer {
     private static void registerCommands() {
         // Người chơi
         CommandRegistry.addPlayer(Commands.literal("code")
+                // /code (không đối số): hiện danh sách mã còn nhận được - bấm để nhận
+                .executes(ctx -> {
+                    if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
+                        Message.line(ctx.getSource(), "§cChỉ người chơi dùng được /code.");
+                        return 1;
+                    }
+                    if (manager == null) {
+                        Message.line(ctx.getSource(), "§cHệ thống chưa sẵn sàng.");
+                        return 1;
+                    }
+                    manager.listAvailable(player);
+                    return 1;
+                })
                 .then(Commands.argument("mã", StringArgumentType.word())
                         .executes(ctx -> {
                             if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {

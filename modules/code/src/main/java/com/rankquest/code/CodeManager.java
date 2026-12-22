@@ -32,6 +32,10 @@ public final class CodeManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("RankQuest");
 
+    /** Chống đoán mã: thời điểm 5 lần /code gần nhất của mỗi người (cửa sổ 60s). */
+    private final Map<UUID, java.util.Deque<Long>> guessAttempts = new ConcurrentHashMap<>();
+    private static final int MAX_ATTEMPTS_PER_MIN = 5;
+
     /** Admin đang nhập số Point (uuid -> deadline). */
     private final Map<UUID, long[]> pendingPoint = new ConcurrentHashMap<>();
     /** Admin đang nhập số người nhận. */
@@ -216,6 +220,14 @@ public final class CodeManager {
         }
         UUID pid = player.getUUID();
         String pname = player.getName().getString();
+        // Chống spam/đoán mã: tối đa 5 lần /code trong 60 giây mỗi người
+        long wait = guessWaitMs(pid);
+        if (wait > 0) {
+            player.sendSystemMessage(Component.literal(cfg.messages.prefix
+                    + "§cBạn thử quá nhanh - đợi §e" + ((wait + 999) / 1000) + "s§c nữa."));
+            return;
+        }
+        noteAttempt(pid);
         var db = RankQuestAPI.database();
         if (db == null || !db.isReady()) {
             player.sendSystemMessage(Component.literal(cfg.messages.prefix + "§cHệ thống chưa sẵn sàng."));
@@ -326,6 +338,89 @@ public final class CodeManager {
                 post(player, cfg.messages.failed.replace("{error}", e.toString()));
             }
         });
+    }
+
+    /** Số ms còn phải chờ trước lần /code tiếp theo (0 = được thử). */
+    /** /code (không đối số): hiện danh sách mã còn nhận được cho người này,
+     *  bấm vào dòng = chạy /code <mã> luôn. */
+    public void listAvailable(ServerPlayer player) {
+        var db = RankQuestAPI.database();
+        if (db == null || !db.isReady()) {
+            player.sendSystemMessage(Component.literal(CodeConfig.get().messages.prefix + "§cHệ thống chưa sẵn sàng."));
+            return;
+        }
+        UUID pid = player.getUUID();
+        String pname = player.getName().getString();
+        db.async("code.list." + pname, () -> {
+            try {
+                java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+                int shown = 0;
+                for (var r : store.listAll()) {
+                    int claims = store.claimCount(r.code());
+                    boolean full = r.maxClaims() > 0 && claims >= r.maxClaims();
+                    if (full || store.hasClaimed(r.code(), pid.toString())) {
+                        continue;
+                    }
+                    shown++;
+                    long per = GiveawayLogic.pointPerWinner(r.point(),
+                            r.maxClaims() > 0 ? r.maxClaims() : Math.max(1, claims + 1));
+                    String prize = com.rankquest.giveaway.GiveawayManager.prizeSummary(
+                            CodeItems.decodeAll(r.itemsSnbt()), per);
+                    var line = net.minecraft.network.chat.Component.literal(
+                            "§6[CODE] §e" + r.code() + " §7- " + prize + " §8(" + claims + "/"
+                                    + (r.maxClaims() == 0 ? "∞" : r.maxClaims()) + " lượt)");
+                    line.setStyle(line.getStyle()
+                            .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/code " + r.code()))
+                            .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(
+                                    net.minecraft.network.chat.Component.literal("§aBấm để nhận: /code " + r.code()))));
+                    lines.add(line);
+                }
+                var server = RankQuestAPI.server();
+                if (server == null) {
+                    return;
+                }
+                final int fShown = shown;
+                server.execute(() -> {
+                    if (fShown == 0) {
+                        player.sendSystemMessage(Component.literal(
+                                CodeConfig.get().messages.prefix + "§7Hiện không có mã nào bạn có thể nhận."));
+                        return;
+                    }
+                    player.sendSystemMessage(Component.literal("§6§l✦ MÃ CODE ĐANG CÓ (" + fShown + ") — bấm để nhận ✦"));
+                    for (var l : lines) {
+                        player.sendSystemMessage(l);
+                    }
+                });
+            } catch (Exception e) {
+                LOGGER.error("[Code] list lỗi: {}", e.toString());
+            }
+        });
+    }
+
+    private long guessWaitMs(UUID pid) {
+        var dq = guessAttempts.computeIfAbsent(pid, k -> new java.util.concurrent.ConcurrentLinkedDeque<>());
+        long now = System.currentTimeMillis();
+        long windowStart = now - 60_000L;
+        int inWindow = 0;
+        for (Long t : dq) {
+            if (t >= windowStart) {
+                inWindow++;
+            }
+        }
+        if (inWindow < MAX_ATTEMPTS_PER_MIN) {
+            return 0;
+        }
+        Long oldest = dq.peekFirst();
+        return oldest == null ? 0 : (oldest + 60_000L - now);
+    }
+
+    private void noteAttempt(UUID pid) {
+        var dq = guessAttempts.computeIfAbsent(pid, k -> new java.util.concurrent.ConcurrentLinkedDeque<>());
+        long now = System.currentTimeMillis();
+        dq.addLast(now);
+        while (!dq.isEmpty() && dq.peekFirst() < now - 60_000L) {
+            dq.pollFirst();
+        }
     }
 
     private static void post(ServerPlayer player, String msg) {

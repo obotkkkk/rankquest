@@ -47,14 +47,13 @@ public final class DepositMenu extends ChestMenu {
         if (!owner.equals(sp.getUUID())) {
             return;
         }
-        if (slotId == saveSlot && clickType == ClickType.PICKUP) {
-            // Nút LƯU: không cho lấy item, chỉ kích hoạt lưu
-            if (!container.getItem(saveSlot).isEmpty()
-                    && !sp.getInventory().add(container.getItem(saveSlot).copy())) {
-                // không trả về nổi (túi đầy) -> trả lại slot, không mất
+        // FIX: bấm LƯU không được nhận nút (trước đây add copy cục lime concrete vào túi)
+        if (slotId == saveSlot) {
+            if (clickType == ClickType.PICKUP) {
+                container.setItem(saveSlot, net.minecraft.world.item.ItemStack.EMPTY);
+                onSave.run();
             }
-            container.setItem(saveSlot, net.minecraft.world.item.ItemStack.EMPTY);
-            onSave.run();
+            // mọi kiểu click khác trên nút LƯU: bỏ qua (không swap/shift-lấy)
             return;
         }
         super.clicked(slotId, button, clickType, player);
@@ -62,9 +61,11 @@ public final class DepositMenu extends ChestMenu {
 
     @Override
     public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
-        // Chặn pick-all khi shift-click NÚT LƯU; còn lại vanilla
-        return slot.container != container || slot.getContainerSlot() != saveSlot
-                || super.canTakeItemForPickAll(stack, slot);
+        // FIX: NÚT LƯU không bao giờ lấy ra được (shift-click cũng chặn)
+        if (slot.container == container && slot.getContainerSlot() == saveSlot) {
+            return false;
+        }
+        return super.canTakeItemForPickAll(stack, slot);
     }
 
     @Override
