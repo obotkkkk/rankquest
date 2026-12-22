@@ -34,15 +34,28 @@ import java.util.Map;
  */
 public final class PriceViewerClient implements ClientModInitializer {
 
-    /** Payload nhận từ server: bảng giá JSON (kênh rankquest:prices). */
-    public record PricesPayload(String json)
+    /** Payload nhận từ server: bảng giá JSON NÉN GZIP (byte array - tránh giới hạn 32767). */
+    public record PricesPayload(byte[] gz)
             implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
         public static final net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<PricesPayload> TYPE =
                 new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(
                         net.minecraft.resources.Identifier.parse("rankquest:prices"));
         public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, PricesPayload> CODEC =
-                net.minecraft.network.codec.StreamCodec.composite(
-                        net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, PricesPayload::json, PricesPayload::new);
+                new net.minecraft.network.codec.StreamCodec<>() {
+            @Override
+            public PricesPayload decode(net.minecraft.network.RegistryFriendlyByteBuf buf) {
+                int n = buf.readVarInt();
+                byte[] d = new byte[n];
+                buf.readBytes(d);
+                return new PricesPayload(d);
+            }
+
+            @Override
+            public void encode(net.minecraft.network.RegistryFriendlyByteBuf buf, PricesPayload p) {
+                buf.writeVarInt(p.gz().length);
+                buf.writeBytes(p.gz());
+            }
+        };
 
         @Override
         public net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<? extends
@@ -81,11 +94,18 @@ public final class PriceViewerClient implements ClientModInitializer {
         // tự gửi bảng giá của nó) - không cần copy file tay.
         ClientPlayNetworking.registerGlobalReceiver(PricesPayload.TYPE, (payload, context) -> {
             try {
-                int n = applyJson(payload.json());
+                var bos = new java.io.ByteArrayOutputStream();
+                try (var gis = new java.util.zip.GZIPInputStream(
+                        new java.io.ByteArrayInputStream(payload.gz()))) {
+                    gis.transferTo(bos);
+                }
+                String json = bos.toString(java.nio.charset.StandardCharsets.UTF_8);
+                int n = applyJson(json);
                 context.client().execute(() -> {
-                    LOGGER.info("[PriceViewer] nhận bảng giá từ server: {} item", n);
+                    LOGGER.info("[PriceViewer] nhận bảng giá từ server: {} item ({} byte gzip)",
+                            n, payload.gz().length);
                 });
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | java.io.IOException e) {
                 LOGGER.warn("[PriceViewer] payload giá lỗi: {}", e.toString());
             }
         });

@@ -25,12 +25,27 @@ public final class PriceSync {
 
     public static final Logger LOGGER = LoggerFactory.getLogger("RankQuest");
 
-    /** Payload 1 lần: toàn bộ bảng giá dạng JSON. */
-    public record PricesPayload(String json) implements CustomPacketPayload {
+    /** Payload: bảng giá JSON NÉN GZIP (byte array - tránh giới hạn 32767 ký tự của chuỗi
+     *  từng đá player khi join vì JSON 146KB). Giới hạn packet custom payload là 1MB. */
+    public record PricesPayload(byte[] gz) implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<PricesPayload> TYPE =
                 new CustomPacketPayload.Type<>(Identifier.parse("rankquest:prices"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, PricesPayload> CODEC =
-                StreamCodec.composite(ByteBufCodecs.STRING_UTF8, PricesPayload::json, PricesPayload::new);
+        /** Codec tự viết: varint độ dài + byte thô - không đụng writeUtf/STRING_UTF8. */
+        public static final StreamCodec<RegistryFriendlyByteBuf, PricesPayload> CODEC = new StreamCodec<>() {
+            @Override
+            public PricesPayload decode(RegistryFriendlyByteBuf buf) {
+                int n = buf.readVarInt();
+                byte[] d = new byte[n];
+                buf.readBytes(d);
+                return new PricesPayload(d);
+            }
+
+            @Override
+            public void encode(RegistryFriendlyByteBuf buf, PricesPayload p) {
+                buf.writeVarInt(p.gz().length);
+                buf.writeBytes(p.gz());
+            }
+        };
 
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
@@ -38,8 +53,21 @@ public final class PriceSync {
         }
     }
 
-    private static volatile String cachedJson = null;
+    private static volatile byte[] cachedGz = null;
     private static final Object LOCK = new Object();
+
+    /** Nén 1 chuỗi JSON thành gzip byte array. */
+    static byte[] gzip(String json) {
+        try {
+            var bos = new java.io.ByteArrayOutputStream();
+            try (var gz = new java.util.zip.GZIPOutputStream(bos)) {
+                gz.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            return bos.toByteArray();
+        } catch (java.io.IOException e) {
+            return new byte[0];
+        }
+    }
 
     private PriceSync() {
     }
@@ -60,14 +88,14 @@ public final class PriceSync {
         LOGGER.info("[PriceSync] sẵn sàng - gửi bảng giá qua kênh rankquest:prices khi player join");
     }
 
-    /** Gửi bảng giá cho 1 player (lấy cache; chưa có thì build từ PriceExport). */
+    /** Gửi bảng giá cho 1 player (lấy cache gzip; chưa có thì build từ PriceExport). */
     public static void send(net.minecraft.server.level.ServerPlayer player) {
-        String json = currentJson();
-        if (json == null || json.isEmpty()) {
+        byte[] gz = currentGz();
+        if (gz == null || gz.length == 0) {
             return;
         }
         try {
-            ServerPlayNetworking.send(player, new PricesPayload(json));
+            ServerPlayNetworking.send(player, new PricesPayload(gz));
         } catch (RuntimeException e) {
             // client không có mod / channel không nhận được - bỏ qua an toàn
             LOGGER.debug("[PriceSync] không gửi được cho {}: {}", player.getName().getString(), e.toString());
@@ -76,9 +104,9 @@ public final class PriceSync {
 
     /** Gửi lại cho TOÀN BỘ người chơi đang online (sau reload config shop). */
     public static void broadcast(MinecraftServer server) {
-        cachedJson = null; // ép build lại từ config mới
-        String json = currentJson();
-        if (json == null || json.isEmpty() || server == null) {
+        cachedGz = null; // ép build lại từ config mới
+        byte[] gz = currentGz();
+        if (gz == null || gz.length == 0 || server == null) {
             return;
         }
         for (var player : server.getPlayerList().getPlayers()) {
@@ -86,23 +114,25 @@ public final class PriceSync {
         }
     }
 
-    private static String currentJson() {
-        String json = cachedJson;
-        if (json != null) {
-            return json;
+    private static byte[] currentGz() {
+        byte[] gz = cachedGz;
+        if (gz != null) {
+            return gz;
         }
         synchronized (LOCK) {
-            if (cachedJson == null) {
-                cachedJson = PriceExport.buildJson();
+            if (cachedGz == null) {
+                String json = PriceExport.buildJson();
+                cachedGz = json.isBlank() ? new byte[0] : gzip(json);
+                LOGGER.info("[PriceSync] bảng giá: {} ký tự -> {} byte gzip", json.length(), cachedGz.length);
             }
-            return cachedJson;
+            return cachedGz;
         }
     }
 
     /** Refreshe cache sau khi config shop reload. */
     public static void invalidate() {
         synchronized (LOCK) {
-            cachedJson = null;
+            cachedGz = null;
         }
     }
 }
