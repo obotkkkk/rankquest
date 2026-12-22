@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-priceviewer",
+  "version": "26.2",
+  "name": "RankQuest Price Viewer",
+  "description": "CLIENT-ONLY: hien gia mua/ban cua shop PikamC ngay tren tooltip vat pham. Khong can server cai gi - doc file config/rankquest/economyshop/prices-export.json ben client.",
+  "authors": [
+    "Jok"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.rankquest.priceviewer.PriceViewerClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": ">=26.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
