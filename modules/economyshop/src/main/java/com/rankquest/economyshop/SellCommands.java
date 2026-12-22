@@ -71,6 +71,9 @@ public final class SellCommands {
                         + UUID.randomUUID();
                 handedOff = scheduleCredit(player, plan.total(), plan.soldCount(),
                         "shulker " + SellSupport.registryId(original), failure, success, idem);
+                if (handedOff) {
+                    ShopPricing.onSell(plan.soldByItem()); // shulker: từng loại item bên trong
+                }
                 if (!handedOff) {
                     SellSupport.returnOrDrop(player, original);
                     player.sendSystemMessage(Component.literal("§cHệ thống kinh tế chưa sẵn sàng."));
@@ -92,6 +95,9 @@ public final class SellCommands {
             handedOff = scheduleCredit(player, total, count,
                     SellSupport.registryId(removed) + " x" + count,
                     List.of(removed), List.of(), idem);
+            if (handedOff) {
+                ShopPricing.onSell(SellSupport.registryId(removed), count);
+            }
             if (!handedOff) {
                 SellSupport.returnOrDrop(player, removed);
                 player.sendSystemMessage(Component.literal("§cHệ thống kinh tế chưa sẵn sàng."));
@@ -222,6 +228,9 @@ public final class SellCommands {
                     + sold + ":" + UUID.randomUUID();
             handedOff = scheduleCredit(player, total, sold,
                     "sellall(" + targetItemId + ")", failureBuffer, successReturn, idem);
+            if (handedOff) {
+                ShopPricing.onSell(targetItemId, sold);
+            }
             if (!handedOff) {
                 SellSupport.returnBuffer(player, failureBuffer);
                 player.sendSystemMessage(Component.literal("§cHệ thống kinh tế chưa sẵn sàng."));

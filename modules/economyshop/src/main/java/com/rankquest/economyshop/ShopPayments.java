@@ -109,6 +109,7 @@ public final class ShopPayments {
                         callback.accept(ShopResult.fail(result.error()));
                         return;
                     }
+                    ShopPricing.onBuy(itemId, quantity); // giá tăng dần khi mua nhiều
                     if (result.taxCharged()) {
                         RankQuestAPI.events().post(new CoreEvents.ShopPurchaseEvent(name, itemId,
                                 quantity, baseAmount, result.taxAmount(), result.transactionId()));

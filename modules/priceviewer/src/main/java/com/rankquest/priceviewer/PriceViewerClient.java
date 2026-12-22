@@ -1,0 +1,127 @@
+package com.rankquest.priceviewer;
+
+import com.google.gson.Gson;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * CLIENT-ONLY mod: hiện giá mua/bán của shop ngay trên tooltip vật phẩm.
+ *
+ * <p>Nguồn giá: file {@code config/rankquest/economyshop/prices-export.json} — server
+ * xuất tự động (module economyshop); copy file đó vào cùng đường dẫn trong thư mục
+ * .minecraft của client. Lệnh {@code /priceviewer reload} nạp lại không cần restart game.</p>
+ *
+ * <p>Không phụ thuộc server: chỉ đọc file local — tách biệt hoàn toàn với mod server.</p>
+ */
+public final class PriceViewerClient implements ClientModInitializer {
+
+    public static final Logger LOGGER = LoggerFactory.getLogger("PriceViewer");
+    private static final Gson GSON = new Gson();
+    private static final Map<Item, Entry> PRICES = new HashMap<>();
+    private static volatile long loadedAt = 0;
+
+    public static final class Entry {
+        long buy;
+        long sell;
+    }
+
+    public static final class Export {
+        int version;
+        long updatedAt;
+        List<ItemEntry> items;
+    }
+
+    public record ItemEntry(String id, long buy, long sell, boolean buyEnabled, boolean sellEnabled) {
+    }
+
+    @Override
+    public void onInitializeClient() {
+        reload();
+        ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
+            if (stack.isEmpty() || PRICES.isEmpty()) {
+                return;
+            }
+            Entry e = PRICES.get(stack.getItem());
+            if (e == null) {
+                return;
+            }
+            lines.add(Component.empty());
+            if (e.buy > 0 && e.sell > 0) {
+                lines.add(Component.literal("Mua: " + e.buy + " Point").withStyle(ChatFormatting.GOLD)
+                        .append(Component.literal("  |  ").withStyle(ChatFormatting.DARK_GRAY))
+                        .append(Component.literal("Bán: " + e.sell + " Point").withStyle(ChatFormatting.GREEN)));
+            } else if (e.buy > 0) {
+                lines.add(Component.literal("Mua: " + e.buy + " Point").withStyle(ChatFormatting.GOLD));
+            } else if (e.sell > 0) {
+                lines.add(Component.literal("Bán: " + e.sell + " Point").withStyle(ChatFormatting.GREEN));
+            }
+        });
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
+                ClientCommandManager.literal("priceviewer")
+                        .then(ClientCommandManager.literal("reload").executes(ctx -> {
+                            int n = reload();
+                            ctx.getSource().sendFeedback(Component.literal(
+                                    "§a[PriceViewer] Đã nạp " + n + " giá từ prices-export.json"));
+                            return 1;
+                        }))));
+        LOGGER.info("[PriceViewer] khởi động xong ({} giá)", PRICES.size());
+    }
+
+    /** Nạp (lại) file giá; trả về số item có giá. */
+    public static int reload() {
+        try {
+            Path file = FabricLoader.getInstance().getConfigDir()
+                    .resolve("rankquest").resolve("economyshop").resolve("prices-export.json");
+            if (Files.notExists(file)) {
+                LOGGER.warn("[PriceViewer] chưa có {} - copy từ server để hiện giá", file);
+                PRICES.clear();
+                return 0;
+            }
+            Export ex = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), Export.class);
+            Map<Item, Entry> out = new HashMap<>();
+            if (ex != null && ex.items != null) {
+                for (ItemEntry it : ex.items) {
+                    var itemOpt = BuiltInRegistries.ITEM.get(Identifier.parse(it.id()));
+                    if (itemOpt.isEmpty() || (it.buy() <= 0 && it.sell() <= 0)) {
+                        continue;
+                    }
+                    Item item = itemOpt.orElseThrow().value();
+                    Entry e = new Entry();
+                    e.buy = it.buy();
+                    e.sell = it.sell();
+                    out.put(item, e);
+                }
+            }
+            PRICES.clear();
+            PRICES.putAll(out);
+            loadedAt = System.currentTimeMillis();
+            LOGGER.info("[PriceViewer] nạp {} giá từ {}", PRICES.size(), file);
+            return PRICES.size();
+        } catch (Exception e) {
+            LOGGER.error("[PriceViewer] nạp giá lỗi: {}", e.toString());
+            return PRICES.size();
+        }
+    }
+
+    public static long loadedAt() {
+        return loadedAt;
+    }
+}

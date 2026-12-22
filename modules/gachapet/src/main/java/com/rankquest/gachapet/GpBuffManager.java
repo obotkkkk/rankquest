@@ -96,6 +96,10 @@ public final class GpBuffManager {
         Map<String, Applied> granted = GRANTED.computeIfAbsent(player.getUUID(),
                 k -> new ConcurrentHashMap<>());
         for (GpBuffPlan.Buff buff : buffs) {
+            // CHẶN buff PvP (speed/regen/resistance...) - pet không cấp được loại này
+            if (GpConfig.PVP_BUFF_DENYLIST.contains(buff.effectId().toLowerCase(java.util.Locale.ROOT))) {
+                continue;
+            }
             Holder<MobEffect> effect = effectOf(buff.effectId());
             if (effect == null) {
                 continue;
@@ -123,6 +127,10 @@ public final class GpBuffManager {
                 continue;
             }
             String effectId = e.getKey().substring("buff.".length());
+            // CHẶN buff PvP đã lưu trong DB của pet cũ - không áp lại nữa
+            if (GpConfig.PVP_BUFF_DENYLIST.contains(effectId.toLowerCase(java.util.Locale.ROOT))) {
+                continue;
+            }
             Holder<MobEffect> effect = effectOf(effectId);
             if (effect == null) {
                 if (WARNED_UNKNOWN_EFFECTS.add(effectId)) {

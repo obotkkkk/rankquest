@@ -403,6 +403,11 @@ public final class EconomyShopConfig {
         return id == null ? null : snapshot.categoriesById().get(id);
     }
 
+    /** Danh sách item của shop (cho PriceExport). */
+    public java.util.List<ShopItemDef> allItems() {
+        return new java.util.ArrayList<>(snapshot.itemsByKey().values());
+    }
+
     public ShopItemDef itemByKey(String key) {
         return key == null ? null : snapshot.itemsByKey().get(key);
     }
@@ -428,7 +433,7 @@ public final class EconomyShopConfig {
         if (!ItemStack.isSameItemSameComponents(stack, fresh)) {
             return null;
         }
-        return price;
+        return ShopPricing.sellPrice(itemId, price);
     }
 
     /** Giá bán cho vật phẩm bên trong Shulker Box (theo đúng luật "sạch"). */
@@ -436,9 +441,13 @@ public final class EconomyShopConfig {
         return sellPriceForClean(stack);
     }
 
-    /** Giá bán theo registry id (chỉ dành cho item thường, không component). */
+    /** Giá bán theo registry id (chỉ dành cho item thường, không component) - GIÁ ĐỘNG theo cung cầu. */
     public BigDecimal sellPriceForItemId(String itemId) {
         if (itemId == null) return null;
-        return snapshot.sellPriceByItemId().get(itemId.trim().toLowerCase(Locale.ROOT));
+        BigDecimal price = snapshot.sellPriceByItemId().get(itemId.trim().toLowerCase(Locale.ROOT));
+        if (price == null || price.signum() <= 0) {
+            return null;
+        }
+        return ShopPricing.sellPrice(itemId, price);
     }
 }

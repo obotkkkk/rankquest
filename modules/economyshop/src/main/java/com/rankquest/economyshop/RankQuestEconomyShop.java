@@ -24,6 +24,8 @@ public final class RankQuestEconomyShop implements ModInitializer {
         EconomyShopRegistrar.register(RankQuestShop.getRegistry(), LOGGER);
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            ShopPricing.init();
+            PriceExport.write();
             try {
                 EconomyShop.config();
             } catch (Throwable t) {

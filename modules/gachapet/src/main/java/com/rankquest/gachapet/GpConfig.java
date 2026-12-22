@@ -204,23 +204,36 @@ public final class GpConfig {
         };
     }
 
+    /** Buff ảnh hưởng PvP - CHẶN vĩnh viễn kể cả khi admin đưa vào config
+     *  (yêu cầu: xoá buff tăng sức mạnh, hồi máu, bảo vệ, bay nhanh... khỏi PvP). */
+    public static final List<String> PVP_BUFF_DENYLIST = List.of(
+            "strength", "regeneration", "resistance", "fire_resistance",
+            "speed", "absorption", "saturation");
+
     /** Pool buff của nhóm: animal = rỗng (trừ khi admin đặt buffCount > 0 thì dùng util),
-     *  monster = util + combat, boss = util + combat (amplifier cao hơn theo nhóm). */
+     *  monster = util + combat, boss = util + combat (amplifier cao hơn theo nhóm).
+     *  Luôn loại buff PvP (PVP_BUFF_DENYLIST) - pet không bao giờ roll được buff PvP. */
     public List<String> buffPoolFor(String group) {
         String g = GpPetRoller.normalizeGroup(group);
+        List<String> safe = new ArrayList<>();
+        for (String b : utilBuffPool) {
+            if (b != null && !PVP_BUFF_DENYLIST.contains(b.toLowerCase(java.util.Locale.ROOT).trim())) {
+                safe.add(b);
+            }
+        }
         if ("animal".equals(g)) {
             // Nhóm A mặc định 0 buff; nếu admin cấu hình buffCountMin > 0 thì dùng pool util.
-            return new ArrayList<>(utilBuffPool);
+            return safe;
         }
-        List<String> out = new ArrayList<>(utilBuffPool);
         if (combatBuffPool != null) {
             for (String b : combatBuffPool) {
-                if (!out.contains(b)) {
-                    out.add(b);
+                if (b != null && !PVP_BUFF_DENYLIST.contains(b.toLowerCase(java.util.Locale.ROOT).trim())
+                        && !safe.contains(b)) {
+                    safe.add(b);
                 }
             }
         }
-        return out;
+        return safe;
     }
 
     // ===== v2: Animation (bật/tắt + giới hạn tài nguyên) =====

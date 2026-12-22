@@ -35,6 +35,7 @@ def optionalModules = [
         'anxin'     : 'rankquest-anxin',
         'giveaway'  : 'rankquest-giveaway',
         'code'      : 'rankquest-code',
+        'priceviewer': 'rankquest-priceviewer',
 ]
 
 optionalModules.each { dir, artifact ->

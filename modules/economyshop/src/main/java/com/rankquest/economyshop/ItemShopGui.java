@@ -193,12 +193,12 @@ public final class ItemShopGui {
             lore.add("§dThuốc: §f" + ShopGuiUtil.prettyId(def.potionId()));
         }
         if (def.buyEnabled()) {
-            lore.add("§7Giá mua: §e" + PointAmount.format(def.buyPrice()) + " Point");
+            lore.add("§7Giá mua: §e" + PointAmount.format(ShopPricing.buyPrice(def.itemId(), def.buyPrice())) + " Point");
         } else {
             lore.add("§8Không mua được");
         }
         if (def.sellEnabled()) {
-            lore.add("§7Giá bán: §a" + PointAmount.format(def.sellPrice()) + " Point");
+            lore.add("§7Giá bán: §a" + PointAmount.format(ShopPricing.sellPrice(def.itemId(), def.sellPrice())) + " Point");
         } else {
             lore.add("§8Không bán lại");
         }
@@ -256,7 +256,7 @@ public final class ItemShopGui {
         ShopGuiUtil.fillPanes(inv);
         Map<Integer, ShopMenu.SlotAction> actions = new HashMap<>();
 
-        BigDecimal total = def.buyPrice().multiply(BigDecimal.valueOf(state.amount));
+        BigDecimal total = ShopPricing.buyPrice(def.itemId(), def.buyPrice()).multiply(BigDecimal.valueOf(state.amount));
         inv.setItem(13, previewItem(def, state.amount, total));
 
         setQuantityButton(inv, actions, 9, "§c-64", -64, state, player);
@@ -333,7 +333,7 @@ public final class ItemShopGui {
             lore.add("§dThuốc: §f" + ShopGuiUtil.prettyId(def.potionId()));
         }
         lore.add("§7Số lượng: §f" + amount);
-        lore.add("§7Đơn giá: §e" + PointAmount.format(def.buyPrice()) + " Point");
+        lore.add("§7Đơn giá: §e" + PointAmount.format(ShopPricing.buyPrice(def.itemId(), def.buyPrice())) + " Point");
         lore.add("§7Tổng tiền: §e" + PointAmount.format(total) + " Point");
         lore.add("§8Stack tối đa: " + maxStack);
         lore.add("");
@@ -360,7 +360,7 @@ public final class ItemShopGui {
                 player.sendSystemMessage(Component.literal("§cSố lượng không hợp lệ."));
                 return;
             }
-            BigDecimal total = def.buyPrice().multiply(BigDecimal.valueOf(amount));
+            BigDecimal total = ShopPricing.buyPrice(def.itemId(), def.buyPrice()).multiply(BigDecimal.valueOf(amount));
             ItemStack baseStack;
             try {
                 baseStack = ShopStacks.create(def);
@@ -519,7 +519,7 @@ public final class ItemShopGui {
                 return;
             }
             inventory.setChanged();
-            BigDecimal total = def.sellPrice().multiply(BigDecimal.valueOf(soldCount));
+            BigDecimal total = ShopPricing.sellPrice(def.itemId(), def.sellPrice()).multiply(BigDecimal.valueOf(soldCount));
             if (!RankQuestAPI.isReady() || !RankQuestAPI.database().isReady()) {
                 returnBuffer(player, buffer);
                 player.sendSystemMessage(Component.literal("§cHệ thống kinh tế chưa sẵn sàng."));
@@ -545,6 +545,7 @@ public final class ItemShopGui {
                                     "§cGiao dịch thất bại, vật phẩm đã được trả lại."));
                             return;
                         }
+                        ShopPricing.onSell(def.itemId(), finalSold); // giá giảm dần khi bán nhiều
                         RankQuestAPI.database().audit(name, "shop.sell.eco",
                                 def.itemId() + " x" + finalSold,
                                 "total=" + total.toPlainString() + " idem=" + idem, "OK");
