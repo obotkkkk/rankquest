@@ -73,6 +73,10 @@ public final class PriceViewerClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         reload();
+        // Đăng ký payload type TRƯỚC (bắt buộc từ Fabric 26.x - không đăng ký thì crash
+        // "no payload type has been registered")
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay()
+                .register(PricesPayload.TYPE, PricesPayload.CODEC);
         // Nhận bảng giá từ server MỖI LẦN vào server (đổi địa chỉ server = server mới
         // tự gửi bảng giá của nó) - không cần copy file tay.
         ClientPlayNetworking.registerGlobalReceiver(PricesPayload.TYPE, (payload, context) -> {

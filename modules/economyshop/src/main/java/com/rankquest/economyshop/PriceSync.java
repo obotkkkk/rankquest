@@ -46,6 +46,9 @@ public final class PriceSync {
 
     /** Gọi lúc SERVER_STARTED: đăng ký gửi bảng giá khi player join. */
     public static void init() {
+        // Đăng ký payload type clientbound (bắt buộc - không đăng ký thì send ném lỗi)
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C()
+                .register(PricesPayload.TYPE, PricesPayload.CODEC);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             try {
                 send(handler.player);
