@@ -402,19 +402,61 @@ public final class GiveawayManager {
         return name == null || name.isBlank() ? id.toString() : name;
     }
 
-    /** Tóm tắt phần thưởng cho broadcast/GUI. */
+    /**
+     * Tóm tắt phần thưởng cho broadcast/GUI (v3.1 theo yêu cầu):
+     * CHỈ hiện phần có thật — có item thì hiện TÊN item (tối đa 3 + "+n"),
+     * có Point thì hiện Point; một trong hai trống thì bỏ hẳn.
+     */
     public static String prizeSummary(List<ItemStack> items, long point) {
         StringBuilder sb = new StringBuilder();
-        if (point > 0) {
-            sb.append("§e").append(point).append(" Point");
-        }
         if (!items.isEmpty()) {
+            int shown = 0;
+            StringBuilder names = new StringBuilder();
+            for (ItemStack s : items) {
+                if (s.isEmpty()) {
+                    continue;
+                }
+                if (shown == 3) {
+                    names.append("§7 +").append(items.size() - 3).append(" món");
+                    break;
+                }
+                if (shown > 0) {
+                    names.append("§7, ");
+                }
+                names.append("§f").append(s.getCount()).append("× ")
+                        .append(itemNameVi(s));
+                shown++;
+            }
+            if (names.length() > 0) {
+                sb.append(names);
+            }
+        }
+        if (point > 0) {
             if (sb.length() > 0) {
                 sb.append(" §7+ ");
             }
-            sb.append("§f").append(items.size()).append(" loại đồ");
+            sb.append("§e").append(point).append(" Point");
+        }
+        if (sb.length() == 0) {
+            return "§8(trống)";
         }
         return sb.toString();
+    }
+
+    /** Tên hiển thị gọn của item (tiếng Việt cho vài món phổ biến, còn lại registry key). */
+    private static String itemNameVi(ItemStack stack) {
+        String key = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem()).getPath();
+        return switch (key) {
+            case "diamond" -> "Kim cương";
+            case "emerald" -> "Ngọc lục bảo";
+            case "netherite_ingot" -> "Thoi Netherite";
+            case "gold_ingot" -> "Thoi Vàng";
+            case "iron_ingot" -> "Thoi Sắt";
+            case "experience_bottle" -> "Bình Kinh Nghiệm";
+            case "golden_apple" -> "Táo Vàng";
+            default -> key.replace('_', ' ');
+        };
     }
 
     /** v3.1 TỰ CHỮA: xoá pending nhập số khi admin thoát (không nuốt chat khi relog). */
@@ -437,6 +479,32 @@ public final class GiveawayManager {
     public int participantCount() {
         Active a = active;
         return a == null ? 0 : a.participants.size();
+    }
+
+    /** Danh sách TÊN người đã tham gia (tối đa 8 + "và n người khác") — v3.1. */
+    public String participantNames() {
+        Active a = active;
+        if (a == null || a.participants.isEmpty()) {
+            return "§8(chưa có ai)";
+        }
+        var server = RankQuestAPI.server();
+        StringBuilder sb = new StringBuilder();
+        int shown = 0;
+        for (UUID id : a.participants) {
+            String name = server == null ? null
+                    : server.getPlayerList().getPlayer(id) == null ? null
+                    : server.getPlayerList().getPlayer(id).getName().getString();
+            if (shown == 8) {
+                sb.append(" §7và ").append(a.participants.size() - 8).append(" người khác");
+                break;
+            }
+            if (shown > 0) {
+                sb.append("§7, ");
+            }
+            sb.append("§f").append(name != null ? name : id.toString().substring(0, 8));
+            shown++;
+        }
+        return sb.toString();
     }
 
     /** Đã có pending input hay chat của admin khác - phục vụ test. */

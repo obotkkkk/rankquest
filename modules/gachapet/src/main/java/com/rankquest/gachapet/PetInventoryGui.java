@@ -34,6 +34,9 @@ public final class PetInventoryGui {
 
     /** Trang đang xem theo player. */
     private static final Map<UUID, Integer> PAGE = new HashMap<>();
+    /** v3.1 BỘ LỌC pet: 0=Tất cả (mặc định), 1=Thường, 2=Trung, 3=Thượng. Nút bấm xoay
+     *  vòng; THOÁT GUI (không bấm nút) quay về 0. */
+    private static final Map<UUID, Integer> RARITY_FILTER = new HashMap<>();
     /** Số ô pet mỗi trang (3 hàng giữa). */
     private static final int PAGE_SIZE = 27;
 
@@ -41,10 +44,20 @@ public final class PetInventoryGui {
     }
 
     public static void open(ServerPlayer player) {
-        open(player, PAGE.getOrDefault(player.getUUID(), 0));
+        // Mở GUI MỚI (từ lệnh/khác) -> bộ lọc về Tất cả như spec "thoát vào lại về 1"
+        RARITY_FILTER.put(player.getUUID(), 0);
+        open(player, PAGE.getOrDefault(player.getUUID(), 0), true);
     }
 
     public static void open(ServerPlayer player, int page) {
+        open(player, page, true);
+    }
+
+    /** keepFilter=false -> reset bộ lọc về Tất cả. */
+    public static void open(ServerPlayer player, int page, boolean keepFilter) {
+        if (!keepFilter) {
+            RARITY_FILTER.put(player.getUUID(), 0);
+        }
         // Đọc cache bất đồng bộ rồi mới dựng GUI (không query DB trên server thread)
         GpOwnership.refreshAsync(player.getUUID(), () -> openNow(player, Math.max(0, page)));
     }
@@ -134,12 +147,33 @@ public final class PetInventoryGui {
         }
 
         // ===== Hàng điều hướng =====
+        // v3.1 NÚT LỌC (slot 47): xoay vòng Tất cả -> Thường -> Trung -> Thượng -> Tất cả;
+        // loại đang chọn hiện XANH; thoát GUI mở lại = về Tất cả
+        int filter = RARITY_FILTER.getOrDefault(player.getUUID(), 0);
+        String[] filterNames = {"§aTẤT CẢ", "§eThường", "§bTrung Bình", "§cThượng Cổ"};
+        int next = (filter + 1) % 4;
+        List<String> fl = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            fl.add((i == filter ? "§a✔ §l" : "§8• ") + filterNames[i]);
+        }
+        fl.add(filter == 0 ? "§7Click để lọc sang §eThường"
+                : filter == 1 ? "§7Click để lọc sang §bTrung Bình"
+                : filter == 2 ? "§7Click để lọc sang §cThượng Cổ"
+                : "§7Click để quay về §aTẤT CẢ");
+        container.setItem(47, GpItems.button(Items.HOPPER,
+                "§b⚑ LỌC: " + filterNames[filter], fl.toArray(String[]::new)));
+        actions.put(47, (p, b, t) -> {
+            if (t == ClickType.PICKUP) {
+                RARITY_FILTER.put(p.getUUID(), next);
+                open(p, 0, true); // về trang 1 để thấy danh sách mới
+            }
+        });
         if (safePage > 0) {
             container.setItem(45, GpItems.button(Items.ARROW, "§e◀ Trang trước",
                     "§7Về trang §f" + safePage));
             actions.put(45, (p, b, t) -> {
                 if (t == ClickType.PICKUP) {
-                    open(p, safePage - 1);
+                    open(p, safePage - 1, true);
                 }
             });
         } else {
@@ -156,7 +190,7 @@ public final class PetInventoryGui {
                     "§7Tới trang §f" + (safePage + 2)));
             actions.put(51, (p, b, t) -> {
                 if (t == ClickType.PICKUP) {
-                    open(p, safePage + 1);
+                    open(p, safePage + 1, true);
                 }
             });
         } else {
@@ -178,8 +212,15 @@ public final class PetInventoryGui {
     /** Danh sách pet đã sở hữu: đang trang bị lên đầu, rồi theo cấp + tên. */
     private static List<GpPetRegistry.PetDef> ownedSorted(ServerPlayer player) {
         GpPetRegistry.PetDef equipped = GpOwnership.equippedPetDef(player.getUUID());
+        int filter = RARITY_FILTER.getOrDefault(player.getUUID(), 0);
+        GpPetRarity only = filter == 1 ? GpPetRarity.COMMON
+                : filter == 2 ? GpPetRarity.UNCOMMON
+                : filter == 3 ? GpPetRarity.RARE : null;
         List<GpPetRegistry.PetDef> out = new ArrayList<>();
         for (GpPetRarity rarity : GpPetRarity.values()) {
+            if (only != null && rarity != only) {
+                continue;
+            }
             for (GpPetRegistry.PetDef def : GpPetRegistry.byRarity(rarity)) {
                 if (GpOwnership.ownsType(player.getUUID(), def.coreTypeId())) {
                     out.add(def);
@@ -242,7 +283,7 @@ public final class PetInventoryGui {
         actions.put(17, (p, b, t) -> {
             if (t == ClickType.PICKUP) {
                 p.closeContainer();
-                open(p);
+                open(p, PAGE.getOrDefault(p.getUUID(), 0), true); // giữ bộ lọc khi quay lại
             }
         });
 
@@ -284,7 +325,7 @@ public final class PetInventoryGui {
                     player.sendSystemMessage(Component.literal(currentlyEquipped
                             ? "§cKhông tháo được." : "§cKhông trang bị được pet."));
                 }
-                open(player);
+                open(player, PAGE.getOrDefault(player.getUUID(), 0), true); // giữ bộ lọc
             };
             if (server != null) {
                 server.execute(ui);

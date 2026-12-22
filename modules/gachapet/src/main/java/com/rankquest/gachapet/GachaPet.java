@@ -192,6 +192,17 @@ public final class GachaPet implements ModInitializer {
             GpNameCard.handleUse(player, hand);
             return InteractionResult.SUCCESS;
         }
+        if (GpItems.isKeySet(stack)) {
+            player.closeContainer();
+            if (player.isShiftKeyDown()) {
+                // Shift + chuột phải: mở TOÀN BỘ key trong set (tổng hợp kết quả)
+                KeyOpenGui.rollSet(player, stack, true);
+            } else {
+                // Chuột phải: mở 1 key trong set (random như thường)
+                KeyOpenGui.rollSet(player, stack, false);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (GpItems.isPetKey(stack)) {
             GpPetRarity rarity = GpItems.keyRarity(stack);
             if (rarity == null) {

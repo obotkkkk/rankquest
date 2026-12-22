@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "rankquest-code",
+  "version": "${version}",
+  "name": "RankQuest Code",
+  "description": "Code qua tang: /rq code add|del|list (admin) + /code <ma> (nguoi choi nhan thuong 1 lan, co gioi han so nguoi nhan).",
+  "authors": [
+    "Jok"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.rankquest.code.CodeModule"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rankquest-core": ">=1.0.0",
+    "rankquest-giveaway": ">=1.0.0"
+  }
+}

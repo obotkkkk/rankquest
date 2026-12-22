@@ -292,6 +292,10 @@ public final class GpPetController {
             return false; // đang cưỡi thứ khác
         }
         boolean ok = player.startRiding(entity, true, false);
+        // v3.1 CHẨN ĐOÁN rồng: ghi lại mọi lần cưỡi (thành công/thất bại + loại entity)
+        LOGGER.info("[RIDE] {} cưỡi {} ({}): {}",
+                player.getName().getString(), entity.getType().toString(),
+                entity.getClass().getSimpleName(), ok ? "OK" : "THAT BAI");
         if (ok) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "§a🐾 Đã cưỡi " + entity.getName().getString()

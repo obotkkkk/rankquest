@@ -1,0 +1,6 @@
+base {
+    archivesName = 'rankquest-code'
+}
+dependencies {
+    implementation project(':rankquest-giveaway') // dùng lại DepositMenu (GUI deposit dùng chung)
+}

@@ -8,7 +8,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.Items;
 
 import java.util.HashMap;
@@ -97,9 +100,291 @@ public final class KeyOpenGui {
             });
         }
 
+        // Gộp key (cả nhánh full pool - gộp xong để dành sau)
+        int looseKeys = countLooseKeys(player, rarity);
+        container.setItem(20, GpItems.button(Items.BUNDLE,
+                "§e🧩 GỘP KEY THÀNH 1 SET",
+                "§7Gộp TOÀN BỘ Key " + rarity.color() + rarity.displayName()
+                        + " §7trong túi (§f" + looseKeys + " key§7)",
+                "§7thành §f1 Key Set§7 - mở lần nào cũng §f1 key§7,",
+                "§7kết quả vẫn §frandom như thường§7.",
+                "§8Shift + chuột phải Key Set = mở toàn bộ set"));
+        actions.put(20, (p, b, t) -> {
+            if (t == ClickType.PICKUP) {
+                mergeKeys(p, rarity);
+            }
+        });
+
         player.openMenu(new net.minecraft.world.SimpleMenuProvider(
                 (syncId, inv, ctx) -> new CoreMenu(syncId, inv, container, 3, player.getUUID(), actions),
                 Component.literal("§e🔑 Quay Pet " + rarity.displayName())));
+    }
+
+    // ================= Key Set: gộp + mở =================
+
+    private static int countLooseKeys(ServerPlayer player, GpPetRarity rarity) {
+        var inventory = player.getInventory();
+        int n = 0;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (GpItems.isPetKey(stack) && GpItems.keyRarity(stack) == rarity) {
+                n += stack.getCount();
+            }
+        }
+        return n;
+    }
+
+    /** Gộp toàn bộ key cùng bậc trong túi (+ Key Set cùng bậc sẵn có) thành 1 Key Set.
+     *  Chỉ gộp khi có >= 2 key - không bao giờ mất key khi gộp thất bại. */
+    public static void mergeKeys(ServerPlayer player, GpPetRarity rarity) {
+        var inventory = player.getInventory();
+        int loose = 0;
+        int fromSets = 0;
+        List<Integer> setSlots = new java.util.ArrayList<>();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (GpItems.isPetKey(stack) && GpItems.keyRarity(stack) == rarity) {
+                loose += stack.getCount();
+            } else if (GpItems.isKeySet(stack) && GpItems.keySetRarity(stack) == rarity) {
+                fromSets += GpItems.keySetCount(stack);
+                setSlots.add(i);
+            }
+        }
+        int total = loose + fromSets;
+        if (total < 2) {
+            player.sendSystemMessage(Component.literal("§cCần ít nhất §e2 Key§c cùng bậc trong túi để gộp (hiện có §f"
+                    + total + "§c)."));
+            return;
+        }
+        // ĐÃ hợp lệ - mới xoá thật (không mất key khi thất bại)
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (GpItems.isPetKey(stack) && GpItems.keyRarity(stack) == rarity) {
+                stack.setCount(0);
+            }
+        }
+        for (int slot : setSlots) {
+            inventory.getItem(slot).setCount(0);
+        }
+        ItemStack set = GpItems.petKeySet(rarity, total);
+        if (!inventory.add(set)) {
+            player.drop(set, false);
+        }
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.5f, 1.6f);
+        player.sendSystemMessage(Component.literal("§a🧩 Đã gộp §e" + total + " Key " + rarity.displayName()
+                + "§a thành §f1 Key Set§a (mở lần nào = 1 key, random như thường)."));
+        if (player.containerMenu != null) {
+            open(player, rarity); // mở lại GUI cập nhật số key
+        }
+    }
+
+    /** Mở Key Set: openAll=false mở 1 key; true mở TOÀN BỘ (tổng hợp kết quả).
+     *  Mỗi lần mở tiêu ĐÚNG 1 key, kết quả random đúng engine cũ - không nhân bản. */
+    public static void rollSet(ServerPlayer player, ItemStack setStack, boolean openAll) {
+        if (!GpItems.isKeySet(setStack)) {
+            return;
+        }
+        GpPetRarity rarity = GpItems.keySetRarity(setStack);
+        if (rarity == null) {
+            return;
+        }
+        UUID uuid = player.getUUID();
+        if (GpChestAnimation.isPlaying(uuid)) {
+            player.sendSystemMessage(Component.literal("§cĐang quay, chờ xong nhé!"));
+            return;
+        }
+        GpConfig cfg = GpState.config();
+        if (GpOwnership.isFullPool(uuid, rarity)) {
+            player.sendSystemMessage(Component.literal("§eBạn đã sở hữu đủ pet bậc " + rarity.displayName()
+                    + "§e - không tiêu Key. Không thể nhận pet trùng!"));
+            return;
+        }
+        int times = openAll ? GpItems.keySetCount(setStack) : 1;
+        if (times <= 0) {
+            return;
+        }
+        // Tiêu key TRƯỚC (chống nhân bản); bỏ qua giữa chừng sẽ hoàn lại vào set
+        int remaining = GpItems.keySetCount(setStack);
+        for (int i = 0; i < times; i++) {
+            GpItems.keySetConsumeOne(setStack);
+        }
+        GpChestAnimation.markPlaying(uuid);
+        player.closeContainer();
+        String playerName = player.getName().getString();
+        var db = RankQuestAPI.database();
+        if (db == null || !db.isReady()) {
+            GpChestAnimation.clearPlaying(uuid);
+            // hoàn lại nguyên set đã tiêu
+            ItemStack back = GpItems.petKeySet(rarity, times);
+            if (!player.getInventory().add(back)) {
+                player.drop(back, false);
+            }
+            player.sendSystemMessage(Component.literal("§cHệ thống chưa sẵn sàng - đã hoàn lại Key."));
+            return;
+        }
+        final int fTimes = times;
+        final int fBeforeCount = remaining;
+        db.async("gachapet.openkeyset." + playerName, () -> {
+            boolean[] anySaved = { false };
+            try {
+                var pets = RankQuestAPI.pets();
+                Set<String> owned = new java.util.HashSet<>();
+                for (Pet pet : pets.getPlayerPets(uuid)) {
+                    owned.add(pet.typeId());
+                }
+                GpOwnership.refresh(uuid);
+                List<GpPetRegistry.PetDef> pool = GpPetRegistry.byRarityGacha(rarity);
+                List<GpPetRegistry.PetDef> wonPets = new java.util.ArrayList<>();
+                Map<String, Integer> fillerCounts = new java.util.LinkedHashMap<>();
+                int empties = 0;
+                int skipped = 0; // full pool giữa chừng -> hoàn key
+                String firstCreatedPetId = null;
+                for (int i = 0; i < fTimes; i++) {
+                    int cap = GpOwnership.rarityCapGacha(rarity);
+                    boolean poolFullNow = cap > 0 && countOwnedIn(owned, rarity) >= cap;
+                    if (poolFullNow) {
+                        skipped++;
+                        continue;
+                    }
+                    GpPetRegistry.PetDef won = null;
+                    if (GachaEngine.rollPetSuccess(cfg, rarity)) {
+                        won = GpPetRegistry.pickMissingPetWeighted(pool, owned,
+                                cfg.groupAnimal.gachaWeight, cfg.groupMonster.gachaWeight,
+                                cfg.groupBoss.gachaWeight);
+                    }
+                    if (won != null) {
+                        Pet created = GpPetGrants.grantRolledPet(uuid, playerName, won);
+                        if (created != null) {
+                            anySaved[0] = true;
+                            owned.add(won.typeId());
+                            wonPets.add(won);
+                            if (firstCreatedPetId == null) {
+                                firstCreatedPetId = created.petId();
+                                if (pets.getActivePet(uuid).isEmpty()
+                                        && pets.setActivePet(uuid, created.petId())) {
+                                    pets.updatePetData(uuid, created.petId(), GpOwnership.EQUIP_FLAG, "1");
+                                }
+                            }
+                            continue; // pet đã lưu - key của lượt này đã tiêu chính đáng
+                        }
+                        // grant thất bại (đầy giới hạn Core) -> hoàn key lượt này
+                        skipped++;
+                        continue;
+                    }
+                    // Trượt pet: 50% nhận item linh tinh
+                    if (!cfg.fillerItems.isEmpty()
+                            && java.util.concurrent.ThreadLocalRandom.current().nextBoolean()) {
+                        GachaEngine.Roll filler = GachaEngine.rollFiller(cfg);
+                        if (filler.oreItem() != null) {
+                            fillerCounts.merge(filler.oreItem(), 1, Integer::sum);
+                            continue;
+                        }
+                    }
+                    empties++;
+                }
+                final List<GpPetRegistry.PetDef> fWon = List.copyOf(wonPets);
+                final Map<String, Integer> fFillers = Map.copyOf(fillerCounts);
+                final int fEmpty = empties;
+                final int fSkip = skipped;
+                final String fFirstCreated = firstCreatedPetId;
+                var server = RankQuestAPI.server();
+                Runnable ui = () -> {
+                    try {
+                        ServerPlayer p = server == null ? null
+                                : server.getPlayerList().getPlayer(uuid);
+                        if (p == null) {
+                            GpChestAnimation.clearPlaying(uuid);
+                            return;
+                        }
+                        // Hoàn key của lượt bị bỏ qua (đủ pool / grant fail)
+                        if (fSkip > 0) {
+                            boolean refunded = false;
+                            var inv = p.getInventory();
+                            for (int i = 0; i < inv.getContainerSize() && !refunded; i++) {
+                                ItemStack s = inv.getItem(i);
+                                if (GpItems.isKeySet(s) && GpItems.keySetRarity(s) == rarity) {
+                                    var data = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                                    if (data != null) {
+                                        var tag = data.copyTag();
+                                        tag.putInt(GpItems.TAG_SET_COUNT,
+                                                tag.getInt(GpItems.TAG_SET_COUNT).orElse(0) + fSkip);
+                                        s.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                                                CustomData.of(tag));
+                                        if (s.getCount() == 0) {
+                                            s.setCount(1);
+                                        }
+                                        refunded = true;
+                                    }
+                                }
+                            }
+                            if (!refunded) {
+                                ItemStack back = GpItems.petKeySet(rarity, fSkip);
+                                if (!inv.add(back)) {
+                                    p.drop(back, false);
+                                }
+                            }
+                        }
+                        ItemStack icon = !fWon.isEmpty() ? petIconItem(fWon.get(0))
+                                : (!fFillers.isEmpty()
+                                        ? itemIconOf(fFillers.keySet().iterator().next())
+                                        : new ItemStack(Items.BARRIER));
+                        GpChestAnimation.play(p, chestKindOf(rarity), icon, () -> {
+                            GpChestAnimation.clearPlaying(uuid);
+                            p.sendSystemMessage(Component.literal("§6§l✦ KẾT QUẢ MỞ §e" + (fTimes - fSkip)
+                                    + " KEY §6§l(" + rarity.displayName() + ") ✦"));
+                            if (!fWon.isEmpty()) {
+                                Map<String, Integer> byLabel = new java.util.LinkedHashMap<>();
+                                for (GpPetRegistry.PetDef d : fWon) {
+                                    byLabel.merge(d.label(), 1, Integer::sum);
+                                }
+                                for (var e : byLabel.entrySet()) {
+                                    p.sendSystemMessage(Component.literal("§a🎉 " + e.getKey()
+                                            + (e.getValue() > 1 ? " §a×" + e.getValue() : "")));
+                                }
+                                if (GpOwnership.activePetCached(uuid).map(Pet::petId)
+                                        .map(id -> fWon.stream().anyMatch(d -> d.typeId().equals(id)))
+                                        .orElse(false)) {
+                                    GpPetController.spawn(p, fWon.get(0));
+                                }
+                            }
+                            int fillerRolls = 0;
+                            for (var e : fFillers.entrySet()) {
+                                for (int i = 0; i < e.getValue(); i++) {
+                                    giveOrDefer(uuid, e.getKey(), cfg.fillerMinCount);
+                                    fillerRolls++;
+                                }
+                            }
+                            if (fillerRolls > 0) {
+                                p.sendSystemMessage(Component.literal("§7Hụt pet - nhận item linh tinh: §f"
+                                        + fillerRolls + " lượt"));
+                            }
+                            if (fEmpty > 0) {
+                                p.sendSystemMessage(Component.literal("§7Rỗng: §f" + fEmpty + " lượt"));
+                            }
+                            if (fSkip > 0) {
+                                p.sendSystemMessage(Component.literal("§eBỏ qua " + fSkip
+                                        + " lượt (đủ pool) - đã hoàn lại Key."));
+                            }
+                            if (fWon.isEmpty() && fFillers.isEmpty() && fEmpty == 0 && fSkip == fTimes) {
+                                p.sendSystemMessage(Component.literal("§cKhông mở được lượt nào."));
+                            }
+                        });
+                    } catch (RuntimeException e) {
+                        GpChestAnimation.clearPlaying(uuid);
+                        GachaPet.LOGGER.error("[GachaPet] rollSet ui lỗi: {}", e.toString(), e);
+                    }
+                };
+                if (server != null) {
+                    server.execute(ui);
+                } else {
+                    GpChestAnimation.clearPlaying(uuid);
+                }
+            } catch (Throwable t) {
+                GpChestAnimation.clearPlaying(uuid);
+                GachaPet.LOGGER.error("[GachaPet] rollSet lỗi: {}", t.toString(), t);
+            }
+        });
     }
 
     /** Quay 1 lần bằng key: kết quả chốt + lưu DB TRƯỚC, animation chỉ là hình ảnh.

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "enabled": true,
+  "pointSource": "creator",
+  "messages": {
+    "prefix": "§6[CODE] ",
+    "success": "§a✔ Nhận mã §f{code}§a: {prize}",
+    "notFound": "§cMã §f{code} §ckhông tồn tại.",
+    "used": "§cBạn đã nhận mã này rồi!",
+    "limit": "§cMã §f{code} §cđã hết lượt nhận ({claims}/{max}).",
+    "failed": "§cNhận thất bại: §7{error}",
+    "claimedBy": "§7→ {player}"
+  }
+}

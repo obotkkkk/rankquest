@@ -74,6 +74,8 @@ public final class GiveawayCommands {
                 .replace("{prize}", GiveawayManager.prizeSummary(a.items, a.point))
                 .replace("{time}", Long.toString(remain))
                 .replace("{count}", Integer.toString(a.participants.size())));
+        // v3.1: hiện DANH SÁCH người đã tham gia
+        Message.line(source, "§7Đã tham gia: " + mgr.participantNames());
         Message.line(source, "§7Tham gia: §f/giveaway join");
         return 1;
     }

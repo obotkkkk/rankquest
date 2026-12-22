@@ -33,6 +33,9 @@ public final class GpItems {
     public static final String TYPE_PET_NAME_CARD = "gachapet:pet_name_card";
     public static final String TAG_RARITY = "gp:rarity";
     public static final String TAG_TOKEN = "gp:key_token";
+    /** Key Set: gộp nhiều key cùng bậc thành 1 item; mở lần nào cũng tiêu 1 key, random như thường. */
+    public static final String TYPE_KEY_SET = "gachapet:key_set";
+    public static final String TAG_SET_COUNT = "gp:set_count";
     public static final String TAG_POINTS = "gp:points";
     /** v3: tên đã nhập trên thẻ (rỗng = chưa nhập - chưa tiêu thẻ). */
     public static final String TAG_CARD_NAME = "gp:card_name";
@@ -171,6 +174,76 @@ public final class GpItems {
         }
         String rarity = data.copyTag().getString(TAG_RARITY).orElse("");
         return GpPetRarity.parse(rarity);
+    }
+
+    // ================= Key Set (gộp key) =================
+
+    /** Tạo Key Set: 1 item đựng {@code count} key cùng bậc. */
+    public static ItemStack petKeySet(GpPetRarity rarity, int count) {
+        ItemStack stack = new ItemStack(itemOf(KEY_ITEM_ID, Items.NETHER_STAR));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("§e🔑 Key Set §f" + rarity.displayName()
+                + " §7×" + count).withStyle(s -> s.withItalic(false)));
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.literal("§7– Bậc: " + rarity.color() + rarity.displayName()));
+        lore.add(Component.literal("§7– Chuột phải: mở §f1 key§7 trong set (random như thường)"));
+        lore.add(Component.literal("§7– §eShift + chuột phải: mở §fTOÀN BỘ §erồi tổng hợp kết quả"));
+        lore.add(Component.literal("§8Gộp từ các Key cùng bậc trong GUI quay pet"));
+        stack.set(DataComponents.LORE, new ItemLore(lore));
+        CompoundTag tag = new CompoundTag();
+        tag.putString(TAG_TYPE, TYPE_KEY_SET);
+        tag.putString(TAG_RARITY, rarity.name());
+        tag.putInt(TAG_SET_COUNT, Math.max(1, count));
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        return stack;
+    }
+
+    public static boolean isKeySet(ItemStack stack) {
+        return tagType(stack).equals(TYPE_KEY_SET);
+    }
+
+    public static GpPetRarity keySetRarity(ItemStack stack) {
+        if (!isKeySet(stack)) {
+            return null;
+        }
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return null;
+        }
+        String rarity = data.copyTag().getString(TAG_RARITY).orElse("");
+        return GpPetRarity.parse(rarity);
+    }
+
+    public static int keySetCount(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return 0;
+        }
+        return data.copyTag().getInt(TAG_SET_COUNT).orElse(0);
+    }
+
+    /** Trừ 1 key trong set (đúng số n còn lại, KHÔNG đụng count 64 của ItemStack).
+     *  Còn 0 -> xoá item. Trả về số key còn lại sau khi trừ. */
+    public static int keySetConsumeOne(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            stack.setCount(0);
+            return 0;
+        }
+        int remaining = data.copyTag().getInt(TAG_SET_COUNT).orElse(0) - 1;
+        CompoundTag tag = data.copyTag();
+        if (remaining <= 0) {
+            stack.setCount(0); // hết set -> xoá item
+            return 0;
+        }
+        tag.putInt(TAG_SET_COUNT, remaining);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("§e🔑 Key Set §f" + rarityNameOf(tag)
+                + " §7×" + remaining).withStyle(s -> s.withItalic(false)));
+        return remaining;
+    }
+
+    private static String rarityNameOf(CompoundTag tag) {
+        return GpPetRarity.parse(tag.getString(TAG_RARITY).orElse("")).displayName();
     }
 
     public static long cardPoints(ItemStack stack) {
