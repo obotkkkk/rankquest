@@ -2,6 +2,7 @@ package com.rankquest.priceviewer;
 
 import com.google.gson.Gson;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -33,6 +34,23 @@ import java.util.Map;
  */
 public final class PriceViewerClient implements ClientModInitializer {
 
+    /** Payload nhận từ server: bảng giá JSON (kênh rankquest:prices). */
+    public record PricesPayload(String json)
+            implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+        public static final net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<PricesPayload> TYPE =
+                new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(
+                        net.minecraft.resources.Identifier.parse("rankquest:prices"));
+        public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, PricesPayload> CODEC =
+                net.minecraft.network.codec.StreamCodec.composite(
+                        net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, PricesPayload::json, PricesPayload::new);
+
+        @Override
+        public net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<? extends
+                net.minecraft.network.protocol.common.custom.CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public static final Logger LOGGER = LoggerFactory.getLogger("PriceViewer");
     private static final Gson GSON = new Gson();
     private static final Map<Item, Entry> PRICES = new HashMap<>();
@@ -55,6 +73,18 @@ public final class PriceViewerClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         reload();
+        // Nhận bảng giá từ server MỖI LẦN vào server (đổi địa chỉ server = server mới
+        // tự gửi bảng giá của nó) - không cần copy file tay.
+        ClientPlayNetworking.registerGlobalReceiver(PricesPayload.TYPE, (payload, context) -> {
+            try {
+                int n = applyJson(payload.json());
+                context.client().execute(() -> {
+                    LOGGER.info("[PriceViewer] nhận bảng giá từ server: {} item", n);
+                });
+            } catch (RuntimeException e) {
+                LOGGER.warn("[PriceViewer] payload giá lỗi: {}", e.toString());
+            }
+        });
         ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
             if (stack.isEmpty() || PRICES.isEmpty()) {
                 return;
@@ -83,6 +113,22 @@ public final class PriceViewerClient implements ClientModInitializer {
                             return 1;
                         }))));
         LOGGER.info("[PriceViewer] khởi động xong ({} giá)", PRICES.size());
+    }
+
+    /** Áp JSON bảng giá nhận từ server + lưu lại file local (phòng offline). */
+    public static int applyJson(String json) {
+        if (json == null || json.isBlank()) {
+            return 0;
+        }
+        try {
+            Path file = FabricLoader.getInstance().getConfigDir()
+                    .resolve("rankquest").resolve("economyshop").resolve("prices-export.json");
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, json, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            LOGGER.warn("[PriceViewer] lưu file giá nhận được lỗi: {}", e.toString());
+        }
+        return reload();
     }
 
     /** Nạp (lại) file giá; trả về số item có giá. */

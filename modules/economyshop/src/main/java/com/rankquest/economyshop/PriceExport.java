@@ -37,24 +37,30 @@ public final class PriceExport {
     private PriceExport() {
     }
 
+    /** Dựng JSON bảng giá (dùng cho file + gói mạng cho client). */
+    public static String buildJson() {
+        Export ex = new Export();
+        for (ShopItemDef def : EconomyShop.config().allItems()) {
+            long buy = def.buyEnabled() ? norm(def.buyPrice()) : 0;
+            long sell = def.sellEnabled() ? norm(def.sellPrice()) : 0;
+            if (buy <= 0 && sell <= 0) {
+                continue;
+            }
+            ex.items.add(new ItemEntry(def.itemId(), buy, sell,
+                    def.buyEnabled(), def.sellEnabled()));
+        }
+        return GSON.toJson(ex);
+    }
+
     /** Ghi file xuất giá (gọi lúc SERVER_STARTED và sau reload config shop). */
     public static void write() {
         try {
-            Export ex = new Export();
-            for (ShopItemDef def : EconomyShop.config().allItems()) {
-                long buy = def.buyEnabled() ? norm(def.buyPrice()) : 0;
-                long sell = def.sellEnabled() ? norm(def.sellPrice()) : 0;
-                if (buy <= 0 && sell <= 0) {
-                    continue;
-                }
-                ex.items.add(new ItemEntry(def.itemId(), buy, sell,
-                        def.buyEnabled(), def.sellEnabled()));
-            }
+            String json = buildJson();
             Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("rankquest");
             Files.createDirectories(dir.resolve("economyshop"));
             Path out = dir.resolve("economyshop").resolve("prices-export.json");
-            Files.writeString(out, GSON.toJson(ex), StandardCharsets.UTF_8);
-            LOGGER.info("[PriceExport] xuất {} giá -> {}", ex.items.size(), out);
+            Files.writeString(out, json, StandardCharsets.UTF_8);
+            LOGGER.info("[PriceExport] xuất giá -> {}", out);
         } catch (Exception e) {
             LOGGER.error("[PriceExport] xuất giá lỗi: {}", e.toString());
         }

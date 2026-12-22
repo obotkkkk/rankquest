@@ -26,6 +26,7 @@ public final class RankQuestEconomyShop implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             ShopPricing.init();
             PriceExport.write();
+            PriceSync.init();
             try {
                 EconomyShop.config();
             } catch (Throwable t) {
@@ -103,7 +104,14 @@ public final class RankQuestEconomyShop implements ModInitializer {
         }
         boolean ok = EconomyShop.reload();
         if (ok) {
-            Message.line(source, "§aĐã tải lại cấu hình cửa hàng vật phẩm.");
+            // Cập nhật bảng giá cho client: xuất lại file + gửi lại cho người đang online
+            PriceExport.write();
+            PriceSync.invalidate();
+            var server = RankQuestAPI.server();
+            if (server != null) {
+                PriceSync.broadcast(server);
+            }
+            Message.line(source, "§aĐã tải lại cấu hình cửa hàng vật phẩm + gửi bảng giá mới cho client.");
         } else {
             Message.line(source, "§cCấu hình cửa hàng có lỗi — đã giữ bản hợp lệ gần nhất. Xem log để biết chi tiết.");
         }

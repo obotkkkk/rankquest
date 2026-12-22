@@ -330,6 +330,15 @@ public final class GachaPet implements ModInitializer {
                             // trước; cập nhật trong 1 transaction - lỗi thì rollback nguyên vẹn.
                             return clampAll(ctx.getSource());
                         }))
+                .then(Commands.literal("replacebuffs")
+                        .executes(ctx -> {
+                            if (!admin(ctx.getSource())) {
+                                return Message.noPermission(ctx.getSource());
+                            }
+                            // v1.13.11: thay buff PvP bị xoá bằng buff an toàn KHÁC (cùng bậc).
+                            // Pet không có buff PvP -> bỏ qua nguyên vẹn. Backup DB + transaction.
+                            return replaceBuffs(ctx.getSource());
+                        }))
                 .then(Commands.literal("reload")
                         .executes(ctx -> {
                             if (!admin(ctx.getSource())) {
@@ -384,6 +393,74 @@ public final class GachaPet implements ModInitializer {
      * transaction — lỗi thì rollback, không mất dữ liệu, không random lại (chỉ HẠ số
      * vượt trần, không tăng gì).
      */
+    private static int replaceBuffs(CommandSourceStack source) {
+        var db = RankQuestAPI.database();
+        if (db == null || !db.isReady()) {
+            Message.line(source, "§cDB chua san sang.");
+            return 1;
+        }
+        GpConfig cfg = GpState.config();
+        // Backup file DB truoc - cung luoi du phong nhu clampall
+        java.nio.file.Path dbFile = net.fabricmc.loader.api.FabricLoader.getInstance()
+                .getConfigDir().resolve("rankquest/rankquest.db");
+        try {
+            if (java.nio.file.Files.exists(dbFile)) {
+                java.nio.file.Path backupDir = dbFile.getParent().resolve("backup");
+                java.nio.file.Files.createDirectories(backupDir);
+                long ts = System.currentTimeMillis();
+                java.nio.file.Files.copy(dbFile, backupDir.resolve("rankquest.db.bak-replacebuff-" + ts),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (Exception e) {
+            Message.line(source, "§cKhong backup duoc DB - HUY lenh: " + e);
+            return 1;
+        }
+        db.async("gachapet.replacebuffs", () -> {
+            int[] changed = {0, 0}; // [so pet sua, so buff thay]
+            try {
+                db.inTransaction(() -> {
+                    for (Pet pet : RankQuestAPI.pets().getAllPets()) {
+                        if (!GpPetRoller.isRolled(pet.attributes())) {
+                            continue;
+                        }
+                        String group = pet.attributes().getOrDefault(GpPetRoller.KEY_GROUP, "animal");
+                        GpConfig.GroupBalance g = cfg.group(group);
+                        GpBuffReplace.Result r = GpBuffReplace.replace(pet.attributes(), g,
+                                cfg.buffPoolFor(group));
+                        if (!r.changed()) {
+                            continue; // khong co buff PvP -> bo qua
+                        }
+                        RankQuestAPI.pets().updatePetAttributes(
+                                pet.ownerUuid() == null ? null
+                                        : java.util.UUID.fromString(pet.ownerUuid()),
+                                pet.petId(), r.attributes());
+                        changed[0]++;
+                        changed[1] += r.replaced();
+                    }
+                    return null;
+                });
+            } catch (Exception e) {
+                LOGGER.error("[GachaPet] replacebuffs loi - rollback: {}", e.toString(), e);
+                var server = RankQuestAPI.server();
+                if (server != null) {
+                    server.execute(() -> Message.line(source,
+                            "§c✖ replacebuffs LOI - da rollback, DB nguyen ven: " + e));
+                }
+                return;
+            }
+            var server = RankQuestAPI.server();
+            if (server != null) {
+                server.execute(() -> {
+                    Message.line(source, "§a✔ replacebuffs hoan tat: §f" + changed[0]
+                            + "§a pet duoc thay buff PvP bang buff khac (§f" + changed[1]
+                            + "§a buff moi).");
+                    Message.line(source, "§7Nguoi choi online se duoc ap lai buff moi o chu ky re-assert.");
+                });
+            }
+        });
+        return 1;
+    }
+
     private static int clampAll(CommandSourceStack source) {
         var db = RankQuestAPI.database();
         if (db == null || !db.isReady()) {
@@ -391,9 +468,20 @@ public final class GachaPet implements ModInitializer {
             return 1;
         }
         GpConfig cfg = GpState.config();
-        Set<String> allowed = new java.util.HashSet<>(cfg.utilBuffPool);
+        // v1.13.11: pool cho phép PHẢI loại buff PvP (strength/regen/resistance/speed...)
+        // để clampall xoá hẳn buff PvP khỏi DB của pet cũ — GUI khớp gameplay.
+        Set<String> allowed = new java.util.HashSet<>();
+        for (String b : cfg.utilBuffPool) {
+            if (b != null && !GpConfig.PVP_BUFF_DENYLIST.contains(b.toLowerCase(java.util.Locale.ROOT).trim())) {
+                allowed.add(b);
+            }
+        }
         if (cfg.combatBuffPool != null) {
-            allowed.addAll(cfg.combatBuffPool);
+            for (String b : cfg.combatBuffPool) {
+                if (b != null && !GpConfig.PVP_BUFF_DENYLIST.contains(b.toLowerCase(java.util.Locale.ROOT).trim())) {
+                    allowed.add(b);
+                }
+            }
         }
         try {
             // Backup file DB (kèm wal nếu có) — an toàn tương đối, chỉ là lưới dự phòng
