@@ -465,22 +465,8 @@ public final class PetInventoryGui {
         if (general.signum() > 0) {
             lore.add(String.format("§7– Giảm thuế chung: §e%.0f%%", general.doubleValue() * 100));
         }
-        int attack = GpPetStatSchema.parseInt(attrs.get(GpPetStatSchema.ATTR_ATTACK_POWER));
-        if (attack > 0) {
-            lore.add("§7– Sức mạnh: §c+" + attack + "%");
-        }
-        int speed = GpPetStatSchema.parseInt(attrs.get(GpPetStatSchema.ATTR_MOVEMENT_SPEED));
-        if (speed > 0) {
-            lore.add("§7– Tốc độ: §b+" + speed + "%");
-        }
-        int dr = GpPetStatSchema.parseInt(attrs.get(GpPetStatSchema.ATTR_DAMAGE_REDUCTION));
-        if (dr > 0) {
-            lore.add("§7– Giảm sát thương: §a+" + dr + "%");
-        }
-        double regen = parseDouble(attrs.get(GpPetStatSchema.ATTR_HEALTH_REGEN));
-        if (regen > 0) {
-            lore.add("§7– Hồi máu: §a" + regen + "/s");
-        }
+        // v1.13.14: các chỉ số chiến đấu (sức mạnh/tốc độ/giảm sát thương/hồi máu)
+        // KHÔNG còn áp lên chủ nhân nên KHÔNG hiển thị nữa (tránh GUI nói dối).
         int mining = GpPetStatSchema.parseInt(attrs.get(GpPetStatSchema.ATTR_MINING_EFFICIENCY));
         if (mining > 0) {
             lore.add("§7– Đào nhanh: §e+" + mining + "%");
@@ -493,27 +479,7 @@ public final class PetInventoryGui {
         if (xp > 0) {
             lore.add("§7– Kinh nghiệm: §a+" + xp + "%");
         }
-        // v3: chỉ số random theo instance - áp lên CHỦ NHÂN qua attribute modifier
-        double maxHealth = parseDouble(attrs.get(GpPetRoller.STAT_MAX_HEALTH));
-        if (maxHealth > 0) {
-            lore.add("§7– Máu tối đa: §a+" + trim1(maxHealth) + " ♥");
-        }
-        double atkDmg = parseDouble(attrs.get(GpPetRoller.STAT_ATTACK_DAMAGE));
-        if (atkDmg > 0) {
-            lore.add("§7– Sát thương: §c+" + trim1(atkDmg));
-        }
-        double armor = parseDouble(attrs.get(GpPetRoller.STAT_ARMOR));
-        if (armor > 0) {
-            lore.add("§7– Giáp: §b+" + trim1(armor));
-        }
-        double moveSpd = parseDouble(attrs.get(GpPetRoller.STAT_MOVE_SPEED));
-        if (moveSpd > 0) {
-            lore.add("§7– Tốc độ di chuyển: §b+" + trim1(moveSpd) + "%");
-        }
-        double atkSpd = parseDouble(attrs.get(GpPetRoller.STAT_ATTACK_SPEED));
-        if (atkSpd > 0) {
-            lore.add("§7– Tốc độ đánh: §e+" + trim1(atkSpd) + "%");
-        }
+        // v1.13.14: stat.* (máu/sát thương/giáp/tốc chạy/tốc đánh) KHÔNG áp nữa — bỏ lore
     }
 
     /** Làm tròn 1 chữ số thập phân để lore gọn. */

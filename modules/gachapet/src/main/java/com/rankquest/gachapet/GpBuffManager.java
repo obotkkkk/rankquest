@@ -116,8 +116,10 @@ public final class GpBuffManager {
      */
     private static void applyInstance(ServerPlayer player, com.rankquest.api.pet.Pet pet,
                                       GpPetRegistry.PetDef def, int amplifierCap) {
-        // Chỉ số (stat.*) -> attribute modifier trên CHỦ NHÂN
-        GpAttributeManager.apply(player, pet);
+        // v1.13.14: CHẶN hẳn chỉ số attribute (stat.*) áp lên chủ nhân — pet trang bị
+        // KHÔNG còn cộng máu/sát thương/giáp/tốc đánh/tốc chạy (PvP công bằng).
+        // Xoá luôn modifier cũ của pet đang áp (nếu có) thay vì apply mới.
+        GpAttributeManager.clear(player, pet.petId());
         APPLIED_PET.put(player.getUUID(), pet.petId());
         Map<String, Applied> granted = GRANTED.computeIfAbsent(player.getUUID(),
                 k -> new ConcurrentHashMap<>());
