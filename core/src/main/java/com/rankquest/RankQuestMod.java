@@ -189,6 +189,17 @@ public final class RankQuestMod implements ModInitializer {
                     return;
                 }
                 long stalled = System.currentTimeMillis() - lastTickMs.get();
+                // v1.13.15 FIX false alarm: Carpet tạm dừng tick khi server TRỐNG người
+                // ("Server empty for 60 seconds, pausing") — đó là chủ ý, không phải treo.
+                // Chỉ cảnh báo khi CÓ người chơi online mà server vẫn không tick.
+                boolean pausedEmpty = server.getPlayerCount() == 0;
+                if (pausedEmpty && stalled > 60_000L) {
+                    if (System.currentTimeMillis() - lastReported >= 3_600_000L) {
+                        lastReported = System.currentTimeMillis();
+                        LOGGER.info("[RankQuest] server trống người - Carpet tạm dừng tick (không phải treo).");
+                    }
+                    continue;
+                }
                 if (stalled > 60_000L && System.currentTimeMillis() - lastReported >= 60_000L) {
                     lastReported = System.currentTimeMillis();
                     LOGGER.error("[RankQuest] WATCHDOG: SERVER THREAD KHÔNG TICK {}s — stack trace:",
